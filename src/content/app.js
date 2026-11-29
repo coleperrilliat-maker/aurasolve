@@ -5,8 +5,11 @@ import {createUI} from "./ui.js";
 import {captureFigures} from './figures.js';
 import {startForms} from './gforms.js';
 import {isCanvasHost, isCanvasQuiz, isGoogleForm} from '../shared/form-answer.js';
+import {sendExtension} from '../shared/messaging.js';
+import {watchSolveShortcut} from '../shared/shortcut.js';
 import {startCanvas} from './canvas.js';
 export async function start() {
+  watchSolveShortcut(() => { sendExtension({type: 'toggleHighlight'}).catch(() => {}); });
   trackSelection();
   if (isCanvasHost(location.hostname)) {
     if (isCanvasQuiz(location.href)) startCanvas();

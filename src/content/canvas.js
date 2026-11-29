@@ -2,6 +2,7 @@ import {sendExtension} from '../shared/messaging.js';
 import {matchOption, selectionLooksActive} from '../shared/form-answer.js';
 import {equationAnswerOk, needsFullEquation, spaceEquation, textWithEquations} from '../shared/equation-text.js';
 import {asFormAnswer, createQuizCache} from './quiz-cache.js';
+import {bindHighlight, isShortcutKey} from '../shared/shortcut.js';
 
 // Canvas classic quizzes: highlight a question and fill its radios, checkboxes,
 // dropdowns, or text boxes. No on-page button, and nothing scrolls the page.
@@ -340,6 +341,11 @@ export function startCanvas() {
     highlight = false;
     cancelPrime();
   };
+  bindHighlight(on => {
+    highlight = on;
+    if (highlight) prime();
+    else cancelPrime();
+  });
   const onMessage = message => {
     if (message?.type !== 'highlightChanged') return;
     highlight = Boolean(message.on);
@@ -352,7 +358,7 @@ export function startCanvas() {
   }).catch(() => {});
   window.addEventListener('hashchange', drop);
   window.addEventListener('popstate', drop);
-  const keyup = event => { if (event.key === 'Shift' || event.shiftKey) onSelect(); };
+  const keyup = event => { if (isShortcutKey(event)) return; if (event.key === 'Shift' || event.shiftKey) onSelect(); };
   document.addEventListener('mouseup', onSelect, true);
   document.addEventListener('pointerup', onSelect, true);
   document.addEventListener('selectionchange', onSelect);

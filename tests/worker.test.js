@@ -319,6 +319,14 @@ test('feedback in an intermediate frame is found and its OK is clicked',async()=
 });
 
 const panelRequest=message=>new Promise(resolve=>listener(message,{id:'unit-test'},resolve));
+test('Cmd+Shift+X toggles solve mode once when the key is delivered twice',async()=>{
+  const first=await request({type:'toggleHighlight'});
+  assert.equal(first.ok,true);
+  assert.equal(first.data.on,true);
+  const second=await request({type:'toggleHighlight'});
+  assert.equal(second.ok,true);
+  assert.equal(second.data.on,true);
+});
 test('AutoPilot pins its tab, rejects stale navigation, and rejects replaced runs',async()=>{
  const originalGet=chrome.tabs.get;
  chrome.tabs.get=async id=>({id,windowId:1,active:true});

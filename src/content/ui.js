@@ -2,6 +2,7 @@ import {sendExtension} from '../shared/messaging.js';
 import {questionRoot,snapshot,visible} from './detection.js';
 import {BUILD_VERSION} from '../shared/version.js';
 import {DEFAULT_OVERLAY, OVERLAY_KEY, normalizeOverlay, fetchOverlay, pushOverlay} from '../shared/overlay.js';
+import {bindHighlight, isShortcutKey} from '../shared/shortcut.js';
 
 export function promptBox(root) {
   const named=root.querySelector('#top, [id$="_top"], [data-testid="question-text"], .question-text');
@@ -205,6 +206,7 @@ export function createUI() {
   // ⌘⇧X toggles this. Selecting question text only solves while it is on.
   // Button visibility is a separate setting and is left alone.
   let armed = false, lastPick = '', pickTimer = null;
+  bindHighlight(on => { armed = on; });
   function onPick() {
     if (!armed) return;
     clearTimeout(pickTimer);
@@ -228,7 +230,7 @@ export function createUI() {
   window.addEventListener('hashchange', dropHighlight);
   window.addEventListener('popstate', dropHighlight);
   document.addEventListener('mouseup', onPick, true);
-  document.addEventListener('keyup', event => { if (event.key === 'Shift' || event.shiftKey) onPick(); }, true);
+  document.addEventListener('keyup', event => { if (isShortcutKey(event)) return; if (event.key === 'Shift' || event.shiftKey) onPick(); }, true);
 
   shot.onclick = async () => {
     if (running || shot.hidden) return;

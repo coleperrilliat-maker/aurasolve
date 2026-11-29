@@ -589,6 +589,11 @@ async function handle(message,sender) {
     await setHighlight(message.tabId, Boolean(message.on));
     return {on: Boolean(message.on)};
   }
+  if (message.type === "toggleHighlight") {
+    const tabId = sender.tab?.id;
+    if (tabId == null) throw new Error("Open a page first.");
+    return {on: await toggleHighlight(tabId)};
+  }
   if (message.type === "startWebLogin") {
     if (sender.tab) throw new Error("Log in from the AuraSolve popup.");
     await startWebLogin();
@@ -1196,21 +1201,36 @@ const tabUrls = new Map();
 async function setHighlight(tabId, on) {
   if (tabId == null) return;
   const key = highlightKey(tabId);
-  if (on) {
+  const enabled = Boolean(on);
+  if (enabled) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     await chrome.storage.session.set({[key]: tab?.url || true});
   } else await chrome.storage.session.remove(key);
-  await chrome.tabs.sendMessage(tabId, {type: 'highlightChanged', on: Boolean(on)}).catch(() => {});
-  chrome.action.setBadgeText({tabId, text: on ? 'ON' : 'OFF'});
-  chrome.action.setBadgeBackgroundColor({tabId, color: on ? '#1d1d1f' : '#8e8e93'});
+  await chrome.tabs.sendMessage(tabId, {type: 'highlightChanged', on: enabled}).catch(() => {});
+  // Questions sit in iframes. sendMessage only reaches the top frame, so tell every frame directly.
+  await chrome.scripting.executeScript({
+    target: {tabId, allFrames: true},
+    func: value => {
+      globalThis.__auraHighlight = value;
+      globalThis.__auraSetHighlight?.(value);
+    },
+    args: [enabled],
+  }).catch(() => {});
+  chrome.action.setBadgeText({tabId, text: enabled ? 'ON' : 'OFF'});
+  chrome.action.setBadgeBackgroundColor({tabId, color: enabled ? '#1d1d1f' : '#8e8e93'});
   setTimeout(() => chrome.action.setBadgeText({tabId, text: ''}), 1400);
 }
+const recentToggles = new Map();
 async function toggleHighlight(tabId) {
-  if (tabId == null) return;
+  if (tabId == null) return false;
   const key = highlightKey(tabId);
+  const now = Date.now();
+  if (now - (recentToggles.get(tabId) || 0) < 300) return Boolean((await chrome.storage.session.get(key))[key]);
+  recentToggles.set(tabId, now);
   const on = !Boolean((await chrome.storage.session.get(key))[key]);
   await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['src/content/bootstrap.js']}).catch(() => {});
   await setHighlight(tabId, on);
+  return on;
 }
 function base64url(bytes) {
   let binary = '';
@@ -1255,7 +1275,10 @@ chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
 });
 chrome.commands.onCommand.addListener(async command => {
   if (command !== 'activate-aurasolve' && command !== 'open-aurasolve') return;
-  const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
-  if (!tab?.id || !/^https?:/.test(tab.url || '')) return;
+  const [focused] = await chrome.tabs.query({active: true, lastFocusedWindow: true});
+  const [current] = focused?.id ? [] : await chrome.tabs.query({active: true, currentWindow: true});
+  const tab = focused?.id ? focused : current;
+  if (!tab?.id) return;
+  if (tab.url && !/^https?:/.test(tab.url)) return;
   await toggleHighlight(tab.id);
 });

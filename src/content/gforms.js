@@ -1,6 +1,7 @@
 import {sendExtension} from '../shared/messaging.js';
 import {matchOption, selectionLooksActive, classifyFormControls, parseFormDate, parseFormTime} from '../shared/form-answer.js';
 import {asFormAnswer, createQuizCache} from './quiz-cache.js';
+import {bindHighlight, isShortcutKey} from '../shared/shortcut.js';
 
 // Google Forms: highlight anything in a question (even a space between words)
 // and AuraSolve answers that whole question. No on-page button.
@@ -342,6 +343,11 @@ export function startForms() {
     highlight = false;
     cancelPrime();
   };
+  bindHighlight(on => {
+    highlight = on;
+    if (highlight) prime();
+    else cancelPrime();
+  });
   const onSettings = (message, _sender, reply) => {
     if (message?.type === 'formsSolveAll') {
       solveAll().then(result => reply({ok: true, data: result})).catch(error => reply({ok: false, error: error.message}));
@@ -359,7 +365,7 @@ export function startForms() {
   window.addEventListener('hashchange', drop);
   window.addEventListener('popstate', drop);
   try { chrome.runtime.onMessage.addListener(onSettings); } catch {}
-  const keyup = event => { if (event.key === 'Shift' || event.shiftKey) onSelect(); };
+  const keyup = event => { if (isShortcutKey(event)) return; if (event.key === 'Shift' || event.shiftKey) onSelect(); };
   document.addEventListener('mouseup', onSelect, true);
   document.addEventListener('pointerup', onSelect, true);
   document.addEventListener('selectionchange', onSelect);
