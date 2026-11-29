@@ -5,19 +5,20 @@ A fresh, dependency-free Chrome Manifest V3 extension backed by **AuraSolve Clou
 ## How it works
 
 ```
-Chrome extension  →  Railway API  →  OpenAI
+Chrome extension  →  Railway API  →  DeepSeek Flash (or OpenAI if no DeepSeek key)
                     (your key lives here)
 ```
 
-Users install the extension and start practicing. **No API key in Chrome.** Your OpenAI key stays in Railway environment variables.
+Users install the extension and start practicing. **No API key in Chrome.** The model key stays in Railway environment variables. Set `DEEPSEEK_API_KEY` to answer with `deepseek-flash`. Screenshots use the same Responses API. Leave that key unset and the server keeps using OpenAI.
 
 ## Deploy to Railway (one-time)
 
 1. Push this repo to GitHub (already done at `coleperrilliat-maker/aurasolve`).
 2. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo** → select `aurasolve`.
 3. In Railway → **Variables**, add:
-   - `OPENAI_API_KEY` — your OpenAI API key
-   - `OPENAI_MODEL` — e.g. `gpt-4.1`
+   - `DEEPSEEK_API_KEY` — DeepSeek key. When set, every solve, chat, and form answer uses `deepseek-flash`.
+   - `OPENAI_API_KEY` — OpenAI key. Used for answers only when `DEEPSEEK_API_KEY` is unset. Also the fallback for signing install tokens if `INSTALL_SECRET` is unset.
+   - `OPENAI_MODEL` — e.g. `gpt-5-mini` (ignored while DeepSeek is configured)
    - `INSTALL_SECRET` — optional long random string (`openssl rand -hex 32`) that signs per-install tokens and sign-in sessions. Without it, the server derives one from `OPENAI_API_KEY`.
    - `STRIPE_SECRET_KEY` — turns the paywall on. Plans (Weekly $0.99 then $8.99, Monthly $4.99 then $9.99, Yearly $40) and their intro coupons are created in Stripe on the first checkout. Stripe is the only account store: one customer per email, with the free-solve count in its metadata.
    - `STRIPE_PUBLISHABLE_KEY` — required for the embedded checkout on `/pay`. Without it, checkout falls back to Stripe's hosted page.
@@ -166,7 +167,7 @@ Tests cover multipart resume/retries, cost limits, consent expiry/page binding, 
 - **Server offline:** confirm Railway is deployed, variables are set, and `src/shared/config.js` matches your domain.
 - **No question found:** the site needs a selector/adapter or is inside a frame the extension cannot access.
 - **Filling unavailable:** confirm the practice declaration and inspect the displayed limitation. Unsupported answer editors require a dedicated adapter.
-- **401 / 429:** check Railway `OPENAI_API_KEY`, API credits, limits, and model access.
+- **401 / 429:** check Railway `DEEPSEEK_API_KEY` (or `OPENAI_API_KEY` if DeepSeek is unset), API credits, limits, and model access.
 - **No visible buttons:** refresh the page or click the toolbar icon. Chrome internal pages and Chrome Web Store pages cannot be injected.
 - **Graph/drag stopped:** complete it manually; do not assume a generic canvas can accept automated actions.
 - **After code changes:** reload the extension at `chrome://extensions` — commits to GitHub do not update Chrome automatically.

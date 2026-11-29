@@ -11,7 +11,7 @@ async function refreshStatus() {
   $("server-model").textContent = "—";
   try {
     const health = await checkBackend(AbortSignal.timeout(8000));
-    $("server").textContent = health.keyConfigured === false ? "Online (missing OpenAI key on server)" : "Online";
+    $("server").textContent = health.keyConfigured === false ? "Online (missing model key on server)" : "Online";
     $("server-model").textContent = health.model || DEFAULT_MODEL;
     $("status").textContent = `Connected to ${API_BASE}`;
   } catch (error) {

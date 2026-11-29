@@ -67,7 +67,7 @@ function outputChoices(data) {
   return [{role: "assistant", content: text.length > 12_000 ? `${text.slice(0, 12_000)}…` : text}];
 }
 
-function captureGeneration({traceId, body, response, data, start, meta, error}) {
+function captureGeneration({traceId, body, response, data, start, meta, error, provider, url}) {
   const usage = data?.usage || {};
   const inputTokens = usage.input_tokens;
   const outputTokens = usage.output_tokens;
@@ -91,11 +91,11 @@ function captureGeneration({traceId, body, response, data, start, meta, error}) 
     properties: {
       $ai_trace_id: traceId,
       $ai_session_id: meta.sessionId ?? null,
-      $ai_span_name: meta.spanName || "openai_responses",
+      $ai_span_name: meta.spanName || "model_responses",
       $ai_model: body?.model,
-      $ai_provider: "openai",
-      $ai_base_url: "https://api.openai.com/v1",
-      $ai_request_url: "https://api.openai.com/v1/responses",
+      $ai_provider: provider || "openai",
+      $ai_base_url: (url || "https://api.openai.com/v1/responses").replace(/\/responses$/, ""),
+      $ai_request_url: url || "https://api.openai.com/v1/responses",
       $ai_http_status: response?.status,
       $ai_input: inputMessages(body),
       $ai_output_choices: outputChoices(data),
@@ -110,12 +110,14 @@ function captureGeneration({traceId, body, response, data, start, meta, error}) 
   });
 }
 
-export async function callOpenAIResponses({apiKey, body, signal, meta = {}}) {
+export async function callOpenAIResponses({apiKey, body, signal, meta = {}, url, provider}) {
+  const endpoint = url || "https://api.openai.com/v1/responses";
+  const aiProvider = provider || (endpoint.includes("deepseek.com") ? "deepseek" : "openai");
   const start = Date.now();
   const traceId = crypto.randomUUID();
   let response;
   try {
-    response = await fetch("https://api.openai.com/v1/responses", {
+    response = await fetch(endpoint, {
       method: "POST",
       signal,
       headers: {
@@ -125,7 +127,7 @@ export async function callOpenAIResponses({apiKey, body, signal, meta = {}}) {
       body: JSON.stringify(body),
     });
   } catch (error) {
-    captureGeneration({traceId, body, response: null, data: null, start, meta, error});
+    captureGeneration({traceId, body, response: null, data: null, start, meta, error, provider: aiProvider, url: endpoint});
     throw error;
   }
 
@@ -138,6 +140,6 @@ export async function callOpenAIResponses({apiKey, body, signal, meta = {}}) {
     data = await response.json();
     raw = data == null ? "" : JSON.stringify(data);
   }
-  captureGeneration({traceId, body, response, data, start, meta, error: null});
+  captureGeneration({traceId, body, response, data, start, meta, error: null, provider: aiProvider, url: endpoint});
   return {response, data, raw};
 }

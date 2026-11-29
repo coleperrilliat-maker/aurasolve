@@ -4,7 +4,7 @@ import {createReadStream} from "node:fs";
 import {readFile, stat} from "node:fs/promises";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
-import {solveWithOpenAI, pickModel, askOpenAI, answerFormQuestion, answerQuiz, FORM_KINDS} from "./openai.js";
+import {solveWithOpenAI, pickModel, aiApiKey, aiProvider, askOpenAI, answerFormQuestion, answerQuiz, FORM_KINDS} from "./openai.js";
 import {issueToken, verifyToken, bearer, originAllowed, createLimiter} from "./auth.js";
 import {PLANS, paywallEnabled, freeSolves, normalizeEmail, createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, sendCode, sendReset, issueOauth, readOauth, issueReset, readReset, issueSignup, readSignup, randomNonce, createStripe, verifyStripeEvent} from "./billing.js";
 import {createMemoryUsers, createPostgresUsers} from "./users.js";
@@ -401,7 +401,8 @@ async function handleRequest(req, res) {
       service: "aurasolve",
       version: BUILD_VERSION,
       model: pickModel(),
-      keyConfigured: Boolean(process.env.OPENAI_API_KEY?.trim()),
+      provider: aiProvider(),
+      keyConfigured: Boolean(aiApiKey()),
       signIn: {password: Boolean(process.env.DATABASE_URL?.trim()), google: googleConfigured()},
       // Prompts, model routing, and answer checks live here. Push to main to
       // change them on Railway without a Chrome Web Store resubmission.

@@ -13,6 +13,9 @@ function daysAgo(n) {
 
 // Rough USD per 1M tokens. Labelled as estimates on the dashboard.
 const RATE_PER_M = {
+  // Peak cache-miss rates, so the dashboard does not undercount DeepSeek.
+  "deepseek-flash": {in: 0.3, out: 1.2},
+  "deepseek-v4-pro": {in: 1.32, out: 3.96},
   "gpt-5": {in: 1.25, out: 10},
   "gpt-5-mini": {in: 0.25, out: 2},
   "gpt-4.1": {in: 2, out: 8},
