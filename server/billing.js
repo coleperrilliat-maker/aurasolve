@@ -5,8 +5,8 @@ import crypto from "node:crypto";
 // Nothing about payments is kept on this server, so redeploys lose nothing.
 
 export const PLANS = {
-  weekly: {lookup: "aurasolve_weekly", amount: 899, interval: "week", introCoupon: "aurasolve_first_week", introOff: 800,
-    title: "Weekly", price: "Try for only $0.99", then: "Renews for $8.99 a week"},
+  weekly: {lookup: "aurasolve_weekly", amount: 899, interval: "week", trialDays: 3, trialFee: {lookup: "aurasolve_trial_fee", amount: 100},
+    title: "Weekly", price: "$1 for 3 days", then: "Then $8.99 a week"},
   monthly: {lookup: "aurasolve_monthly", amount: 999, interval: "month", introCoupon: "aurasolve_first_month", introOff: 500,
     title: "Monthly", price: "$4.99 first month", then: "then $9.99/month"},
   yearly: {lookup: "aurasolve_yearly", amount: 4000, interval: "year",
@@ -232,18 +232,21 @@ export function createStripe(fetcher = fetch) {
   };
 
   let catalog = null;
-  // Creates the product, the three prices, and the intro coupons the first
-  // time, then finds them by lookup key. No dashboard setup is needed.
+  // Creates the products, prices, and intro coupons the first time, then
+  // finds them by lookup key. No dashboard setup is needed.
   async function prices() {
     if (catalog) return catalog;
-    const found = await call("GET", "/prices", {active: true, limit: 10, lookup_keys: Object.values(PLANS).map(plan => plan.lookup)});
+    const fees = Object.values(PLANS).filter(plan => plan.trialFee).map(plan => plan.trialFee);
+    const found = await call("GET", "/prices", {active: true, limit: 10, lookup_keys: [...Object.values(PLANS), ...fees].map(plan => plan.lookup)});
     const byKey = Object.fromEntries((found.data || []).map(price => [price.lookup_key, price.id]));
     let product = null;
     const ids = {};
+    const newProduct = async () => (product ||= (await call("POST", "/products", {name: "AuraSolve Pro", description: "Unlimited AuraSolve solves, AutoPilot, and Screenshot fill."})).id);
     for (const [name, plan] of Object.entries(PLANS)) {
-      if (byKey[plan.lookup]) { ids[name] = byKey[plan.lookup]; continue; }
-      product ||= (await call("POST", "/products", {name: "AuraSolve Pro", description: "Unlimited AuraSolve solves, AutoPilot, and Screenshot fill."})).id;
-      ids[name] = (await call("POST", "/prices", {product, currency: "usd", unit_amount: plan.amount, recurring: {interval: plan.interval}, lookup_key: plan.lookup, nickname: `AuraSolve ${plan.title}`})).id;
+      ids[name] = byKey[plan.lookup] || (await call("POST", "/prices", {product: await newProduct(), currency: "usd", unit_amount: plan.amount, recurring: {interval: plan.interval}, lookup_key: plan.lookup, nickname: `AuraSolve ${plan.title}`})).id;
+    }
+    for (const fee of fees) {
+      ids[fee.lookup] = byKey[fee.lookup] || (await call("POST", "/prices", {currency: "usd", unit_amount: fee.amount, lookup_key: fee.lookup, nickname: "AuraSolve 3-day trial", product_data: {name: "AuraSolve 3-day trial"}})).id;
     }
     for (const plan of Object.values(PLANS)) {
       if (!plan.introCoupon) continue;
@@ -291,21 +294,23 @@ export function createStripe(fetcher = fetch) {
       const plan = PLANS[planName];
       if (!plan) throw Object.assign(new Error("Pick a plan."), {status: 400});
       const ids = await prices();
-      // Intro prices are for a first subscription only, so cancelling and
-      // resubscribing doesn't restart the $0.99 week.
-      const intro = plan.introCoupon && !account.hadSubscription;
+      // Intro offers are for a first subscription only, so cancelling and
+      // resubscribing doesn't restart the $1 trial.
+      const first = !account.hadSubscription;
+      const intro = plan.introCoupon && first;
+      const trial = plan.trialDays && first;
       const embedded = mode === "elements";
       const suffix = Array.from(crypto.randomBytes(8), byte => "abcdefghijklmnopqrstuvwxyz"[byte % 26]).join("");
       const session = await call("POST", "/checkout/sessions", {
         mode: "subscription",
         ui_mode: embedded ? "elements" : undefined,
         customer: account.customerId,
-        line_items: [{price: ids[planName], quantity: 1}],
+        line_items: [{price: ids[planName], quantity: 1}, ...(trial ? [{price: ids[plan.trialFee.lookup], quantity: 1}] : [])],
         discounts: intro ? [{coupon: plan.introCoupon}] : undefined,
         success_url: embedded ? undefined : `${base}/install?paid=1`,
         cancel_url: embedded ? undefined : `${base}/login?pay=1`,
         return_url: embedded ? `${base}/install?paid=1&session_id={CHECKOUT_SESSION_ID}` : undefined,
-        subscription_data: {metadata: {plan: planName}},
+        subscription_data: {metadata: {plan: planName}, trial_period_days: trial ? plan.trialDays : undefined},
         excluded_payment_method_types: embedded ? ["us_bank_account", "cashapp", "klarna", "affirm", "afterpay_clearpay", "amazon_pay"] : undefined,
         integration_identifier: embedded ? `aurasolve_checkout_${suffix}` : undefined,
       }, embedded ? "2026-09-30.endive" : "2024-06-20");

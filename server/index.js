@@ -225,7 +225,7 @@ async function entitle(req, res) {
   catch { sendJson(res, 503, {error: "AuraSolve couldn't check your plan. Try again in a minute."}); return null; }
   if (account.paid) return {account, free: false};
   if (account.freeLeft > 0) return {account, free: true};
-  sendJson(res, 402, {code: "paywall", error: "Subscribe on aurasolve.io to keep solving. Sign in there, pay $0.99, then sign in again in the extension."});
+  sendJson(res, 402, {code: "paywall", error: "Subscribe on aurasolve.io to keep solving. Sign in there, start the $1 trial, then sign in again in the extension."});
   return null;
 }
 

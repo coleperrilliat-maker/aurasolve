@@ -73,7 +73,7 @@ test('a login handoff works only for the extension that started it, and only onc
   assert.equal((await redeem(verifier)).status, 400);
 });
 
-test('checkout creates prices once and gives the intro price only on a first subscription', async () => {
+test('checkout creates prices once and gives the $1 trial or intro price only on a first subscription', async () => {
   process.env.STRIPE_SECRET_KEY = 'sk_test_x';
   const calls = [];
   const fake = async (url, options) => {
@@ -94,13 +94,19 @@ test('checkout creates prices once and gives the intro price only on a first sub
         assert.match(body.get('integration_identifier'), /^aurasolve_checkout_[a-z]{8}$/);
         return json({client_secret: 'cs_secret'});
       }
-      return json({url: `https://checkout.test/${body.get('line_items[0][price]')}/${body.get('discounts[0][coupon]') || 'full'}`});
+      const extra = body.get('line_items[1][price]') ? `+${body.get('line_items[1][price]')}` : '';
+      const trial = body.get('subscription_data[trial_period_days]') ? `/trial${body.get('subscription_data[trial_period_days]')}` : '';
+      return json({url: `https://checkout.test/${body.get('line_items[0][price]')}${extra}${trial}/${body.get('discounts[0][coupon]') || 'full'}`});
     }
     assert.fail(`unexpected ${pathname}${search}`);
   };
   const stripe = createStripe(fake);
   const first = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'weekly', 'https://x');
-  assert.equal(first, 'https://checkout.test/price_aurasolve_weekly/aurasolve_first_week');
+  assert.equal(first, 'https://checkout.test/price_aurasolve_weekly+price_aurasolve_trial_fee/trial3/full');
+  const returning = await stripe.checkout({customerId: 'cus_1', hadSubscription: true}, 'weekly', 'https://x');
+  assert.equal(returning, 'https://checkout.test/price_aurasolve_weekly/full');
+  const monthly = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'monthly', 'https://x');
+  assert.equal(monthly, 'https://checkout.test/price_aurasolve_monthly/aurasolve_first_month');
   const again = await stripe.checkout({customerId: 'cus_1', hadSubscription: true}, 'monthly', 'https://x');
   assert.equal(again, 'https://checkout.test/price_aurasolve_monthly/full');
   const yearly = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'yearly', 'https://x');
@@ -108,7 +114,7 @@ test('checkout creates prices once and gives the intro price only on a first sub
   const embedded = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'weekly', 'https://x', 'elements');
   assert.equal(embedded.clientSecret, 'cs_secret');
   assert.equal(calls.filter(call => call === 'POST /v1/products').length, 1);
-  assert.equal(calls.filter(call => call === 'POST /v1/prices').length, 3);
+  assert.equal(calls.filter(call => call === 'POST /v1/prices').length, 4);
   delete process.env.STRIPE_SECRET_KEY;
 });
 
@@ -196,5 +202,5 @@ test('with no Stripe key the paywall stays off', async t => {
   const response = await fetch(base + '/api/v1/solve', {method: 'POST', body: JSON.stringify({mode: 'field', snapshot: {}}), headers: {authorization: `Bearer ${token}`}});
   assert.notEqual(response.status, 402);
   const plans = await (await fetch(base + '/api/v1/plans')).json();
-  assert.deepEqual(plans.plans.map(plan => plan.price), ['Try for only $0.99', '$4.99 first month', '$40.00/year']);
+  assert.deepEqual(plans.plans.map(plan => plan.price), ['$1 for 3 days', '$4.99 first month', '$40.00/year']);
 });

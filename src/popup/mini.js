@@ -320,7 +320,7 @@ function drawHomeAccount() {
   $('gate').hidden = !locked;
   const needsPlan = accountKnown && Boolean(state.signedIn && state.paywall && !state.paid);
   $('home-account').hidden = !needsPlan;
-  $('home-account-title').textContent = 'Unlock AuraSolve for $0.99';
+  $('home-account-title').textContent = 'Try AuraSolve: 3 days for $1';
   $('home-account-text').textContent = 'Pay on aurasolve.io, then come back';
 }
 $('home-account').onclick = () => chrome.tabs.create({url: SITE_PAY_URL});

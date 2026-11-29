@@ -571,7 +571,7 @@ function drawAccount() {
     $('plan-detail').textContent = `${state.email} · ${state.cancelAtPeriodEnd ? `Ends ${date}` : state.status === 'past_due' ? 'Payment failed: update your card in Manage subscription' : `Renews ${date}`}`;
   } else {
     $('plan-title').textContent = 'Not subscribed';
-    $('plan-detail').textContent = `${state.email} · Pay $0.99 on aurasolve.io to unlock`;
+    $('plan-detail').textContent = `${state.email} · Start the $1 trial on aurasolve.io to unlock`;
   }
 }
 async function refreshAccount() {
