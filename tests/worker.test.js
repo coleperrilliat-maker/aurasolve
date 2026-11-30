@@ -355,7 +355,7 @@ test('signed-out actions are rejected before capture, solving, or page mutation'
   const before={captured,solveCalls,applied};
   delete local.auraSession;
   try {
-    for(const type of ['solve','apply','captureScreen','ask','pilotStart','quizPrefetch','formSolve']) {
+    for(const type of ['solve','apply','captureScreen','ask','pilotStart','quizPrefetch','formSolve','shotSolve','quickSolve','pressPoint']) {
       const result=await request({type,mode:'field'});
       assert.equal(result.ok,false,type);assert.equal(result.code,'signin',type);
     }

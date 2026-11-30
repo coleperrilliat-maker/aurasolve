@@ -97,9 +97,11 @@ test("chat on DeepSeek maps medium effort to high and keeps low effort", async (
   await withDeepSeek(async calls => {
     await askOpenAI({messages: [{role: "user", content: "Solve this"}], image: "data:image/png;base64,AAAA", solve: true});
     await askOpenAI({messages: [{role: "user", content: "Hi"}]});
+    await askOpenAI({messages: [{role: "user", content: "Solve this"}], image: "data:image/png;base64,AAAA", solve: true, effort: "none"});
     assert.equal(calls[0].body.model, "deepseek-flash");
     assert.equal(calls[0].body.reasoning.effort, "high");
     assert.equal(calls[1].body.reasoning.effort, "low");
+    assert.equal(calls[2].body.reasoning.effort, "none");
     assert.match(calls[0].url, /api\.deepseek\.com/);
   });
 });

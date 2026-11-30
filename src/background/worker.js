@@ -674,6 +674,41 @@ async function handle(message,sender) {
     }
     return hit;
   }
+  if (message.type === "quickSolve") {
+    const prompt = String(message.prompt || "").slice(0, 8000);
+    if (!prompt.trim()) throw new Error("Open the question first.");
+    const reply = await ask([{role: "user", content: prompt}], null, false, AbortSignal.timeout(20000), "none");
+    return {reply};
+  }
+  if (message.type === "shotSolve") {
+    const tabId = sender.tab?.id;
+    if (tabId == null) throw new Error("Open the question first.");
+    const q = message.question || {};
+    let image;
+    try {
+      image = await screenshot(tabId, q.fullTab || !q.rect ? {} : {imageBased: true, rect: q.rect, devicePixelRatio: q.devicePixelRatio || 1});
+    } catch (error) {
+      throw new Error(error.message || "Could not capture the question.");
+    }
+    const reply = await ask([{role: "user", content: String(q.prompt || REGION_PROMPT).slice(0, 8000)}], image, true, AbortSignal.timeout(60000), "none");
+    return {reply};
+  }
+  if (message.type === "pressPoint") {
+    const tabId = sender.tab?.id;
+    if (tabId == null) throw new Error("Open the question first.");
+    const locals = (Array.isArray(message.points) ? message.points : [message.point]).filter(point => Number.isFinite(point?.x) && Number.isFinite(point?.y));
+    if (!locals.length) throw new Error("The choice moved. Highlight the question again.");
+    const reports = await frameReports(tabId);
+    const placed = locals.map(local => placeClick(reports, sender.frameId, local, sender.url) || (sender.frameId === 0 ? {x: local.x, y: local.y} : null));
+    if (placed.some(point => !point)) throw new Error("The choice was found, but the click could not be placed on it.");
+    await withDebugger(tabId, async () => {
+      for (const point of placed) {
+        await trustedClick(tabId, point.x, point.y);
+        await new Promise(resolve => setTimeout(resolve, 60));
+      }
+    });
+    return {pressed: placed.length};
+  }
   if (message.type === "formSolve") {
     const tabId = sender.tab?.id;
     if (tabId == null) throw new Error("Open the form first.");

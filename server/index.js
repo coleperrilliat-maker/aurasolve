@@ -959,7 +959,7 @@ async function handleRequest(req, res) {
     const timeout = setTimeout(() => controller.abort(), 120_000);
     res.on("close", () => { if (!res.writableEnded) controller.abort(); });
     try {
-      const reply = await askOpenAI({messages: payload.messages, image: payload.image, solve: payload.solve === true}, controller.signal);
+      const reply = await askOpenAI({messages: payload.messages, image: payload.image, solve: payload.solve === true, effort: typeof payload.effort === "string" ? payload.effort : undefined}, controller.signal);
       await spendFree(grant);
       sendJson(res, 200, {reply});
     } catch (error) {

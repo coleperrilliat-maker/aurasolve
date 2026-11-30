@@ -295,7 +295,7 @@ export async function solveWithOpenAI(snapshot,mode,requestedModel,signal,reques
 const IMAGE_URL = /^data:image\/(jpeg|png);base64,/;
 // Free-form chat and screenshot solves. Plain text out, rendered with the tutor's
 // LaTeX and bullet conventions in the panel.
-export async function askOpenAI({messages, image, solve}, signal) {
+export async function askOpenAI({messages, image, solve, effort}, signal) {
   const apiKey = requireApiKey();
   const history = (Array.isArray(messages) ? messages : []).slice(-12)
     .map(message => ({role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content ?? "").slice(0, 4000)}))
@@ -306,10 +306,10 @@ export async function askOpenAI({messages, image, solve}, signal) {
   const input = history.map((message, index) => index === history.length - 1 && picture
     ? {role: "user", content: [{type: "input_text", text: message.content}, {type: "input_image", image_url: picture, detail: "high"}]}
     : message);
+  const requested = EFFORTS.includes(effort) ? effort : (solve || picture ? "medium" : "low");
   let last;
   for (const model of modelChain(pickModel(), backupModel())) {
-    const level = solve || picture ? "medium" : "low";
-    const {effort, reasoning} = reasoningFor(model, level);
+    const {effort, reasoning} = reasoningFor(model, requested);
     const {response, data, raw} = await callModel({
       apiKey,
       body: {model, ...reasoning, store: false, instructions: ASK_INSTRUCTIONS, input, max_output_tokens: reasoning.reasoning && effort !== "none" ? 8000 : 2000},

@@ -1,22 +1,25 @@
 import {sendExtension} from '../shared/messaging.js';
 import {matchOption, selectionLooksActive} from '../shared/form-answer.js';
-import {equationAnswerOk, needsFullEquation, spaceEquation, textWithEquations} from '../shared/equation-text.js';
-import {asFormAnswer, createQuizCache} from './quiz-cache.js';
+import {needsFullEquation, spaceEquation, textWithEquations} from '../shared/equation-text.js';
+import {asFormAnswer} from './quiz-cache.js';
+import {answerFromFills, fillsFromReply, shotPrompt} from '../shared/fills.js';
+import {showStatus} from '../shared/status.js';
 import {bindHighlight, isShortcutKey} from '../shared/shortcut.js';
 
 // Canvas classic quizzes. Solve this and ⌘⇧X fill the question on screen.
 // Highlight still fills when Solve mode is on. Nothing scrolls the page.
 const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+function inFrame() {
+  try { return globalThis !== globalThis.top; }
+  catch { return true; }
+}
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const busy = new WeakSet();
 let lastKey = '';
 let highlight = false;
 
 const QUESTION = '.question_holder, .display_question, .question';
-const cache = createQuizCache();
 const nodes = new Map();
-let primed = false;
-let tries = 0;
 
 function looseQuestionRoots() {
   const roots = [];
@@ -175,14 +178,14 @@ function questionImages(root) {
     if (!/^https?:/i.test(src) || seen.has(src) || images.length >= 4) continue;
     if (img.naturalWidth && img.naturalWidth < 12 && img.naturalHeight < 12) continue;
     seen.add(src);
-    images.push({label: images.length ? `Equation ${images.length + 1}` : 'Equation', src});
+    images.push({label: images.length ? `Figure ${images.length + 1}` : 'Figure', src});
   }
   return images;
 }
 
 export function readCanvas(root) {
   const box = root.querySelector('.question_text');
-  const title = clean(box ? textWithEquations(box) : root.innerText).slice(0, 4000);
+  const title = (clean(box ? textWithEquations(box) : '') || clean(root.innerText)).slice(0, 4000);
   if (!title) return null;
   const usable = el => el && el.type !== 'hidden' && !el.closest('[hidden]');
   const radios = [...root.querySelectorAll('input[type="radio"]')].filter(usable);
@@ -194,7 +197,7 @@ export function readCanvas(root) {
   const base = {
     title,
     description: '',
-    fullTab: false,
+    fullTab: inFrame(),
     rect: {x: Math.max(0, rect.left), y: Math.max(0, rect.top), width: Math.max(40, rect.width), height: Math.max(40, rect.height)},
     devicePixelRatio: globalThis.devicePixelRatio || 1,
     images: questionImages(root),
@@ -236,9 +239,10 @@ function showNote(root, text) {
     note = document.createElement('div');
     note.className = 'aurasolve-note';
     note.setAttribute('role', 'status');
-    note.style.cssText = 'margin:8px 0 0;font:13px/1.35 Inter,sans-serif;color:#9f1239';
+    note.style.cssText = 'margin:8px 0 0;font:13px/1.35 Inter,sans-serif';
     root.append(note);
   }
+  note.style.color = text === 'Reading this question…' ? '#444' : '#9f1239';
   note.textContent = text;
 }
 
@@ -254,8 +258,19 @@ function chooseSelect(select, wanted) {
 }
 
 async function solveOne(question) {
-  const {answer} = await sendExtension({type: 'formSolve', question});
-  return answer || {};
+  const data = await sendExtension({
+    type: 'shotSolve',
+    question: {
+      rect: question.rect,
+      devicePixelRatio: question.devicePixelRatio,
+      fullTab: question.fullTab,
+      prompt: shotPrompt(question),
+    },
+  });
+  const answer = answerFromFills(question, fillsFromReply(data.reply));
+  const filled = answer.choices.length || String(answer.text || '').trim() || answer.blanks.length;
+  if (!filled) throw new Error('AuraSolve didn\'t return an answer.');
+  return answer;
 }
 
 function pack(id, read) {
@@ -329,8 +344,8 @@ function clicksFor(read, answer) {
   } else {
     read.controls.forEach((el, index) => {
       const text = form.blanks[index] || (index === 0 ? (form.text || form.choices[0]) : '');
-      if (!equationAnswerOk(read.title, text)) return;
-      clicks.push({el, op: 'type', value: /=/.test(text) ? spaceEquation(text) : text});
+      if (!clean(text)) return;
+      clicks.push({el, op: 'type', value: /=/.test(text) ? spaceEquation(text) : String(text).trim()});
     });
     if (clicks.length !== read.controls.length) return null;
   }
@@ -379,44 +394,16 @@ function rememberFilled(root) {
   plans.set(id, {fingerprint: fingerprint(read), clicks});
 }
 
-let primeTimer = null;
-const PRIME_DELAY_MS = 400;
-
-function prime({immediate = false} = {}) {
-  clearTimeout(primeTimer);
-  primeTimer = null;
-  if (primed || !highlight) return;
-  const run = () => {
-    if (primed || !highlight) return;
-    const questions = collect();
-    if (!questions.length && tries++ < 8) { primeTimer = setTimeout(run, 400); return; }
-    if (!questions.length) return;
-    primed = true;
-    plans.clear();
-    cache.prime(questions, {
-      strong: true,
-      delayMs: immediate ? 0 : PRIME_DELAY_MS,
-      onAnswer: (id, answer) => {
-        const root = nodes.get(id);
-        if (root) storePlan(id, root, answer);
-      },
-    });
-  };
-  run();
-}
+function prime() {}
 
 function cancelPrime() {
-  clearTimeout(primeTimer);
-  primeTimer = null;
-  primed = false;
-  tries = 0;
   plans.clear();
-  cache.cancel();
 }
 
 function idFor(root) {
   for (const [id, node] of nodes) if (node === root) return id;
-  return null;
+  const index = questionRoots().indexOf(root);
+  return index >= 0 ? questionKey(root, index) : null;
 }
 
 async function answer(root, focus) {
@@ -426,16 +413,32 @@ async function answer(root, focus) {
   const title = clean(root.querySelector('.question_text')?.innerText).slice(0, 80);
   try {
     const read = readCanvas(root);
-    if (!read) return {ok: false, error: 'This question can\'t be filled from here.'};
+    if (!read) {
+      lastKey = '';
+      showStatus('This question can\'t be filled from here.');
+      return {ok: false, error: 'This question can\'t be filled from here.'};
+    }
     const readControls = read.controls;
     const only = focus && readControls.includes(focus) ? focus : null;
     const controls = only ? [only] : readControls;
     const {controls: _controls, ...question} = read;
     const id = idFor(root) || questionKey(root, questionRoots().indexOf(root));
-    let cached = await cache.get(id);
-    if (cached) {
-      if (storePlan(id, root, cached) && release(root, focus)) return {ok: true, title: title || clean(read.title).slice(0, 80)};
-      cached = null;
+    showNote(root, 'Reading this question…');
+    showStatus('Reading this question…');
+    const packed = pack(id, read);
+    const cached = await solveOne({
+      ...packed,
+      kind: read.kind,
+      options: read.options || [],
+      rect: read.rect,
+      devicePixelRatio: read.devicePixelRatio,
+      fullTab: read.fullTab,
+    });
+    if (storePlan(id, root, cached) && release(root, focus)) {
+      showNote(root, '');
+      showStatus('');
+      getSelection()?.removeAllRanges();
+      return {ok: true, title: title || clean(read.title).slice(0, 80)};
     }
     if (question.kind === 'radio' || question.kind === 'checkbox') {
       const result = cached ? asFormAnswer(cached) : await solveOne(question);
@@ -454,14 +457,6 @@ async function answer(root, focus) {
     } else if (question.kind === 'dropdown') {
       let blanks = Array.isArray(cached?.blanks) ? cached.blanks : [];
       const matching = matchingQuestion(controls);
-      const filled = blanks.map(clean).filter(Boolean);
-      const repeated = matching && filled.length >= controls.length && new Set(filled).size < filled.length;
-      if (controls.length > 1 && (filled.length < controls.length || repeated)) {
-        try {
-          const data = await sendExtension({type: 'quizPrefetch', questions: [pack(idFor(root) || 'match', read)]});
-          if (Array.isArray(data?.answers?.[0]?.blanks) && data.answers[0].blanks.length) blanks = data.answers[0].blanks;
-        } catch {}
-      }
       for (let index = 0; index < controls.length; index++) {
         const select = controls[index];
         const at = readControls.indexOf(select);
@@ -485,27 +480,24 @@ async function answer(root, focus) {
       for (let index = 0; index < controls.length; index++) {
         const at = readControls.indexOf(controls[index]);
         const cachedText = blanks[at] || (at === 0 ? (cached?.text || cached?.choices?.[0]) : '');
-        const text = equationAnswerOk(question.title, cachedText) ? cachedText : '';
-        const result = text ? {text} : await solveOne({
-          ...question,
-          title: controls.length === 1 ? question.title : `${question.title}\nAnswer only blank ${index + 1} of ${controls.length}.`,
-        });
-        const written = String(result.text || '').trim();
-        if (!equationAnswerOk(question.title, written)) throw new Error('AuraSolve didn\'t return an answer.');
+        const written = String(cachedText || '').trim();
+        if (!written) throw new Error('AuraSolve didn\'t return an answer.');
         typeInto(controls[index], /=/.test(written) ? spaceEquation(written) : written);
       }
     }
     rememberFilled(root);
     showNote(root, '');
+    showStatus('');
     getSelection()?.removeAllRanges();
     return {ok: true, title: title || clean(read.title).slice(0, 80)};
   } catch (error) {
+    lastKey = '';
     showNote(root, error.message || 'AuraSolve could not fill this question.');
+    showStatus(error.message || 'AuraSolve could not fill this question.');
     console.warn('AuraSolve:', error.message);
     return {ok: false, error: error.message || 'Couldn\'t fill this question.', title};
   } finally {
     busy.delete(root);
-    lastKey = '';
   }
 }
 
@@ -522,26 +514,39 @@ function selectionTarget() {
   return {root, focus, key};
 }
 
-let timer = null;
-function onSelect() {
-  if (!highlight) return;
-  const target = selectionTarget();
-  if (!target) { lastKey = ''; return; }
-  if (target.key === lastKey) return;
-  // Already solved: click the stored field on this highlight, no new request.
-  if (release(target.root, target.focus)) {
-    lastKey = target.key;
-    getSelection()?.removeAllRanges();
+function firstRealOption(select) {
+  return [...select.options].find(option => {
+    const label = clean(option.text || option.value);
+    return label && !/^(select|\[ select \]|\[ choose \])$/i.test(label);
+  }) || null;
+}
+
+// Highlight test: no model call. Mark the first choice, or the written box.
+function markFirst(root) {
+  const read = readCanvas(root);
+  if (!read?.controls?.length) {
+    showStatus('This question can\'t be filled from here.');
     return;
   }
-  clearTimeout(timer);
-  timer = setTimeout(() => {
-    const again = selectionTarget();
-    if (!again || again.key === lastKey) return;
-    lastKey = again.key;
-    answer(again.root, again.focus);
-  }, 30);
+  if (read.kind === 'radio' || read.kind === 'checkbox') setChecked(read.controls[0], true);
+  else if (read.kind === 'dropdown') {
+    for (const select of read.controls) {
+      const option = firstRealOption(select);
+      if (!option) continue;
+      select.value = option.value;
+      select.dispatchEvent(new Event('input', {bubbles: true}));
+      select.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+  } else {
+    const field = read.controls[0];
+    field.click();
+    typeInto(field, '1');
+  }
+  showStatus('');
+  getSelection()?.removeAllRanges();
 }
+
+function onSelect() {}
 
 export function startCanvas() {
   globalThis.__auraCanvasStop?.();
@@ -555,13 +560,13 @@ export function startCanvas() {
   bindHighlight(on => {
     highlight = on;
     if (highlight) prime();
-    else cancelPrime();
+    else { cancelPrime(); showStatus(''); }
   });
   const onMessage = message => {
     if (message?.type !== 'highlightChanged') return;
     highlight = Boolean(message.on);
     if (highlight) prime();
-    else cancelPrime();
+    else { cancelPrime(); showStatus(''); }
   };
   sendExtension({type: 'highlightHere'}).then(data => {
     highlight = Boolean(data?.on);
@@ -572,15 +577,14 @@ export function startCanvas() {
   const keyup = event => { if (isShortcutKey(event)) return; if (event.key === 'Shift' || event.shiftKey) onSelect(); };
   document.addEventListener('mouseup', onSelect, true);
   document.addEventListener('pointerup', onSelect, true);
-  document.addEventListener('selectionchange', onSelect);
   document.addEventListener('keyup', keyup, true);
   try { chrome.runtime.onMessage.addListener(onMessage); } catch {}
   globalThis.__auraCanvasStop = () => {
     cancelPrime();
     document.removeEventListener('mouseup', onSelect, true);
     document.removeEventListener('pointerup', onSelect, true);
-    document.removeEventListener('selectionchange', onSelect);
     document.removeEventListener('keyup', keyup, true);
+    showStatus('');
     window.removeEventListener('hashchange', drop);
     window.removeEventListener('popstate', drop);
     try { chrome.runtime.onMessage.removeListener(onMessage); } catch {}

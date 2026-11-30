@@ -91,7 +91,7 @@
         "https://*.mathxl.com/*",
         "https://*.mymathlab.com/*",
         "https://*.raydass.com/*",
-        "https://docs.google.com/forms/*",
+        "https://docs.google.com/*",
         "https://*.instructure.com/*",
         "https://canvas.wpi.edu/*",
         "http://localhost:4318/*",

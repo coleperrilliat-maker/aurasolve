@@ -1,6 +1,7 @@
 import {sendExtension} from '../shared/messaging.js';
 import {matchOption, selectionLooksActive, classifyFormControls, parseFormDate, parseFormTime} from '../shared/form-answer.js';
-import {asFormAnswer, createQuizCache} from './quiz-cache.js';
+import {answerFromFills, fillsFromReply, shotPrompt} from '../shared/fills.js';
+import {showStatus} from '../shared/status.js';
 import {bindHighlight, isShortcutKey} from '../shared/shortcut.js';
 
 // Google Forms: highlight anything in a question (even a space between words)
@@ -8,11 +9,8 @@ import {bindHighlight, isShortcutKey} from '../shared/shortcut.js';
 const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const busy = new WeakSet();
-const cache = createQuizCache();
-const nodes = new Map();
+const saved = new Map();
 let lastKey = '';
-let primed = false;
-let tries = 0;
 
 function inFrame() {
   try { return globalThis !== globalThis.top; }
@@ -124,6 +122,28 @@ export function readQuestion(item) {
   };
 }
 
+function pointOf(el) {
+  const rect = el.getBoundingClientRect();
+  return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+}
+
+async function press(el) {
+  const point = pointOf(el);
+  if (point.x < 0 || point.y < 0) return;
+  await sendExtension({type: 'pressPoint', point});
+}
+
+async function choose(el, wantedOn = true) {
+  const on = () => el.getAttribute('aria-checked') === 'true';
+  if (on() === wantedOn) return;
+  el.click();
+  await pause(30);
+  if (on() === wantedOn) return;
+  await press(el);
+  await pause(80);
+  if (on() !== wantedOn) throw new Error('AuraSolve couldn\'t select that choice.');
+}
+
 function typeInto(el, value) {
   el.focus({preventScroll: true});
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set;
@@ -141,7 +161,7 @@ async function fill(item, question, answer) {
     const pick = matchOption(labels, choices[0]);
     const target = radios.find((el, index) => labels[index] === pick);
     if (!target) throw new Error('AuraSolve couldn\'t match its answer to a choice.');
-    if (target.getAttribute('aria-checked') !== 'true') target.click();
+    await choose(target, true);
     return;
   }
   if (question.kind === 'checkbox') {
@@ -149,20 +169,26 @@ async function fill(item, question, answer) {
     const labels = boxes.map(optionLabel);
     const wanted = new Set(choices.map(choice => matchOption(labels, choice)).filter(Boolean));
     if (!wanted.size) throw new Error('AuraSolve couldn\'t match its answer to a choice.');
-    boxes.forEach((el, index) => {
-      if ((el.getAttribute('aria-checked') === 'true') !== wanted.has(labels[index])) el.click();
-    });
+    for (let index = 0; index < boxes.length; index++) await choose(boxes[index], wanted.has(labels[index]));
     return;
   }
   if (question.kind === 'dropdown') {
     const listbox = item.querySelector('[role="listbox"]');
     const options = () => [...item.querySelectorAll('[role="option"]')].filter(el => el.dataset.value);
-    const pick = matchOption(options().map(el => clean(el.dataset.value)), choices[0]);
-    if (!pick) throw new Error('AuraSolve couldn\'t match its answer to a choice.');
+    const known = [...item.querySelectorAll('[role="option"]')].map(el => clean(el.dataset.value)).filter(Boolean);
+    const pick = matchOption(known.length ? known : (question.options || []), choices[0]);
+    if (!listbox || !pick) throw new Error('AuraSolve couldn\'t match its answer to a choice.');
     listbox.click();
-    await pause(350);
+    await pause(200);
+    if (!options().some(el => clean(el.dataset.value) === pick)) {
+      await press(listbox);
+      await pause(350);
+    }
     const target = options().filter(el => clean(el.dataset.value) === pick).at(-1);
-    target?.click();
+    if (!target) throw new Error('AuraSolve couldn\'t match its answer to a choice.');
+    target.click();
+    await pause(80);
+    if (!clean(listbox.innerText).toLowerCase().includes(pick.toLowerCase())) await press(target);
     return;
   }
   if (question.kind === 'grid' || question.kind === 'checkgrid') {
@@ -176,10 +202,12 @@ async function fill(item, question, answer) {
       const cells = [...group.querySelectorAll(grid.control)];
       const names = cells.map(optionLabel);
       const wanted = new Set((entry.choices || []).map(choice => matchOption(names, choice)).filter(Boolean));
-      cells.forEach((cell, index) => {
-        const on = cell.getAttribute('aria-checked') === 'true';
-        if (grid.multi ? on !== wanted.has(names[index]) : (!on && wanted.has(names[index]))) cell.click();
-      });
+      if (!wanted.size) throw new Error('AuraSolve couldn\'t match its answer to a choice.');
+      for (let index = 0; index < cells.length; index++) {
+        const wantedOn = wanted.has(names[index]);
+        if (!grid.multi && !wantedOn) continue;
+        await choose(cells[index], wantedOn);
+      }
     }
     return;
   }
@@ -203,9 +231,19 @@ async function fill(item, question, answer) {
     typeInto(fields.minute, minute);
     if (fields.meridiem) {
       fields.meridiem.click();
-      await pause(350);
+      await pause(200);
       const wanted = time.pm ? /^p/i : /^a/i;
-      [...item.querySelectorAll('[role="option"]')].filter(el => wanted.test(clean(el.dataset.value || el.innerText))).at(-1)?.click();
+      let target = [...item.querySelectorAll('[role="option"]')].filter(el => wanted.test(clean(el.dataset.value || el.innerText))).at(-1);
+      if (!target) {
+        await press(fields.meridiem);
+        await pause(350);
+        target = [...item.querySelectorAll('[role="option"]')].filter(el => wanted.test(clean(el.dataset.value || el.innerText))).at(-1);
+      }
+      if (target) {
+        target.click();
+        await pause(80);
+        if (!wanted.test(clean(fields.meridiem.innerText))) await press(target);
+      }
     }
     return;
   }
@@ -233,79 +271,67 @@ function showNote(item, text) {
     note = document.createElement('div');
     note.className = 'aurasolve-note';
     note.setAttribute('role', 'status');
-    note.style.cssText = 'margin:8px 0 0;font:13px/1.35 Inter,sans-serif;color:#9f1239';
+    note.style.cssText = 'margin:8px 0 0;font:13px/1.35 Inter,sans-serif';
     item.append(note);
   }
+  note.style.color = text === 'Reading this question…' ? '#444' : '#9f1239';
   note.textContent = text;
 }
 
-let primeTimer = null;
-const PRIME_DELAY_MS = 400;
-
-function collectQuestions() {
-  nodes.clear();
-  const questions = [];
-  formItems().forEach((item, index) => {
-    const question = readQuestion(item);
-    if (!question) return;
-    const id = `f${index}`;
-    nodes.set(id, item);
-    questions.push({
-      id, kind: question.kind, title: question.title, options: question.options || [],
-      blanks: (question.rows || []).map(row => ({label: row, options: question.options || []})),
-      images: question.images || [],
-    });
-  });
-  return questions;
+function formKey(question) {
+  return [question.kind, question.title, ...(question.options || []), ...(question.rows || [])].join('\n');
 }
 
-function prime({immediate = false} = {}) {
-  clearTimeout(primeTimer);
-  primeTimer = null;
-  if (primed || !highlight) return;
-  const run = () => {
-    if (primed || !highlight) return;
-    const questions = collectQuestions();
-    if (!questions.length && tries++ < 8) { primeTimer = setTimeout(run, 400); return; }
-    if (!questions.length) return;
-    primed = true;
-    cache.prime(questions, {strong: true, delayMs: immediate ? 0 : PRIME_DELAY_MS});
-  };
-  run();
-}
+function prime() {}
 
 function cancelPrime() {
-  clearTimeout(primeTimer);
-  primeTimer = null;
-  primed = false;
-  tries = 0;
-  cache.cancel();
+  saved.clear();
 }
 
-function idFor(item) {
-  for (const [id, node] of nodes) if (node === item) return id;
-  return null;
+async function shotAnswer(question) {
+  const data = await sendExtension({
+    type: 'shotSolve',
+    question: {
+      rect: question.rect,
+      devicePixelRatio: question.devicePixelRatio,
+      fullTab: question.fullTab,
+      prompt: shotPrompt({
+        ...question,
+        blanks: (question.rows || []).map(row => ({label: row, options: question.options || []})),
+      }),
+    },
+  });
+  const answer = answerFromFills(question, fillsFromReply(data.reply));
+  const filled = answer.choices.length || String(answer.text || '').trim() || answer.blanks.length || (answer.rows || []).some(row => row.choices?.length);
+  if (!filled) throw new Error('AuraSolve didn\'t return an answer.');
+  return answer;
 }
 
 async function answer(item) {
   if (busy.has(item)) return;
   busy.add(item);
+  showNote(item, 'Reading this question…');
+  showStatus('Reading this question…');
   try {
     const question = readQuestion(item);
-    if (!question) return;
-    const cached = await cache.get(idFor(item) || '');
-    const result = cached
-      ? asFormAnswer(cached, question.rows || [])
-      : (await sendExtension({type: 'formSolve', question})).answer;
+    if (!question) { lastKey = ''; showNote(item, ''); showStatus('This question can\'t be filled from here.'); return; }
+    const key = formKey(question);
+    let result = saved.get(key);
+    if (!result) {
+      result = await shotAnswer(question);
+      saved.set(key, result);
+    }
     await fill(item, question, result);
     showNote(item, '');
+    showStatus('');
     getSelection()?.removeAllRanges();
   } catch (error) {
+    lastKey = '';
     showNote(item, error.message || 'AuraSolve could not fill this question.');
+    showStatus(error.message || 'AuraSolve could not fill this question.');
     console.warn('AuraSolve:', error.message);
   } finally {
     busy.delete(item);
-    lastKey = '';
   }
 }
 
@@ -321,34 +347,49 @@ export function questionFromSelection(selection, root = document) {
   return item;
 }
 
-let timer = null, highlight = false;
-function onSelect() {
-  if (!highlight) return;
-  const next = getSelection();
-  if (!selectionLooksActive(next)) { lastKey = ''; return; }
-  const focus = document.activeElement;
-  if (focus?.matches?.('input, textarea, [contenteditable="true"]') && questionItem(focus)?.contains(next.anchorNode)) return;
-  const picked = questionFromSelection(next);
-  if (!picked) return;
-  const key = picked.querySelector('[role="heading"]')?.innerText || '';
-  if (key && key === lastKey) return;
-  const go = () => { lastKey = key; answer(picked); };
-  if (cache.peek(idFor(picked) || '')) { clearTimeout(timer); go(); return; }
-  clearTimeout(timer);
-  timer = setTimeout(go, 30);
+let highlight = false;
+function markFirst(item) {
+  const question = readQuestion(item);
+  if (!question) {
+    showStatus('This question can\'t be filled from here.');
+    return;
+  }
+  if (question.kind === 'radio') {
+    const radio = item.querySelector('[role="radio"]');
+    if (radio?.getAttribute('aria-checked') !== 'true') radio?.click();
+  } else if (question.kind === 'checkbox') {
+    const box = item.querySelector('[role="checkbox"]');
+    if (box?.getAttribute('aria-checked') !== 'true') box?.click();
+  } else if (question.kind === 'dropdown') {
+    const listbox = item.querySelector('[role="listbox"]');
+    const option = [...item.querySelectorAll('[role="option"]')].find(el => clean(el.dataset.value));
+    listbox?.click();
+    option?.click();
+  } else if (question.kind === 'grid' || question.kind === 'checkgrid') {
+    const grid = gridGroups(item);
+    for (const group of grid?.groups || []) {
+      const cell = group.querySelector(grid.control);
+      if (cell?.getAttribute('aria-checked') !== 'true') cell?.click();
+    }
+  } else {
+    const field = item.querySelector(question.kind === 'paragraph' ? 'textarea' : TEXT_FIELD);
+    if (field) { field.click(); typeInto(field, '1'); }
+  }
+  showStatus('');
+  getSelection()?.removeAllRanges();
 }
+
+function onSelect() {}
 
 async function solveAll() {
   highlight = true;
-  cancelPrime();
-  prime({immediate: true});
-  await cache.ready();
   let filled = 0;
-  for (const item of nodes.values()) {
+  const items = formItems();
+  for (const item of items) {
     await answer(item);
     filled++;
   }
-  return {filled, total: nodes.size};
+  return {filled, total: items.length};
 }
 
 export function startForms() {
@@ -364,7 +405,7 @@ export function startForms() {
   bindHighlight(on => {
     highlight = on;
     if (highlight) prime();
-    else cancelPrime();
+    else { cancelPrime(); showStatus(''); }
   });
   const onSettings = (message, _sender, reply) => {
     if (message?.type === 'formsSolveAll') {
@@ -374,7 +415,7 @@ export function startForms() {
     if (message?.type !== 'highlightChanged') return;
     highlight = Boolean(message.on);
     if (highlight) prime();
-    else cancelPrime();
+    else { cancelPrime(); showStatus(''); }
   };
   sendExtension({type: 'highlightHere'}).then(data => {
     highlight = Boolean(data?.on);
@@ -386,15 +427,14 @@ export function startForms() {
   const keyup = event => { if (isShortcutKey(event)) return; if (event.key === 'Shift' || event.shiftKey) onSelect(); };
   document.addEventListener('mouseup', onSelect, true);
   document.addEventListener('pointerup', onSelect, true);
-  document.addEventListener('selectionchange', onSelect);
   document.addEventListener('keyup', keyup, true);
   globalThis.__auraForms = {solveAll};
   globalThis.__auraFormsStop = () => {
     cancelPrime();
     document.removeEventListener('mouseup', onSelect, true);
     document.removeEventListener('pointerup', onSelect, true);
-    document.removeEventListener('selectionchange', onSelect);
     document.removeEventListener('keyup', keyup, true);
+    showStatus('');
     window.removeEventListener('hashchange', drop);
     window.removeEventListener('popstate', drop);
     try { chrome.runtime.onMessage.removeListener(onSettings); } catch {}
