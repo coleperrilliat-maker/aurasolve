@@ -1,3 +1,11 @@
+## Account dashboard update — November 29, 2026
+
+- Added a responsive account/setup layout, an eight-college carousel with pause/resume and reduced-motion handling, three clearly labeled sample grade-improvement reviews, and setup/billing FAQs.
+- Review copy and college entries are editable in `docs/account-content.js`.
+- Browser verified desktop and mobile layouts (no horizontal overflow), all college images, carousel pause/resume, FAQ expansion, and recovery after the mock billing portal fails. No console errors were observed.
+- `node --test tests/account-ui.test.js tests/account-flow.test.js`: 2 passed. Covers completed checkout cleanup, billing click deduplication, button recovery, stale/cached-page refresh, offline retry, and account changes during an in-flight request.
+- Website-only update; extension package is unchanged.
+
 # Verification — AuraSolve 1.21.39
 
 Release checked November 29, 2026 (America/Chicago).

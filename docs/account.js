@@ -1,33 +1,75 @@
 import {readSession,post,signOut} from './session.js';
 const $=id=>document.getElementById(id);
-const checkout=new URLSearchParams(location.search).get('checkout')==='complete';
-let revision=0;
+const STORE_URL='https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm';
+let awaitingCheckout=new URLSearchParams(location.search).get('checkout')==='complete';
+let revision=0,pending=null,current=null,signingOut=false,billingPending=false;
 function error(message){$('account-error').textContent=message;$('account-error').hidden=!message;}
-async function refresh() {
-  const run=++revision;error('');$('account-retry').hidden=true;
-  try {
-    let state=await readSession({fresh:true});if(run!==revision)return;
-    if(!state.signedIn){location.replace('/login?next=/account');return;}
-    for(let i=0;checkout && state.paywall && !state.paid && i<4;i++) {
-      $('account-loading').querySelector('p').textContent='Confirming your subscription…';
-      await new Promise(resolve=>setTimeout(resolve,1500));if(run!==revision)return;
-      state=await readSession({fresh:true});if(run!==revision)return;
-      if(!state.signedIn){location.replace('/login?next=/account');return;}
-    }
-    const paid=!state.paywall || state.paid;
-    $('account-email').textContent=state.email;
-    $('account-status').textContent=paid?'Active':checkout?'Payment processing':'Choose a plan';
-    $('account-title').textContent=paid?"You're ready to solve":checkout?'Confirming your payment':'Unlock AuraSolve';
-    $('account-detail').textContent=paid?'Your account is ready. Use the same account in the extension.':checkout?'Your payment is still processing. Check again in a moment.':'Choose a plan to start using Fill, screenshots, chat, and AutoPilot.';
-    $('account-primary').textContent=paid?'Add to Chrome':'Choose a plan';$('account-primary').href=paid?'/install':'/pay';$('account-primary').hidden=checkout && !paid;
-    $('manage-billing').hidden=!state.paid;$('extension-hint').hidden=!paid;
-    $('account-loading').hidden=true;$('account-content').hidden=false;$('account-retry').hidden=!(checkout && !paid);
-  }catch(e){error(e.message);$('account-loading').hidden=true;$('account-retry').hidden=false;}
+function paint(state) {
+  current=state;
+  const ready=!state.paywall || state.paid;
+  $('account-email').textContent=state.email;
+  $('account-status').textContent=ready?(state.paywall?'Active':'Ready'):awaitingCheckout?'Payment processing':'Choose a plan';
+  $('account-title').textContent=ready?"You're ready to solve.":awaitingCheckout?'Confirming your payment.':'Your next step starts here.';
+  $('account-detail').textContent=ready?'Your account is ready. Add AuraSolve to Chrome and bring a little clarity to your next question.':awaitingCheckout?'Your payment is still processing. Check again in a moment.':'Choose a plan to start using Fill, screenshots, chat, and AutoPilot.';
+  const primary=$('account-primary');
+  primary.textContent=ready?'Add to Chrome ↗':'Choose a plan';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
+  if(ready){primary.target='_blank';primary.rel='noopener';}else{primary.removeAttribute('target');primary.removeAttribute('rel');}
+  $('manage-billing').hidden=!state.paid;$('manage-billing').disabled=billingPending;
+  $('extension-hint').hidden=!ready;
+  $('account-loading').hidden=true;$('account-content').hidden=false;
+  $('account-retry').hidden=!(awaitingCheckout && !ready);
+  $('account-retry').textContent=awaitingCheckout && !ready?'Check payment status':'Try again';
 }
-$('account-retry').onclick=refresh;
-$('account-signout').onclick=async()=>{const button=$('account-signout');button.disabled=true;try{await signOut();location.replace('/');}catch(e){error(e.message);button.disabled=false;}};
-$('manage-billing').onclick=async()=>{const button=$('manage-billing');button.disabled=true;try{const {url}=await post('/api/v1/auth/web/portal');location.assign(url);}catch(e){error(e.message);button.disabled=false;}};
-window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
-window.addEventListener('focus',refresh);
-window.addEventListener('storage',event=>{if(event.key==='aura-session-change')refresh();});
+function clearCheckoutReturn() {
+  awaitingCheckout=false;
+  const url=new URL(location.href);url.searchParams.delete('checkout');url.searchParams.delete('session_id');
+  history.replaceState(null,'',url.pathname+url.search+url.hash);
+}
+function refresh({reset=false}={}) {
+  if(signingOut)return Promise.resolve();
+  if(pending && !reset)return pending;
+  const run=++revision;
+  if(reset){current=null;$('account-content').hidden=true;$('account-loading').hidden=false;}
+  error('');$('account-retry').hidden=true;$('manage-billing').disabled=true;
+  $('account-signout').disabled=false;$('account-card').setAttribute('aria-busy','true');
+  const work=(async()=>{
+    try {
+      let state=await readSession({fresh:true});if(run!==revision)return;
+      if(!state.signedIn){$('account-content').hidden=true;location.replace('/login?next=/account');return;}
+      for(let i=0;awaitingCheckout && state.paywall && !state.paid && i<4;i++) {
+        $('account-loading').querySelector('p').textContent='Confirming your subscription…';
+        await new Promise(resolve=>setTimeout(resolve,1500));if(run!==revision)return;
+        state=await readSession({fresh:true});if(run!==revision)return;
+        if(!state.signedIn){$('account-content').hidden=true;location.replace('/login?next=/account');return;}
+      }
+      if(awaitingCheckout && (!state.paywall || state.paid))clearCheckoutReturn();
+      paint(state);
+    } catch(e) {
+      if(run!==revision)return;
+      error(e.message || 'Unable to check your account. Please try again.');
+      $('account-loading').hidden=true;$('account-retry').hidden=false;$('account-retry').textContent='Try again';
+      if(current)$('account-status').textContent='Unable to refresh';
+    } finally {
+      if(run===revision){pending=null;$('account-card').setAttribute('aria-busy','false');}
+    }
+  })();pending=work;return work;
+}
+$('account-retry').onclick=()=>refresh();
+$('account-signout').onclick=async()=>{
+  if(signingOut)return;
+  signingOut=true;++revision;pending=null;
+  const button=$('account-signout');button.disabled=true;
+  try{await signOut();location.replace('/');}
+  catch(e){signingOut=false;error(e.message);button.disabled=false;$('account-card').setAttribute('aria-busy','false');}
+};
+$('manage-billing').onclick=async()=>{
+  if(billingPending || !current?.paid)return;
+  billingPending=true;const button=$('manage-billing');button.disabled=true;button.textContent='Opening billing…';error('');
+  try{const {url}=await post('/api/v1/auth/web/portal');if(!url)throw new Error('Billing could not open. Please try again.');location.assign(url);}
+  catch(e){error(e.message);}
+  finally{billingPending=false;button.disabled=false;button.textContent='Manage subscription';}
+};
+window.addEventListener('pageshow',event=>{if(event.persisted){signingOut=false;billingPending=false;refresh({reset:true});}});
+window.addEventListener('focus',()=>refresh());
+window.addEventListener('storage',event=>{if(event.key==='aura-session-change')refresh({reset:true});});
 refresh();

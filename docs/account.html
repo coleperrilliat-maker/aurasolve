@@ -1,25 +1,77 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Your account · AuraSolve</title><link rel="icon" href="/icon.png?v=3"><link rel="stylesheet" href="/style.css?v=66">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8faff">
+  <title>Your account · AuraSolve</title>
+  <link rel="icon" href="/icon.png?v=3">
+  <link rel="stylesheet" href="/style.css?v=66">
+  <link rel="stylesheet" href="/account.css?v=3">
 </head>
-<body>
-<header class="topbar"><a class="brand" href="/"><img src="/icon.png?v=3" alt="" width="28" height="28"><span>AuraSolve</span></a><a class="nav-signin" href="/">Back to home</a></header>
-<main class="login-wrap under-bar"><section class="login-card account-card">
-  <div id="account-loading" role="status"><h1>Your account</h1><p class="lead">Checking your account…</p></div>
-  <div id="account-content" hidden>
-    <span class="chip" id="account-status">AuraSolve</span><h1 id="account-title">You're ready to solve</h1>
-    <p class="lead" id="account-email"></p><p id="account-detail"></p>
-    <div class="stack">
-      <a id="account-primary" class="btn btn-primary btn-lg" href="/install">Add to Chrome</a>
-      <button id="manage-billing" class="btn btn-ghost btn-lg" type="button" hidden>Manage subscription</button>
+<body class="account-page">
+  <header class="topbar account-header">
+    <a class="brand" href="/" aria-label="AuraSolve home"><img src="/icon.png?v=3" alt="" width="28" height="28"><span>AuraSolve</span></a>
+    <nav aria-label="Account navigation"><a href="#account-help">Need a hand?</a><a class="account-home" href="/">Back to home <span aria-hidden="true">↗</span></a></nav>
+  </header>
+
+  <main class="account-shell">
+    <div class="account-intro"><span class="account-eyebrow">YOUR SPACE TO GET UNSTUCK</span><p>A little clarity goes a long way.</p></div>
+    <div class="account-overview">
+      <section class="account-card" aria-label="Your AuraSolve account" aria-busy="true" id="account-card">
+        <div id="account-loading" role="status"><span class="account-loader" aria-hidden="true"></span><h1>Your account</h1><p>Checking your account…</p></div>
+        <div id="account-content" hidden>
+          <div class="account-card-top"><img class="account-mascot" src="/icon.png?v=3" alt="" width="48" height="48"><span class="account-state" id="account-status">AuraSolve</span></div>
+          <h1 id="account-title">You're ready to solve.</h1>
+          <p id="account-detail">Your next step starts with one question.</p>
+          <div class="account-identity"><span class="identity-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><div><span class="account-label">SIGNED IN AS</span><p id="account-email"></p></div></div>
+          <div class="account-actions">
+            <a id="account-primary" class="btn btn-primary btn-lg" href="/install">Add to Chrome</a>
+            <button id="manage-billing" class="btn btn-ghost btn-lg" type="button" hidden>Manage subscription</button>
+          </div>
+          <p class="account-hint" id="extension-hint">Already installed? Open AuraSolve from Chrome’s extensions menu and sign in with this account.</p>
+        </div>
+        <p id="account-error" class="account-error" role="alert" hidden></p>
+        <button id="account-retry" class="btn btn-ghost btn-lg" type="button" hidden>Try again</button>
+        <div class="account-card-footer"><span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Your account, in one place</span><button id="account-signout" type="button">Sign out</button></div>
+      </section>
+
+      <aside class="account-setup" aria-labelledby="setup-title">
+        <div class="setup-heading"><span class="account-eyebrow">LET’S GET YOU SET UP</span><span class="setup-count">3 simple steps</span></div>
+        <h2 id="setup-title">Your next “oh, I get it.”<br>Starts here.</h2>
+        <ol class="setup-steps">
+          <li><span class="step-number" aria-hidden="true">01</span><div><h3>Add it. Pin it.</h3><p>Add AuraSolve to Chrome, then pin it from the puzzle-piece menu so it’s always within reach.</p></div></li>
+          <li><span class="step-number" aria-hidden="true">02</span><div><h3>Sign in once.</h3><p>Open the extension and choose Sign in. Use the same account you’re using here.</p></div></li>
+          <li><span class="step-number" aria-hidden="true">03</span><div><h3>Start with one question.</h3><p>Turn on Solve mode and highlight a question. For a diagram or image, try Screenshot.</p></div></li>
+        </ol>
+        <div class="setup-tip"><span aria-hidden="true">✦</span><p><strong>Make the steps stick.</strong> Read the explanation, then try a similar question yourself.</p></div>
+      </aside>
     </div>
-    <p class="login-note" id="extension-hint">Already installed? Open AuraSolve in Chrome. Choose Sign in once to connect this account.</p>
-  </div>
-  <p id="account-error" class="login-error" role="alert" hidden></p>
-  <button id="account-retry" class="btn btn-ghost btn-lg" type="button" hidden>Try again</button>
-<button id="account-signout" class="account-signout" type="button">Sign out</button>
-</section></main>
-<script type="module" src="/account.js?v=1"></script><script src="/analytics.js?v=5"></script>
-</body></html>
+
+    <section class="campus-section" aria-labelledby="campus-title" hidden id="campus-section">
+      <div class="campus-heading"><div><span class="account-eyebrow">KEEP THINKING BIG</span><h2 id="campus-title">A little campus inspiration.</h2></div><button id="campus-motion" class="motion-control" type="button" aria-label="Pause college carousel" aria-pressed="false"><span id="campus-motion-icon" aria-hidden="true">Ⅱ</span><span id="campus-motion-label">Pause</span></button></div>
+      <div class="campus-window" id="campus-window"><div class="campus-track" id="campus-track"></div></div>
+      <p class="campus-caption">A few places to dream about. AuraSolve is independent of these colleges.</p>
+    </section>
+
+    <section class="student-stories" aria-labelledby="stories-title" id="student-stories" hidden>
+      <div class="stories-heading"><div><span class="account-eyebrow">SMALL BREAKTHROUGHS. BIGGER CONFIDENCE.</span><h2 id="stories-title">A better kind of study story.</h2></div><span class="sample-badge" id="stories-sample-label">Sample reviews</span></div>
+      <p class="stories-intro" id="stories-intro">Illustrative student stories and grade changes. These are examples, not verified results.</p>
+      <div class="student-story-grid" id="student-story-grid"></div>
+    </section>
+
+    <section class="account-help" id="account-help" aria-labelledby="help-title">
+      <div><span class="account-eyebrow">A FEW QUICK ANSWERS</span><h2 id="help-title">Need a hand?</h2><p>The small things that make getting started easier.</p></div>
+      <div class="account-faq">
+        <details><summary>I already installed AuraSolve. What’s next?<span aria-hidden="true">+</span></summary><p>Click Chrome’s puzzle-piece icon, pin AuraSolve, then open it. Choose Sign in to connect your account. If you’re already connected, you’ll see your tools right away.</p></details>
+        <details><summary>I paid, but my extension is still locked.<span aria-hidden="true">+</span></summary><p>Check that the extension uses the email shown on this page. Reopen AuraSolve or choose Refresh access to check your plan again. If payment is still processing, wait a moment and retry.</p></details>
+        <details><summary>Where do I manage or cancel my plan?<span aria-hidden="true">+</span></summary><p>Choose Manage subscription in your account card to open Stripe’s billing portal. You can manage your plan and payment details there.</p></details>
+      </div>
+    </section>
+    <footer class="account-bottom"><a class="brand" href="/"><img src="/icon.png?v=3" alt="" width="22" height="22"><span>AuraSolve</span></a><p>One question. One step forward.</p><nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
+  </main>
+  <script type="module" src="/account.js?v=2"></script>
+  <script type="module" src="/account-page.js?v=1"></script>
+  <script src="/analytics.js?v=5"></script>
+</body>
+</html>
