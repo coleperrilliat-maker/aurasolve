@@ -1,4 +1,5 @@
-/* Additions below the original account panel. Shared site styles own the UI. */
+/* Account additions use the shared site's typography and colors. */
+.account-card #account-title[data-ready="true"]{font-size:clamp(44px,5.5vw,64px);line-height:1.08;text-wrap:balance}
 .account-extras{width:min(1000px,100%);min-width:0;margin-top:96px}
 .account-colleges .campus-group{display:flex;align-items:center;flex:0 0 auto;margin:0;padding:0;list-style:none}
 .account-colleges[data-paused="true"] .logo-track{animation-play-state:paused}
