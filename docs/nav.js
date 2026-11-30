@@ -1,20 +1,26 @@
-const account = document.getElementById("nav-account");
-if (account) {
-  account.onclick = () => { location.href = "/login"; };
-  fetch("/api/v1/auth/session", {credentials: "same-origin"}).then(response => response.json()).then(data => {
-    if (!data?.signedIn) return;
-    account.textContent = "Sign out";
-    account.onclick = async () => {
-      account.disabled = true;
-      try {
-        await fetch("/api/v1/auth/web/logout", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {"Content-Type": "application/json"},
-          body: "{}",
-        });
-      } catch {}
-      location.reload();
-    };
-  }).catch(() => {});
+import {readSession,startDestination} from './session.js';
+const account=document.getElementById('nav-account');
+const starts=[...document.querySelectorAll('[data-start]')];
+if(account){account.hidden=true;account.onclick=()=>location.assign(account.dataset.href || '/login?next=/account');}
+let revision=0;
+async function refresh(fresh=false) {
+  const run=++revision;
+  try{
+    const state=await readSession({fresh});if(run!==revision)return;
+    if(account){account.textContent=state.signedIn?'Account':'Sign in';account.dataset.href=state.signedIn?'/account':'/login?next=/account';account.hidden=false;}
+    for(const link of starts) {
+      link.href=startDestination(state);
+      const label=link.querySelector('[data-start-label]') || link;
+      label.textContent=state.signedIn?(state.paywall && !state.paid?'Choose a plan':'Go to account'):'Get started';
+      if(link.closest('.topbar-actions'))link.hidden=state.signedIn && (!state.paywall || state.paid);
+    }
+  }catch{
+    // /start resolves the real cookie session on the server, including when
+    // this page's session request failed. Do not label the user signed out.
+    for(const link of starts)link.href='/start';
+  }
 }
+refresh();
+window.addEventListener('pageshow',event=>{if(event.persisted)refresh(true);});
+window.addEventListener('focus',()=>refresh(true));
+window.addEventListener('storage',event=>{if(event.key==='aura-session-change')refresh(true);});

@@ -31,3 +31,14 @@ test('submission failure metadata survives the worker message boundary',async()=
   await assert.rejects(()=>sendExtension({type:'apply'}),error=>error.submission===submission);
  }
 });
+
+test('sign-in and paywall errors retain their code and notify the popup gate',async()=>{
+ let notices=0;globalThis.window={dispatchEvent:event=>{assert.equal(event.type,'aura-access-required');notices++;}};
+ try {
+  for(const code of ['signin','paywall']) {
+   globalThis.chrome={runtime:{sendMessage:async()=>({ok:false,error:'Access required',code})}};
+   await assert.rejects(()=>sendExtension({type:'ask'}),error=>error.code===code);
+  }
+  assert.equal(notices,2);
+ } finally {delete globalThis.window;}
+});

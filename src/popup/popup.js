@@ -1,8 +1,9 @@
+import {createAccessGate} from './access-gate.js';
 import {runFillAssignment} from '../shared/pilot-engine.js';
 import {renderSolution, renderRich, answerLines} from "../shared/render.js";
 import {BUILD_VERSION} from '../shared/version.js';
 import {sendExtension} from '../shared/messaging.js';
-import {account as loadAccount, startSignIn, finishSignIn, signOut, portalUrl} from '../background/api.js';
+import {signOut, portalUrl} from '../background/api.js';
 import {DEFAULT_OVERLAY, OVERLAY_COLORS, OVERLAY_ZONES, normalizeOverlay, readOverlay, writeOverlay} from '../shared/overlay.js';
 
 const $ = id => document.getElementById(id);
@@ -549,15 +550,13 @@ $('save-inspection').onclick = () => {
 };
 
 /* ---------- Account and plans ---------- */
-const PAYWALL = /Subscribe on aurasolve\.io|Sign in to AuraSolve to keep solving|pick a plan/i;
-const SITE_PAY_URL = 'https://aurasolve.io/login?pay=1';
-let challenge = null, accountState = null;
+const PAYWALL = /Choose a plan|Sign in to use AuraSolve|pick a plan/i;
+const SITE_PAY_URL = 'https://aurasolve.io/pay';
+let accountState = null;
 const accountError = message => { $('account-error').textContent = message || ''; $('account-error').hidden = !message; };
 function drawAccount() {
   const state = accountState || {};
   const signedIn = Boolean(state.signedIn);
-  $('signin-email').hidden = signedIn || Boolean(challenge);
-  $('signin-code').hidden = signedIn || !challenge;
   $('sign-out').hidden = !signedIn;
   $('account-open-note').hidden = state.paywall !== false;
   $('plan-status').hidden = !signedIn;
@@ -574,35 +573,9 @@ function drawAccount() {
     $('plan-detail').textContent = `${state.email} · Start the $1 trial on aurasolve.io to unlock`;
   }
 }
-async function refreshAccount() {
-  accountError('');
-  try { accountState = await loadAccount(); }
-  catch (error) { accountError(error.message); }
-  drawAccount();
-}
-$('signin-email').onsubmit = async event => {
-  event.preventDefault();
-  accountError(''); $('email-send').disabled = true;
-  try {
-    challenge = (await startSignIn($('email').value)).challenge;
-    $('code-note').textContent = `We sent a 6-digit code to ${$('email').value.trim()}. It expires in 10 minutes.`;
-    $('code').value = '';
-    drawAccount(); $('code').focus();
-  } catch (error) { accountError(error.message); }
-  finally { $('email-send').disabled = false; }
-};
-$('signin-code').onsubmit = async event => {
-  event.preventDefault();
-  accountError(''); $('code-check').disabled = true;
-  try {
-    accountState = await finishSignIn(challenge, $('code').value);
-    challenge = null;
-    await refreshAccount();
-  } catch (error) { accountError(error.message); }
-  finally { $('code-check').disabled = false; }
-};
-$('code-back').onclick = () => { challenge = null; accountError(''); drawAccount(); };
-$('sign-out').onclick = async () => { await signOut(); accountState = null; challenge = null; refreshAccount(); };
+const accessGate=createAccessGate({onChange:state=>{accountState=state;drawAccount();}});
+function refreshAccount(){return accessGate.refresh();}
+$('sign-out').onclick = async () => { try { await signOut(); await accessGate.refresh({changed:true}); } catch(error) { accountError(error.message); } };
 $('subscribe').onclick = () => {
   accountError('');
   chrome.tabs.create({url: SITE_PAY_URL});

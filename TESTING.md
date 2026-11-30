@@ -1,3 +1,21 @@
+# Verification — AuraSolve 1.21.39
+
+Release checked November 29, 2026 (America/Chicago).
+
+- `npm test`: **235 passed, 0 failed**.
+- `npm run check`: passed. Checkout and worker syntax rechecked after the final fixes.
+- Built `dist/releases/1.21.39/AuraSolve-extension.zip`; the separate output preserves an existing unpacked build.
+- Browser checks used the real website and popup UI with local test accounts: paid users go directly from Get started or /login to /account; unpaid users go to /pay; checkout failures show retry; signed-out extension controls are blurred and inert; paid accounts unlock; signing out locks immediately; connection failures stay locked.
+- Regression coverage includes stale session responses, duplicate sign-in requests, abandoned login tabs, failed handoffs, session-bound return URLs, Google return-state preservation, CSRF checks, and server/worker enforcement before solving or mutating a page.
+- Checkout regression: Stripe owns required billing fields; no unsupplied name/email/phone is forced to `never`. Wallet confirmation forwards its event, the live total is displayed, declines allow retry, and concurrent confirmation is blocked.
+- No real card was charged during these checks. Live payment completion and any bank authentication still require the customer's confirmation.
+
+For local UI checks: `node scripts/auth-preview-server.js`, then open `http://127.0.0.1:4325/preview`. This server binds only to loopback and uses fake billing services; its test-account routes are not part of the production server.
+
+Stripe references: https://docs.stripe.com/js/custom_checkout/create_payment_element and https://docs.stripe.com/js/custom_checkout/confirm
+
+---
+
 # Verification — AuraSolve 1.0.1
 
 Build date: 2026-10-11 UTC.

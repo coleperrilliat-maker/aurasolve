@@ -8,38 +8,30 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=64">
-  <script src="https://js.stripe.com/endive/stripe.js" async></script>
-  <script>
-    window.auraStripeReady = (async () => {
-      const started = Date.now();
-      while (!window.Stripe) {
-        if (Date.now() - started > 8000) throw new Error("Stripe.js didn't load.");
-        await new Promise(resolve => setTimeout(resolve, 30));
-      }
-      const config = await fetch("/api/v1/billing/config", {credentials: "same-origin"}).then(response => response.json());
-      if (!config.publishableKey) throw new Error("Checkout isn't ready yet.");
-      return window.Stripe(config.publishableKey);
-    })();
-  </script>
+  <link rel="stylesheet" href="style.css?v=66">
+
 </head>
 <body class="pay-body">
   <main class="pay">
     <a class="brand pay-brand" href="/"><img src="icon.png?v=3" alt="" width="28" height="28"><span>AuraSolve</span></a>
+    <a class="nav-signin" href="/account">Account</a>
     <p id="pay-error" class="login-error" hidden></p>
-    <div class="pay-grid">
+    <p id="pay-status" role="status">Checking your account…</p>
+    <button id="pay-retry" class="btn btn-ghost" type="button" hidden>Try again</button>
+    <div class="pay-grid" id="pay-content" hidden>
       <section class="pay-card">
-        <h1>3 days for $1</h1>
-        <p class="pay-lead">Unlimited solves for 3 days. Then $8.99 a week, cancel anytime.</p>
+        <h1 id="pay-title">3 days for $1</h1>
+        <p class="pay-lead" id="pay-account"></p>
+        <p class="pay-lead" id="pay-description">Unlimited solves for 3 days. Then $8.99 a week, cancel anytime.</p>
         <div id="express-checkout" hidden></div>
         <p id="pay-or" class="or" hidden>or</p>
         <div id="payment-element"></div>
         <button id="pay" class="pay-go" type="button" disabled>Start my $1 trial</button>
-        <button id="pay-logout" class="pay-logout" type="button">Log out</button>
+        <button id="pay-logout" class="pay-logout" type="button">Sign out</button>
       </section>
       <aside class="pay-card pay-summary">
         <h2>Your order</h2>
-        <div class="pay-line"><span>3-day trial</span><strong id="line-price">$1.00</strong></div>
+        <div class="pay-line"><span id="line-label">3-day trial</span><strong id="line-price">$1.00</strong></div>
         <div class="pay-line"><span>Then weekly</span><strong>$8.99</strong></div>
         <div class="pay-due"><span>Total due today</span><strong id="due">$1.00</strong></div>
         <ul class="pay-points">
@@ -51,6 +43,6 @@
       </aside>
     </div>
   </main>
-  <script src="pay.js?v=5" type="module"></script>
+  <script src="pay.js?v=7" type="module"></script>
 </body>
 </html>

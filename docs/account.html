@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your account · AuraSolve</title><link rel="icon" href="/icon.png?v=3"><link rel="stylesheet" href="/style.css?v=66">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/"><img src="/icon.png?v=3" alt="" width="28" height="28"><span>AuraSolve</span></a><a class="nav-signin" href="/">Back to home</a></header>
+<main class="login-wrap under-bar"><section class="login-card account-card">
+  <div id="account-loading" role="status"><h1>Your account</h1><p class="lead">Checking your account…</p></div>
+  <div id="account-content" hidden>
+    <span class="chip" id="account-status">AuraSolve</span><h1 id="account-title">You're ready to solve</h1>
+    <p class="lead" id="account-email"></p><p id="account-detail"></p>
+    <div class="stack">
+      <a id="account-primary" class="btn btn-primary btn-lg" href="/install">Add to Chrome</a>
+      <button id="manage-billing" class="btn btn-ghost btn-lg" type="button" hidden>Manage subscription</button>
+    </div>
+    <p class="login-note" id="extension-hint">Already installed? Open AuraSolve in Chrome. Choose Sign in once to connect this account.</p>
+  </div>
+  <p id="account-error" class="login-error" role="alert" hidden></p>
+  <button id="account-retry" class="btn btn-ghost btn-lg" type="button" hidden>Try again</button>
+<button id="account-signout" class="account-signout" type="button">Sign out</button>
+</section></main>
+<script type="module" src="/account.js?v=1"></script><script src="/analytics.js?v=5"></script>
+</body></html>

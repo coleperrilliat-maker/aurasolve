@@ -95,6 +95,7 @@ const publicFiles = new Map([
   ["/privacy", {file: nodePath.join(docsRoot, "privacy.html"), type: "text/html; charset=utf-8"}],
   ["/install", {file: nodePath.join(docsRoot, "install.html"), type: "text/html; charset=utf-8"}],
   ["/login", {file: nodePath.join(docsRoot, "login.html"), type: "text/html; charset=utf-8"}],
+  ["/account", {file: nodePath.join(docsRoot, "account.html"), type: "text/html; charset=utf-8"}],
   ["/pay", {file: nodePath.join(docsRoot, "pay.html"), type: "text/html; charset=utf-8"}],
   ["/metrics", {file: nodePath.join(docsRoot, "metrics.html"), type: "text/html; charset=utf-8"}],
   ["/auth/done", {file: nodePath.join(docsRoot, "auth-done.html"), type: "text/html; charset=utf-8"}],
@@ -178,6 +179,10 @@ function redirect(res, location, cookies = []) {
 function queryOf(req) {
   return new URL(req.url || "/", "http://localhost").searchParams;
 }
+function safeReturnPath(value) {
+  if(typeof value!=='string' || !value.startsWith('/') || value.startsWith('//'))return '';
+  try{const url=new URL(value,'https://aurasolve.io');return url.origin==='https://aurasolve.io' && ['/start','/account','/pay','/install','/metrics'].includes(url.pathname)?url.pathname+url.search:'';}catch{return '';}
+}
 const WEB_LOGIN = new Set([
   "/api/v1/auth/web/start",
   "/api/v1/auth/web/verify",
@@ -189,6 +194,7 @@ const WEB_LOGIN = new Set([
   "/api/v1/auth/web/forgot",
   "/api/v1/auth/web/reset",
   "/api/v1/auth/web/checkout",
+  "/api/v1/auth/web/portal",
   "/api/v1/auth/handoff",
 ]);
 function publicBase(req) {
@@ -217,15 +223,15 @@ function publicAccount(account) {
 
 // Returns {account, free} when the caller may solve, or sends 402 and returns null.
 async function entitle(req, res) {
-  if (!paywallEnabled()) return {account: null, free: false};
   const email = readSession(req.headers["x-aurasolve-session"]);
-  if (!email) { sendJson(res, 402, {code: "signin", error: "Sign in to AuraSolve to keep solving. Open the AuraSolve panel and go to Account."}); return null; }
+  if (!email) { sendJson(res, 402, {code: "signin", error: "Sign in to use AuraSolve. Open the extension and choose Sign in."}); return null; }
+  if (!paywallEnabled()) return {account: null, free: false};
   let account;
   try { account = await loadAccount(email); }
   catch { sendJson(res, 503, {error: "AuraSolve couldn't check your plan. Try again in a minute."}); return null; }
   if (account.paid) return {account, free: false};
   if (account.freeLeft > 0) return {account, free: true};
-  sendJson(res, 402, {code: "paywall", error: "Subscribe on aurasolve.io to keep solving. Sign in there, start the $1 trial, then sign in again in the extension."});
+  sendJson(res, 402, {code: "paywall", error: "Choose a plan on aurasolve.io to unlock AuraSolve. Your extension updates automatically when you return."});
   return null;
 }
 
@@ -252,14 +258,14 @@ function billingPage(res, title, message) {
 }
 
 function sendJson(res, status, payload, headers = {}) {
-  res.writeHead(status, {"Content-Type": "application/json", ...headers});
+  res.writeHead(status, {"Content-Type": "application/json", "Cache-Control":"no-store", ...headers});
   res.end(JSON.stringify(payload));
 }
 
 async function sendPublicFile(req, res, file) {
   const info = await stat(file.file);
   const longCache = file.type.startsWith("image/") || file.type === "video/mp4";
-  const cache = longCache ? "public, max-age=86400" : "public, max-age=300";
+  const cache = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file) ? "no-store" : longCache ? "public, max-age=86400" : "public, max-age=300";
   const base = {
     "Content-Type": file.type,
     "Cache-Control": cache,
@@ -349,6 +355,22 @@ async function handleRequest(req, res) {
   }
 
   if (req.method === "GET" || req.method === "HEAD") {
+    const email=readSession(readCookie(req,'aura_session'));
+    if(path==='/start') {
+      if(!email){redirect(res,'/login?next=/start');return;}
+      try{const account=paywallEnabled()?await loadAccount(email,true):null;redirect(res,!paywallEnabled() || account?.paid?'/account':'/pay');}
+      catch{redirect(res,'/account');}
+      return;
+    }
+    if(['/account','/account.html','/pay','/pay.html'].includes(path) && !email) {
+      redirect(res,'/login?next='+encodeURIComponent(path.replace('.html','')));return;
+    }
+    if(['/login','/login.html'].includes(path) && email) {
+      const query=queryOf(req);
+      if(!query.has('reset') && !query.has('state') && !query.has('challenge') && !query.has('error')) {
+        redirect(res,safeReturnPath(query.get('next')) || '/start');return;
+      }
+    }
     const exact = publicFiles.get(path);
     const asset = exact || resolveDocsAsset(path);
     if (asset) {
@@ -385,13 +407,11 @@ async function handleRequest(req, res) {
   }
 
   if (path === "/billing/done" && req.method === "GET") {
-    res.writeHead(302, {Location: "/install?paid=1"});
-    res.end();
+    redirect(res,'/account?checkout=complete');
     return;
   }
   if (path === "/billing/cancelled" && req.method === "GET") {
-    res.writeHead(302, {Location: "/login?pay=1"});
-    res.end();
+    redirect(res,'/account');
     return;
   }
 
@@ -505,8 +525,17 @@ async function handleRequest(req, res) {
       const account = await loadAccount(email, true);
       sendJson(res, 200, {signedIn: true, email, ...publicAccount(account)});
     } catch {
-      sendJson(res, 200, {signedIn: true, email, paywall: true, paid: false});
+      sendJson(res, 503, {signedIn: true, email, error:"We couldn't check your plan. Please try again."});
     }
+    return;
+  }
+
+  if(path==='/api/v1/auth/web/portal' && req.method==='POST') {
+    const email=readSession(readCookie(req,'aura_session'));
+    if(!email){sendJson(res,401,{error:'Sign in first.'});return;}
+    if(!paywallEnabled()){sendJson(res,400,{error:'No subscription to manage.'});return;}
+    try{const account=await loadAccount(email,true);sendJson(res,200,{url:await stripe.portal(account,publicBase(req))});}
+    catch{sendJson(res,503,{error:'Billing is unavailable right now. Please try again.'});}
     return;
   }
 
@@ -673,14 +702,19 @@ async function handleRequest(req, res) {
     }
     const nonce = randomNonce();
     const redirectUri = `${requestOrigin(req)}/api/v1/auth/google/callback`;
-    redirect(res, googleStartUrl({redirectUri, state: nonce}), [oauthCookie(req, issueOauth({nonce, extState, challenge}))]);
+    redirect(res, googleStartUrl({redirectUri, state: nonce}), [oauthCookie(req, issueOauth({nonce, extState, challenge, next:safeReturnPath(query.get('next'))}))]);
     return;
   }
 
   if (path === "/api/v1/auth/google/callback" && req.method === "GET") {
     const query = queryOf(req);
-    const fail = code => redirect(res, `/login?error=${code}`, [oauthCookie(req, "")]);
     const saved = readOauth(readCookie(req, "aura_oauth"));
+    const fail = code => {
+      const back=new URLSearchParams({error:code});
+      if(saved?.extState && saved?.challenge){back.set('state',saved.extState);back.set('challenge',saved.challenge);}
+      if(saved?.next)back.set('next',safeReturnPath(saved.next));
+      redirect(res,`/login?${back}`,[oauthCookie(req,'')]);
+    };
     if (!saved || !sameText(saved.nonce, query.get("state") || "")) { fail("google"); return; }
     if (query.get("error")) { fail(query.get("error") === "access_denied" ? "google_denied" : "google"); return; }
     const redirectUri = `${requestOrigin(req)}/api/v1/auth/google/callback`;
@@ -704,7 +738,7 @@ async function handleRequest(req, res) {
     } catch { fail("google"); return; }
     const next = saved.extState && saved.challenge
       ? `/login?state=${encodeURIComponent(saved.extState)}&challenge=${encodeURIComponent(saved.challenge)}&signed_in=google`
-      : "/login?signed_in=google";
+      : safeReturnPath(saved.next) || '/start';
     await recordLoginSafe(accountEmail, "google");
     redirect(res, next, [sessionCookie(req, issueSession(accountEmail)), oauthCookie(req, "")]);
     return;

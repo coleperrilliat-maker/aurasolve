@@ -1,8 +1,9 @@
+import {PROTECTED_ACTIONS} from '../shared/access.js';
 import {assignmentKey,decidePlayer} from '../shared/player-state.js';
 import {expectedPage} from '../shared/pilot-engine.js';
 import {fieldValue} from '../shared/solution.js';
 import {statementMatches, HONOR_STATEMENT} from "../shared/policy.js";
-import {checkBackend, solve, ask, formAnswer, quizAnswer, redeemLogin} from "./api.js";
+import {checkBackend, solve, ask, formAnswer, quizAnswer, redeemLogin, requireAccess} from "./api.js";
 import {editorBridge} from './editors.js';
 import {awaitSelection, placeClick, trustedClick, trustedDrag, withDebugger} from './trusted-click.js';
 import {frameCall} from './frame-call.js';
@@ -538,6 +539,7 @@ function cardFromSolution(solution, question) {
 }
 async function handle(message,sender) {
   if (sender.id !== chrome.runtime.id) throw new Error("Invalid extension sender.");
+  if (PROTECTED_ACTIONS.has(message.type)) await requireAccess();
   if (message.type==='writeEditor') {
     const tabId=sender.tab?.id, plan=plans.get(message.planId);
     if (!plan || plan.tabId!==tabId || plan.documentId!==sender.documentId || !['applying','submitting'].includes(plan.state) || plan.generation!==rev(tabId) || Date.now()-plan.created>10*60*1000) throw new Error('The editor request is no longer active.');
@@ -1138,7 +1140,19 @@ chrome.runtime.onInstalled?.addListener(startInOpenTabs);
 chrome.permissions?.onAdded?.addListener(startInOpenTabs);
 // Content scripts cannot watch trusted storage, so push button settings to open tabs.
 chrome.storage.onChanged?.addListener(async (changes, area) => {
-  if (area !== 'local' || !changes[OVERLAY_KEY]) return;
+  if (area !== 'local') return;
+  if (changes.auraSession) {
+    chrome.runtime.sendMessage({target:'pilot',action:'stop'}).catch(() => {});
+    for (const tabId of new Set([...jobs.keys(), ...[...plans.values()].map(plan => plan.tabId)])) cancel(tabId);
+    await chrome.storage.session.set({pilotStatus:{running:false,text:'Account changed. Start again to continue.'}});
+    for (const tab of await chrome.tabs.query({}).catch(() => [])) {
+      if (tab.id == null) continue;
+      cancel(tab.id);
+      await chrome.storage.session.remove([`grant:${tab.id}`, `pilotRun:${tab.id}`]);
+      await setHighlight(tab.id, false);
+    }
+  }
+  if (!changes[OVERLAY_KEY]) return;
   const settings = changes[OVERLAY_KEY].newValue;
   for (const tab of await chrome.tabs.query({}).catch(() => [])) {
     if (tab.id != null) chrome.tabs.sendMessage(tab.id, {type: 'overlayChanged', settings}).catch(() => {});
@@ -1189,6 +1203,7 @@ async function pageFigures(tabId, documentId, used = 0) {
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   if (message?.target === "pilot") return false;
   storageReady.then(()=>handle(message,sender)).then(data=>reply({ok:true,data})).catch(error=>reply({ok:false,error:error.name === "AbortError"?"Request stopped or timed out. Nothing else will be submitted.":error.message,
+    ...(error.code?{code:error.code}:{}),
     ...(['not_sent','unknown'].includes(error.submission)?{submission:error.submission}:{})}));
   return true;
 });
@@ -1203,6 +1218,7 @@ async function setHighlight(tabId, on) {
   const key = highlightKey(tabId);
   const enabled = Boolean(on);
   if (enabled) {
+    await requireAccess();
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     await chrome.storage.session.set({[key]: tab?.url || true});
   } else await chrome.storage.session.remove(key);
@@ -1237,19 +1253,37 @@ function base64url(bytes) {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-async function startWebLogin() {
+let loginOpening = null;
+function startWebLogin() {
+  if (loginOpening) return loginOpening;
+  loginOpening = openLogin().finally(() => { loginOpening = null; });
+  return loginOpening;
+}
+async function openLogin() {
+  const pending = (await chrome.storage.session.get('loginPending')).loginPending;
+  if (pending?.tabId != null && Date.now() - pending.at < 10 * 60_000) {
+    const existing = await chrome.tabs.get(pending.tabId).catch(() => null);
+    if (existing && (!existing.url || existing.url?.startsWith(`${API_BASE}/login?`) || existing.url?.startsWith('https://accounts.google.com/'))) {
+      await chrome.tabs.update(existing.id, {active: true});
+      await chrome.windows.update(existing.windowId, {focused: true}).catch(() => {});
+      return;
+    }
+  }
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const state = base64url(crypto.getRandomValues(new Uint8Array(16)));
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   const challenge = base64url(digest);
-  await chrome.storage.session.set({loginPending: {verifier, state, at: Date.now()}});
-  await chrome.tabs.create({url: `${API_BASE}/login?state=${encodeURIComponent(state)}&challenge=${encodeURIComponent(challenge)}`});
+  const login = {verifier, state, at: Date.now()};
+  await chrome.storage.session.set({loginPending: login});
+  const tab = await chrome.tabs.create({url: `${API_BASE}/login?state=${encodeURIComponent(state)}&challenge=${encodeURIComponent(challenge)}`});
+  const current = (await chrome.storage.session.get('loginPending')).loginPending;
+  if (current?.state === state) await chrome.storage.session.set({loginPending: {...login, tabId: tab.id}});
 }
 const redeemedLogins = new Set();
 async function finishWebLogin(tabId, url) {
   let parsed;
   try { parsed = new URL(url); } catch { return; }
-  const loginHosts = new Set([new URL(API_BASE).origin, 'https://aurasolve.io', 'https://aurasolve-production.up.railway.app']);
+  const loginHosts = new Set([new URL(API_BASE).origin, 'https://aurasolve.io', 'https://www.aurasolve.io', 'https://aurasolve-production.up.railway.app']);
   if (!loginHosts.has(parsed.origin) || parsed.pathname !== '/auth/done') return;
   const state = parsed.searchParams.get('state') || '';
   const handoff = parsed.searchParams.get('handoff') || '';
@@ -1262,7 +1296,8 @@ async function finishWebLogin(tabId, url) {
     await chrome.storage.session.remove('loginPending');
     chrome.tabs.remove(tabId).catch(() => {});
   } catch {
-    redeemedLogins.delete(handoff);
+    await chrome.storage.session.remove('loginPending');
+    await chrome.tabs.update(tabId, {url: `${API_BASE}/auth/done?error=connection`}).catch(() => {});
   }
 }
 chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
@@ -1280,5 +1315,5 @@ chrome.commands.onCommand.addListener(async command => {
   const tab = focused?.id ? focused : current;
   if (!tab?.id) return;
   if (tab.url && !/^https?:/.test(tab.url)) return;
-  await toggleHighlight(tab.id);
+  try { await toggleHighlight(tab.id); } catch { await chrome.action.openPopup().catch(() => {}); }
 });

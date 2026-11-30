@@ -1,3 +1,4 @@
+import {readSession,post,safeNext} from './session.js';
 const API_HOSTS = new Set([
   "https://aurasolve.io",
   "https://www.aurasolve.io",
@@ -12,11 +13,7 @@ const extState = params.get("state") || "";
 const pkce = params.get("challenge") || "";
 const fromExtension = /^[A-Za-z0-9_-]{16,128}$/.test(extState) && /^[A-Za-z0-9_-]{43}$/.test(pkce);
 const resetToken = params.get("reset") || "";
-const nextParam = params.get("next") || "";
-const safeNext = nextParam === "/metrics" || nextParam.startsWith("/metrics?") ? nextParam : "";
-if (safeNext) {
-  try { sessionStorage.setItem("aura_next", safeNext); } catch {}
-}
+const next = safeNext(params.get('next')) || '/start';
 const error = document.getElementById("error");
 const ERRORS = {
   google_denied: "Google sign-in was cancelled.",
@@ -31,25 +28,13 @@ function showError(message) {
   error.textContent = message || "";
 }
 
-async function post(path, body) {
-  const response = await fetch(path, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(body || {}),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Something went wrong. Try again.");
-  return data;
-}
-
 async function handoff() {
   const data = await post("/api/v1/auth/handoff", {challenge: pkce});
   location.replace(`/auth/done?state=${encodeURIComponent(extState)}&handoff=${encodeURIComponent(data.handoff)}`);
 }
 
 function showPanel(name) {
-  for (const id of ["ask", "forgot-panel", "reset", "signup-code", "signup-password", "account"]) {
+  for (const id of ["checking", "ask", "forgot-panel", "reset", "signup-code", "signup-password"]) {
     document.getElementById(id).hidden = id !== name;
   }
 }
@@ -70,56 +55,22 @@ function paintRules(listId, value) {
   return Object.values(checks).every(Boolean);
 }
 
-let payToken = 0;
-let currentSession = null;
-
-function showAccount(session) {
-  currentSession = session || {signedIn: true, email: "", paywall: true, paid: false};
-  showPanel("account");
-  const email = currentSession.email || "your account";
-  const paid = !currentSession.paywall || currentSession.paid;
-  document.getElementById("account-lead").textContent = `Signed in as ${email}`;
-  document.getElementById("account-continue").textContent = paid ? "Add to Chrome" : "Continue";
-  document.getElementById("account-continue").disabled = false;
-}
-
-async function continueAccount() {
-  const session = currentSession || {};
-  const paid = !session.paywall || session.paid;
-  if (paid) {
-    let next = "";
-    try { next = sessionStorage.getItem("aura_next") || ""; sessionStorage.removeItem("aura_next"); } catch {}
-    location.assign(next === "/metrics" || next.startsWith("/metrics?") ? next : "/install?paid=1");
+async function welcome(email, method = 'session') {
+  showError('');
+  showPanel('checking');
+  document.getElementById('checking-text').textContent=fromExtension?'Connecting your extension…':'Opening your account…';
+  try { window.auraPosthogSignedIn?.(email, method);localStorage.setItem('aura-session-change',String(Date.now())); } catch {}
+  if(fromExtension) {
+    try{await handoff();}catch(error){showError(error.message);document.getElementById('session-retry').hidden=false;}
     return;
   }
-  showError("");
-  location.assign("/pay");
-}
-
-async function logout() {
-  payToken += 1;
-  currentSession = null;
-  showError("");
-  try { await post("/api/v1/auth/web/logout"); } catch {}
-  document.getElementById("password").value = "";
-  showPanel("ask");
-}
-
-async function welcome(email, method = "session", autoPay = false) {
-  if (fromExtension) return handoff();
-  try { window.auraPosthogSignedIn?.(email, method); } catch {}
-  let session = {signedIn: true, email, paywall: true, paid: false};
-  try {
-    session = await fetch("/api/v1/auth/session", {credentials: "same-origin"}).then(r => r.json());
-  } catch {}
-  if (!session?.email) session = {...session, signedIn: true, email};
-  showAccount(session);
-  if (autoPay && session.paywall && !session.paid) await continueAccount();
+  location.replace(next);
 }
 
 const google = document.getElementById("google");
+google.href="/api/v1/auth/google?"+new URLSearchParams({next});
 if (fromExtension) {
-  const googleParams = new URLSearchParams({state: extState, challenge: pkce});
+  const googleParams = new URLSearchParams({state: extState, challenge: pkce, next});
   google.href = `/api/v1/auth/google?${googleParams}`;
   document.getElementById("title").textContent = "Sign in";
   document.getElementById("lead").textContent = "Sign in and you'll come right back to the extension.";
@@ -262,29 +213,22 @@ document.getElementById("reset-form").onsubmit = async event => {
   finally { button.disabled = !paintRules("reset-rules", document.getElementById("reset-password").value); }
 };
 
-document.getElementById("account-continue").onclick = () => { continueAccount(); };
-document.getElementById("account-logout").onclick = () => { logout(); };
-
-if (resetToken) {
-  document.getElementById("ask").hidden = true;
-  document.getElementById("reset").hidden = false;
+async function initialize() {
+  showError('');showPanel('checking');document.getElementById('session-retry').hidden=true;
+  if(resetToken){showPanel('reset');return;}
+  try {
+    const session=await readSession({fresh:true});
+    if(session.signedIn)await welcome(session.email,params.get('signed_in')==='google'?'google':'session');
+    else {
+      showPanel('ask');
+      if(params.get('error'))showError(ERRORS[params.get('error')] || "Sign-in didn't work. Please try again.");
+    }
+  } catch(error) {
+    showError(error.message || 'Unable to check your account. Please try again.');
+    document.getElementById('checking-text').textContent='Your account could not be checked.';
+    document.getElementById('session-retry').hidden=false;
+  }
 }
-
-if (params.get("error")) showError(ERRORS[params.get("error")] || "Sign-in didn't work. Try again.");
-
-const signedInMethod = params.get("signed_in") === "google" ? "google" : "session";
-if (params.has("signed_in")) {
-  const clean = new URL(location.href);
-  clean.searchParams.delete("signed_in");
-  history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
-}
-
-if (!resetToken && !fromExtension) {
-  fetch("/api/v1/auth/session", {credentials: "same-origin"}).then(response => response.json()).then(data => {
-    if (data?.signedIn) welcome(data.email, signedInMethod, params.has("signed_in"));
-  }).catch(() => {});
-} else if (!resetToken) {
-  fetch("/api/v1/auth/session", {credentials: "same-origin"}).then(response => response.json()).then(data => {
-    if (data?.signedIn) welcome(data.email, signedInMethod, false);
-  }).catch(() => {});
-}
+document.getElementById('session-retry').onclick=initialize;
+window.addEventListener('pageshow',event=>{if(event.persisted)initialize();});
+initialize();

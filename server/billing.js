@@ -223,6 +223,7 @@ export function createStripe(fetcher = fetch) {
     const query = method === "GET" && params ? `?${form(params)}` : "";
     const response = await fetcher(`https://api.stripe.com/v1${path}${query}`, {
       method,
+      signal: AbortSignal.timeout(10000),
       headers: {"Authorization": `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Stripe-Version": version},
       body: method === "GET" ? undefined : form(params || {}).toString(),
     });
@@ -307,9 +308,9 @@ export function createStripe(fetcher = fetch) {
         customer: account.customerId,
         line_items: [{price: ids[planName], quantity: 1}, ...(trial ? [{price: ids[plan.trialFee.lookup], quantity: 1}] : [])],
         discounts: intro ? [{coupon: plan.introCoupon}] : undefined,
-        success_url: embedded ? undefined : `${base}/install?paid=1`,
-        cancel_url: embedded ? undefined : `${base}/login?pay=1`,
-        return_url: embedded ? `${base}/install?paid=1&session_id={CHECKOUT_SESSION_ID}` : undefined,
+        success_url: embedded ? undefined : `${base}/account?checkout=complete`,
+        cancel_url: embedded ? undefined : `${base}/account`,
+        return_url: embedded ? `${base}/account?checkout=complete&session_id={CHECKOUT_SESSION_ID}` : undefined,
         subscription_data: {metadata: {plan: planName}, trial_period_days: trial ? plan.trialDays : undefined},
         excluded_payment_method_types: embedded ? ["us_bank_account", "cashapp", "klarna", "affirm", "afterpay_clearpay", "amazon_pay"] : undefined,
         integration_identifier: embedded ? `aurasolve_checkout_${suffix}` : undefined,
@@ -321,7 +322,7 @@ export function createStripe(fetcher = fetch) {
       return session.url;
     },
     async portal(account, base) {
-      return (await call("POST", "/billing_portal/sessions", {customer: account.customerId, return_url: `${base}/install`})).url;
+      return (await call("POST", "/billing_portal/sessions", {customer: account.customerId, return_url: `${base}/account`})).url;
     },
   };
 }

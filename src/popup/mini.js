@@ -1,15 +1,18 @@
+import {createAccessGate} from './access-gate.js';
 import {BUILD_VERSION} from '../shared/version.js';
 import {sendExtension} from '../shared/messaging.js';
 import {answerLines} from '../shared/render.js';
 import {normalizeOverlay, readOverlay, writeOverlay} from '../shared/overlay.js';
 import {isSolveShortcut} from '../shared/shortcut.js';
-import {account as loadAccount, signOut, portalUrl} from '../background/api.js';
+import {signOut, portalUrl} from '../background/api.js';
 
 const $ = id => document.getElementById(id);
 $('version').textContent = `v${BUILD_VERSION}`;
 const mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 let keys = mac ? '⌘⇧X' : 'Ctrl+Shift+X';
 
+let accountState=null;
+const gate=createAccessGate({onChange:state=>{accountState=state;drawAccount();}});
 const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
 const say = (id, text, error = false) => {
   const node = $(id);
@@ -282,7 +285,7 @@ $('ghost').onclick = async () => {
   drawOverlay();
 };
 async function toggleHighlight() {
-  if (!tab?.id) return;
+  if (!tab?.id || document.body.classList.contains('access-locked')) return;
   highlightOn = Boolean((await sendExtension({type: 'setHighlight', tabId: tab.id, on: !highlightOn})).on);
   drawHighlight();
 }
@@ -293,14 +296,13 @@ document.addEventListener('keydown', event => {
   if (!isSolveShortcut(event)) return;
   event.preventDefault();
   event.stopPropagation();
-  toggleHighlight();
+  toggleHighlight().catch(error=>say('note',error.message,true));
 }, true);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.overlaySettings) {
     overlay = normalizeOverlay(changes.overlaySettings.newValue);
     drawOverlay();
   }
-  if (area === 'local' && changes.auraSession) refreshAccount();
   const key = tab?.id ? `highlight:${tab.id}` : '';
   if (area === 'session' && key && changes[key]) {
     highlightOn = Boolean(changes[key].newValue);
@@ -309,26 +311,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 /* ---------- Profile ---------- */
-let challenge = null, accountState = null;
-const SITE_PAY_URL = 'https://aurasolve.io/login?pay=1';
-function profileError(message) { say('profile-error', message || '', true); }
-let accountKnown = false;
-function drawHomeAccount() {
-  const state = accountState || {};
-  const locked = accountKnown && !state.signedIn;
-  document.body.classList.toggle('locked', locked);
-  $('gate').hidden = !locked;
-  const needsPlan = accountKnown && Boolean(state.signedIn && state.paywall && !state.paid);
-  $('home-account').hidden = !needsPlan;
-  $('home-account-title').textContent = 'Try AuraSolve: 3 days for $1';
-  $('home-account-text').textContent = 'Pay on aurasolve.io, then come back';
-}
-$('home-account').onclick = () => chrome.tabs.create({url: SITE_PAY_URL});
-$('gate-login').onclick = async () => {
-  say('gate-note', '');
-  try { await sendExtension({type: 'startWebLogin'}); }
-  catch (error) { say('gate-note', error.message, true); }
-};
+const SITE_PAY_URL='https://aurasolve.io/pay';
+function profileError(message){say('profile-error',message || '',true);}
+function drawHomeAccount(){$('home-account').hidden=true;}
+$('home-account').onclick=()=>chrome.tabs.create({url:SITE_PAY_URL});
 function drawAccount() {
   drawHomeAccount();
   const state = accountState || {};
@@ -345,19 +331,9 @@ function drawAccount() {
   $('subscribe').hidden = !needsPlan;
   $('manage').hidden = !state.paid;
 }
-async function refreshAccount() {
-  profileError('');
-  try { accountState = await loadAccount(); accountKnown = true; }
-  catch (error) { profileError(error.message); accountKnown = false; }
-  drawAccount();
-}
-refreshAccount();
-$('log-in').onclick = async () => {
-  profileError('');
-  try { await sendExtension({type: 'startWebLogin'}); }
-  catch (error) { profileError(error.message); }
-};
-$('sign-out').onclick = async () => { await signOut(); accountState = null; challenge = null; refreshAccount(); };
+function refreshAccount(){return gate.refresh();}
+$('log-in').onclick=()=>gate.login();
+$('sign-out').onclick=async()=>{await signOut();await gate.refresh({changed:true});};
 $('subscribe').onclick = () => {
   profileError('');
   chrome.tabs.create({url: SITE_PAY_URL});
@@ -367,7 +343,7 @@ $('manage').onclick = async () => {
   try { chrome.tabs.create({url: await portalUrl()}); }
   catch (error) { profileError(error.message); }
 };
-window.addEventListener('focus', () => refreshAccount());
+
 
 /* ---------- Site access ---------- */
 const SITE_ORIGINS = (chrome.runtime.getManifest().content_scripts?.[0]?.matches || []).filter(match => match.startsWith('https://'));

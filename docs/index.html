@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=65">
+  <link rel="stylesheet" href="style.css?v=66">
   <link rel="preload" as="image" href="demos/posters/forms.jpg">
   <link rel="preload" as="video" href="demos/forms.mp4" type="video/mp4">
 </head>
@@ -29,8 +29,8 @@
       <a href="#faq">FAQ</a>
     </nav>
     <div class="topbar-actions">
-      <button class="nav-signin" id="nav-account" type="button">Sign in</button>
-      <a class="btn btn-primary btn-sm" href="login.html">Get started</a>
+      <button class="nav-signin" id="nav-account" type="button" hidden>Sign in</button>
+      <a class="btn btn-primary btn-sm" href="/start" data-start>Get started</a>
     </div>
   </header>
 
@@ -45,8 +45,8 @@
         <h1>Your online exams, <em>solved step by step.</em></h1>
         <p class="lead">AuraSolve sits on the quiz page. Highlight a question — it <mark>fills in the answer</mark> and shows you how to get there.</p>
         <div class="actions">
-          <a class="btn btn-primary btn-lg" href="login.html">
-            Get started
+          <a class="btn btn-primary btn-lg" href="/start" data-start>
+            <span data-start-label>Get started</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>
           </a>
           <a class="btn btn-ghost btn-lg" href="#how">
@@ -311,8 +311,8 @@
       <h2>Finish tonight’s set <em>faster</em></h2>
       <p class="section-lead">Sign in, then add AuraSolve from the Chrome Web Store. Highlight a question whenever you need it.</p>
       <div class="actions">
-        <a class="btn btn-primary btn-lg" href="login.html">
-          Get started
+        <a class="btn btn-primary btn-lg" href="/start" data-start>
+          <span data-start-label>Get started</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>
         </a>
         <a class="btn btn-ghost btn-lg" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener">Add to Chrome</a>
@@ -334,7 +334,7 @@
     <span>© 2026 AuraSolve. Not affiliated with Pearson.</span>
   </footer>
 
-  <script src="nav.js?v=1"></script>
+  <script type="module" src="nav.js?v=2"></script>
   <script src="script.js?v=6"></script>
   <script src="analytics.js?v=5"></script>
 </body>

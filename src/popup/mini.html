@@ -4,16 +4,20 @@
   <meta charset="utf-8">
   <title>AuraSolve</title>
   <link rel="stylesheet" href="mini.css">
+  <link rel="stylesheet" href="access-gate.css">
 </head>
-<body>
-  <section class="gate" id="gate" hidden>
-    <img src="../../icons/icon-128.png" alt="" width="72" height="72">
-    <h1>AuraSolve</h1>
-    <p>Log in to get started.</p>
-    <button id="gate-login" class="primary" type="button">Log in</button>
-    <p id="gate-note" class="note error" aria-live="polite"></p>
-  </section>
-
+<body class="access-locked">
+<section class="access-gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-copy">
+  <div class="access-gate-card">
+    <img src="../../icons/icon-128.png" alt="" width="52" height="52">
+    <h1 id="gate-title">Checking your account…</h1><p id="gate-copy">This only takes a moment.</p>
+    <button id="gate-login" class="gate-primary" type="button" hidden>Sign in</button>
+    <button id="gate-retry" class="gate-link" type="button" hidden>Try again</button>
+    <button id="gate-signout" class="gate-link" type="button" hidden>Sign out</button>
+    <p id="gate-note" role="status" aria-live="polite"></p>
+  </div>
+</section>
+<div id="access-content" inert aria-hidden="true">
   <section class="page" data-page="home">
     <header class="top">
       <img src="../../icons/icon-48.png" alt="" width="28" height="28">
@@ -213,6 +217,7 @@
     </div>
   </section>
 
+</div>
   <script type="module" src="mini.js"></script>
 </body>
 </html>

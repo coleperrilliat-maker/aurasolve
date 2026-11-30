@@ -593,3 +593,13 @@ body:not(.os-win) .os-win,body:not(.os-win) .os-win-inline{display:none}
 @media (max-width:560px){
   .metrics-grid{grid-template-columns:1fr}
 }
+
+/* Account pages share one primary action and keep session checks out of the form. */
+.account-card #account-title{margin-top:18px}
+.account-card #account-detail{color:var(--muted,#667085);line-height:1.6;margin:0 0 24px}
+.account-signout{border:0;background:none;color:#667085;font:inherit;font-size:14px;cursor:pointer;padding:10px 0;margin-top:12px}
+.account-signout:hover{color:#1f6feb}
+#checking{min-height:140px}
+
+/* Hidden session panels must stay hidden even when layout rules use flex/grid. */
+[hidden]{display:none!important}

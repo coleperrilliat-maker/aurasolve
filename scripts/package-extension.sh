@@ -4,7 +4,8 @@ set -eu
 # Builds the store zip from minified bundles. Server-only code (prompts, answer
 # formats, model routing) lives in server/ and is never copied into the zip.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-OUT_DIR="$ROOT/dist"
+OUT_DIR="${1:-$ROOT/dist}"
+case "$OUT_DIR" in /*) ;; *) OUT_DIR="$ROOT/$OUT_DIR" ;; esac
 BUILD="$OUT_DIR/extension"
 OUT="$OUT_DIR/AuraSolve-extension.zip"
 ESBUILD="npx --yes esbuild@0.25.0"
@@ -29,6 +30,7 @@ $ESBUILD src/options/options.js --bundle --format=esm $FLAGS --outfile="$BUILD/s
 $ESBUILD src/content/bootstrap.js $FLAGS --outfile="$BUILD/src/content/bootstrap.js"
 $ESBUILD src/content/region-pick.js $FLAGS --outfile="$BUILD/src/content/region-pick.js"
 $ESBUILD src/popup/popup.css $FLAGS --loader:.css=css --outfile="$BUILD/src/popup/popup.css"
+$ESBUILD src/popup/access-gate.css $FLAGS --loader:.css=css --outfile="$BUILD/src/popup/access-gate.css"
 $ESBUILD src/popup/mini.css $FLAGS --loader:.css=css --outfile="$BUILD/src/popup/mini.css"
 $ESBUILD src/options/options.css $FLAGS --loader:.css=css --outfile="$BUILD/src/options/options.css"
 cp src/vendor/katex/katex.min.css "$BUILD/src/vendor/katex/"

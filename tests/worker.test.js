@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 let captureFails=false, captured=0, solveCalls=0, lastSnapshot;
+let tabUpdated;
 let listener, applied=0, nextButton=true, split=false, clickedDocument=null, clickedKind=null, verdict='unknown', staleAfterFill=false, enableOnFill=false;
 let prepared=0,fillFails=false,clickFails=false;const executed=[];
-const local={settings:{model:'test-model'}},session={};
+const local={auraSession:'unit-session',settings:{model:'test-model'}},session={};
 const storage=data=>({setAccessLevel:async()=>{},get:async key=>({[key]:data[key]}),set:async values=>Object.assign(data,values),remove:async key=>delete data[key]});
 const state={url:'https://example.com/practice',context:'Ungraded practice',question:'3x+7=22',fields:[{id:'a1',kind:'text'}],dropTargets:[],selected:'a1',hash:'q1',limitations:[],controls:{submit:1,next:1}};
-globalThis.chrome={storage:{local:storage(local),session:storage(session)},runtime:{id:'unit-test',onMessage:{addListener:fn=>listener=fn},getURL:path=>path},action:{setPopup:async()=>{},openPopup:async()=>{},setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{},onClicked:{addListener:()=>{}}},commands:{onCommand:{addListener:()=>{}}},windows:{getCurrent:async()=>({left:0,top:0,width:1200}),create:async()=>({})},tabs:{get:async()=>({windowId:1,active:true}),captureVisibleTab:async()=>{if(captureFails)throw new Error('capture failed');captured++;return 'data:image/png;base64,fixture';},onRemoved:{addListener:()=>{}},query:async()=>[{id:1}],sendMessage:async()=>({})},scripting:{executeScript:async input=>{
+globalThis.chrome={storage:{local:storage(local),session:storage(session)},runtime:{id:'unit-test',onMessage:{addListener:fn=>listener=fn},getURL:path=>path},action:{setPopup:async()=>{},openPopup:async()=>{},setBadgeText:async()=>{},setBadgeBackgroundColor:async()=>{},onClicked:{addListener:()=>{}}},commands:{onCommand:{addListener:()=>{}}},windows:{getCurrent:async()=>({left:0,top:0,width:1200}),create:async()=>({})},tabs:{onUpdated:{addListener:fn=>tabUpdated=fn},get:async()=>({windowId:1,active:true}),captureVisibleTab:async()=>{if(captureFails)throw new Error('capture failed');captured++;return 'data:image/png;base64,fixture';},onRemoved:{addListener:()=>{}},query:async()=>[{id:1}],sendMessage:async()=>({})},scripting:{executeScript:async input=>{
   if(typeof input.args?.[0]==='boolean')return [];
   if(input.world==='MAIN')return [{result:true}];
   const wrapped=data=>[{result:{ok:true,data}}];
@@ -29,6 +30,7 @@ globalThis.fetch=async (url,options)=>{
 
   if(String(url).includes('/api/v1/install'))return{ok:true,json:async()=>({token:'v1.test.sig'})};
   if(String(url).includes('/health'))return{ok:true,json:async()=>({ok:true,keyConfigured:true,model:'test-model'})};
+  if(String(url).includes('/api/v1/account'))return{ok:true,json:async()=>({signedIn:true,paywall:false,email:'test@example.com'})};
   solveCalls++;lastSnapshot=JSON.parse(options.body).snapshot;
   return{ok:true,json:async()=>({solution})};
 };
@@ -347,4 +349,44 @@ test('AutoPilot pins its tab, rejects stale navigation, and rejects replaced run
   await panelRequest({type:'pilotOpen',pilotTabId:1});
   assert.match((await panelRequest({...base,type:'pilotRead'})).error,/replaced or stopped/);
  }finally{chrome.tabs.get=originalGet;delete state.player;}
+});
+
+test('signed-out actions are rejected before capture, solving, or page mutation',async()=>{
+  const before={captured,solveCalls,applied};
+  delete local.auraSession;
+  try {
+    for(const type of ['solve','apply','captureScreen','ask','pilotStart','quizPrefetch','formSolve']) {
+      const result=await request({type,mode:'field'});
+      assert.equal(result.ok,false,type);assert.equal(result.code,'signin',type);
+    }
+    assert.deepEqual({captured,solveCalls,applied},before);
+    assert.equal((await request({type:'stop'})).ok,true);
+  } finally {local.auraSession='unit-session';}
+});
+
+test('repeated sign-in requests share one PKCE tab and can restart after it closes',async()=>{
+  const old={get:chrome.tabs.get,create:chrome.tabs.create,update:chrome.tabs.update};
+  const tabs=new Map();let opened=0,focused=0;
+  chrome.tabs.create=async input=>{const tab={id:++opened,url:input.url,windowId:1};tabs.set(tab.id,tab);return tab;};
+  chrome.tabs.get=async id=>{if(!tabs.has(id))throw new Error('closed');return tabs.get(id);};
+  chrome.tabs.update=async()=>{focused++;};chrome.windows.update=async()=>{};
+  const login=()=>new Promise(resolve=>listener({type:'startWebLogin'},{id:'unit-test'},resolve));
+  try {
+    const results=await Promise.all([login(),login(),login()]);assert.ok(results.every(r=>r.ok));assert.equal(opened,1);
+    const original=session.loginPending;
+    await login();assert.equal(opened,1);assert.equal(focused,1);assert.equal(session.loginPending.state,original.state);
+    tabs.delete(1);await login();assert.equal(opened,2);assert.notEqual(session.loginPending.state,original.state);
+    assert.match(tabs.get(2).url,/challenge=[A-Za-z0-9_-]{43}/);
+  } finally {Object.assign(chrome.tabs,old);delete session.loginPending;}
+});
+test('a failed extension handoff shows recovery instead of a false success page',async()=>{
+  const originalFetch=globalThis.fetch,originalUpdate=chrome.tabs.update;let recovery;
+  globalThis.fetch=async url=>String(url).endsWith('/auth/redeem')?{ok:false,status:503,json:async()=>({error:'Temporary connection failure'})}:originalFetch(url);
+  chrome.tabs.update=async(id,info)=>{recovery={id,...info};};
+  session.loginPending={state:'teststate',verifier:'testverifier',at:Date.now()};
+  try {
+    tabUpdated(77,{url:'https://aurasolve.io/auth/done?state=teststate&handoff=failure-test'},{});
+    for(let i=0;i<10 && !recovery;i++)await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(recovery.id,77);assert.equal(new URL(recovery.url).searchParams.get('error'),'connection');assert.equal(session.loginPending,undefined);
+  } finally {globalThis.fetch=originalFetch;chrome.tabs.update=originalUpdate;}
 });

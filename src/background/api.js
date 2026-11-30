@@ -1,3 +1,4 @@
+import {accessError} from "../shared/access.js";
 import {API_BASE} from "../shared/config.js";
 
 // Each install asks the server for its own signed token once and keeps it in
@@ -53,14 +54,14 @@ export async function solve(snapshot, mode, settings, signal) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const code = response.status;
-    throw new Error(
+    throw Object.assign(new Error(
       data.error ||
         (code === 401
           ? "AuraSolve could not reach the server. Check your extension config."
           : code === 429
             ? "AuraSolve is busy. Wait a moment and try again."
             : `AuraSolve request failed (${code}). Nothing was submitted.`),
-    );
+    ), {code: data.code});
   }
 
   if (!data.solution) throw new Error("AuraSolve returned an empty answer.");
@@ -70,7 +71,7 @@ export async function solve(snapshot, mode, settings, signal) {
 export async function ask(messages, image, solve, signal) {
   const response = await callApi("/api/v1/ask", {messages, image: image || undefined, solve: Boolean(solve)}, signal);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`));
+  if (!response.ok) throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code});
   if (!data.reply) throw new Error("AuraSolve returned an empty reply.");
   return data.reply;
 }
@@ -78,19 +79,19 @@ export async function ask(messages, image, solve, signal) {
 export async function quizAnswer(questions, signal, {strong = false} = {}) {
   const response = await callApi("/api/v1/quiz", {questions, strong: Boolean(strong)}, signal);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`));
+  if (!response.ok) throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code});
   return data.answers || [];
 }
 
 export async function formAnswer(question, signal) {
   const response = await callApi("/api/v1/form", question, signal);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`));
+  if (!response.ok) throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code});
   return data.answer;
 }
 
 async function accountCall(path, body = {}) {
-  const response = await callApi(path, body);
+  const response = await callApi(path, body, AbortSignal.timeout(12000));
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(data.error || `AuraSolve request failed (${response.status}).`), {code: data.code});
   return data;
@@ -100,7 +101,25 @@ export async function plans() {
   if (!response.ok) throw new Error("Plans couldn't load. Try again in a minute.");
   return response.json();
 }
-export const account = () => accountCall("/api/v1/account");
+let accessCache = null;
+export async function account() {
+  const session = await storedSession();
+  if (!session) { accessCache = null; return {signedIn: false}; }
+  const data = await accountCall("/api/v1/account");
+  if (typeof data.signedIn !== 'boolean' || (data.signedIn && typeof data.paywall !== 'boolean')) throw new Error("Unable to check your account. Try again.");
+  // A response for a previous account must never unlock the current one.
+  if (session !== await storedSession()) return account();
+  if (!data.signedIn) await chrome.storage.local.remove(SESSION_KEY);
+  accessCache = {session, data, at: Date.now()};
+  return data;
+}
+export async function requireAccess() {
+  const session = await storedSession();
+  const data = !session ? {signedIn: false} : accessCache?.session === session && Date.now() - accessCache.at < 30000 ? accessCache.data : await account();
+  const error = accessError(data);
+  if (error) throw error;
+  return data;
+}
 export const startSignIn = email => accountCall("/api/v1/auth/start", {email});
 export async function finishSignIn(challenge, code) {
   const data = await accountCall("/api/v1/auth/verify", {challenge, code});
@@ -108,6 +127,7 @@ export async function finishSignIn(challenge, code) {
   return data.account;
 }
 export async function signOut() {
+  accessCache = null;
   await chrome.storage.local.remove(SESSION_KEY);
 }
 export async function redeemLogin(handoff, verifier) {

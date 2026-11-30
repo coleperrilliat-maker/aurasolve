@@ -14,7 +14,8 @@ export async function sendExtension(message) {
   }
   if (!response || typeof response.ok!=='boolean') throw disconnected();
   if (!response.ok) {
-    const error=new Error(response.error || 'AuraSolve could not complete this action.');
+    const error=Object.assign(new Error(response.error || 'AuraSolve could not complete this action.'),{code:response.code});
+    if (['signin','paywall'].includes(error.code) && typeof window!=='undefined') window.dispatchEvent(new Event('aura-access-required'));
     if (['not_sent','unknown'].includes(response.submission)) error.submission=response.submission;
     if (/AuraSolve was reloaded or disconnected/.test(error.message))error.code='AURA_DISCONNECTED';
     throw error;

@@ -26,15 +26,6 @@ button{border:0;background:none;padding:0;cursor:pointer;appearance:none}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 .page{padding:16px}
-body.locked .page{display:none!important}
-.gate{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-  min-height:420px;padding:32px 24px;
-}
-.gate img{border-radius:18px;margin-bottom:14px}
-.gate h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
-.gate p{margin:6px 0 24px;color:var(--muted);font-size:14px}
-.gate .note{margin:12px 0 0}
 .primary{
   width:100%;padding:15px;border-radius:14px;background:var(--blue);color:#fff;
   font-size:16px;font-weight:500;box-shadow:0 0 0 transparent;

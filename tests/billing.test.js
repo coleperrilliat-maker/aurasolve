@@ -192,7 +192,7 @@ test('with the paywall on, solving needs sign-in, then a paid plan (no free tria
   assert.equal((await webCheckout.json()).url, 'https://checkout.test/web');
 });
 
-test('with no Stripe key the paywall stays off', async t => {
+test('with no Stripe key sign-in is still required but a plan is not', async t => {
   delete process.env.STRIPE_SECRET_KEY;
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -200,7 +200,10 @@ test('with no Stripe key the paywall stays off', async t => {
   const base = `http://127.0.0.1:${server.address().port}`;
   const {token} = await (await fetch(base + '/api/v1/install', {method: 'POST', body: '{}'})).json();
   const response = await fetch(base + '/api/v1/solve', {method: 'POST', body: JSON.stringify({mode: 'field', snapshot: {}}), headers: {authorization: `Bearer ${token}`}});
-  assert.notEqual(response.status, 402);
+  assert.equal(response.status, 402);
+  assert.equal((await response.json()).code, 'signin');
+  const signed = await fetch(base + '/api/v1/solve', {method: 'POST', body: JSON.stringify({mode: 'field', snapshot: {}}), headers: {authorization: `Bearer ${token}`, 'x-aurasolve-session': issueSession('signed@example.com')}});
+  assert.notEqual(signed.status, 402);
   const plans = await (await fetch(base + '/api/v1/plans')).json();
   assert.deepEqual(plans.plans.map(plan => plan.price), ['$1 for 3 days', '$4.99 first month', '$40.00/year']);
 });

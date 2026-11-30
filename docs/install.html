@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=65">
+  <link rel="stylesheet" href="style.css?v=66">
 </head>
 <body>
   <header class="topbar">
@@ -25,8 +25,8 @@
       <a href="index.html#faq">FAQ</a>
     </nav>
     <div class="topbar-actions">
-      <button class="nav-signin" id="nav-account" type="button">Sign in</button>
-      <a class="btn btn-primary btn-sm" href="login.html">Get started</a>
+      <button class="nav-signin" id="nav-account" type="button" hidden>Sign in</button>
+      <a class="btn btn-primary btn-sm" href="/start" data-start>Get started</a>
     </div>
   </header>
 
@@ -37,35 +37,11 @@
       <p class="lead" id="lead">Add AuraSolve to Chrome, then sign in inside the extension with this account.</p>
       <div class="stack">
         <a class="btn btn-primary btn-lg" id="primary" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener">Add to Chrome</a>
-        <button class="btn btn-ghost btn-lg" id="logout" type="button" hidden>Log out</button>
-        <a class="btn btn-ghost btn-lg" id="secondary" href="login.html">Sign in</a>
       </div>
     </section>
   </main>
-  <script src="nav.js?v=1"></script>
+  <script type="module" src="nav.js?v=2"></script>
   <script src="analytics.js?v=5"></script>
-  <script>
-    const paid = new URLSearchParams(location.search).get("paid") === "1";
-    if (paid) {
-      document.getElementById("chip").textContent = "Ready";
-      document.getElementById("title").textContent = "Add the extension";
-      document.getElementById("lead").textContent = "Install AuraSolve, then sign in inside the extension with this account.";
-    }
-    const logout = document.getElementById("logout");
-    const secondary = document.getElementById("secondary");
-    fetch("/api/v1/auth/session", {credentials: "same-origin"}).then(r => r.json()).then(data => {
-      if (!data?.signedIn) return;
-      logout.hidden = false;
-      secondary.hidden = true;
-      if (data.email) document.getElementById("lead").textContent = `Signed in as ${data.email}. Install AuraSolve, then sign in inside the extension.`;
-    }).catch(() => {});
-    logout.onclick = async () => {
-      logout.disabled = true;
-      try {
-        await fetch("/api/v1/auth/web/logout", {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json"}, body: "{}"});
-      } catch {}
-      location.assign("/login");
-    };
-  </script>
+  <script type="module" src="install.js?v=1"></script>
 </body>
 </html>

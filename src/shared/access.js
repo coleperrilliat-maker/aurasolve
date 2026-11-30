@@ -1,0 +1,11 @@
+export function accessState(account) {
+  if(!account)return 'checking';
+  if(!account.signedIn)return 'signin';
+  return account.paywall && !account.paid && !(account.freeLeft>0)?'plan':'ready';
+}
+export function accessError(account) {
+  const state=accessState(account);
+  if(state==='ready')return null;
+  return Object.assign(new Error(state==='plan'?'Choose a plan to unlock AuraSolve. Open the extension to continue.':'Sign in to use AuraSolve. Open the extension and choose Sign in.'),{code:state==='plan'?'paywall':'signin'});
+}
+export const PROTECTED_ACTIONS=new Set(['writeEditor','trustedDrag','captureScreen','quizPrefetch','formsSolveAll','formSolve','regionSolve','regionPicked','pilotStart','pilotOpen','pilotAction','ask','prepareField','solve','apply','submitField','advanceQuestion','similarQuestion','nextProblem','acknowledge','continuation','similar','next']);
