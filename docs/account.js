@@ -9,10 +9,10 @@ function paint(state) {
   const ready=!state.paywall || state.paid;
   $('account-email').textContent=state.email;
   $('account-status').textContent=ready?(state.paywall?'Active':'Ready'):awaitingCheckout?'Payment processing':'Choose a plan';
-  $('account-title').textContent=ready?"You're ready to solve.":awaitingCheckout?'Confirming your payment.':'Your next step starts here.';
-  $('account-detail').textContent=ready?'Your account is ready. Add AuraSolve to Chrome and bring a little clarity to your next question.':awaitingCheckout?'Your payment is still processing. Check again in a moment.':'Choose a plan to start using Fill, screenshots, chat, and AutoPilot.';
+  $('account-title').textContent=ready?"You're ready to solve":awaitingCheckout?'Confirming your payment':'Unlock AuraSolve';
+  $('account-detail').textContent=ready?'Your account is ready. Use the same account in the extension.':awaitingCheckout?'Your payment is still processing. Check again in a moment.':'Choose a plan to start using Fill, screenshots, chat, and AutoPilot.';
   const primary=$('account-primary');
-  primary.textContent=ready?'Add to Chrome ↗':'Choose a plan';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
+  primary.textContent=ready?'Add to Chrome':'Choose a plan';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
   if(ready){primary.target='_blank';primary.rel='noopener';}else{primary.removeAttribute('target');primary.removeAttribute('rel');}
   $('manage-billing').hidden=!state.paid;$('manage-billing').disabled=billingPending;
   $('extension-hint').hidden=!ready;

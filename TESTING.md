@@ -1,3 +1,11 @@
+## Account UI correction — November 29, 2026
+
+- Restored the original centered account panel, header, white background, typography, copy, and gradient button from the existing site. Removed the dashboard/sidebar redesign.
+- Colleges and editable sample reviews appear below the original account panel, using the homepage's existing logo and review styles. No global website styles were changed.
+- Browser checked desktop and 390px mobile layouts, no horizontal overflow, carousel pause/resume, and no console errors.
+- `node --test tests/account-ui.test.js tests/account-flow.test.js`: 2 passed. Existing session, checkout-state, and billing-button recovery fixes remain in place.
+- Website-only correction; extension package is unchanged.
+
 ## Account dashboard update — November 29, 2026
 
 - Added a responsive account/setup layout, an eight-college carousel with pause/resume and reduced-motion handling, three clearly labeled sample grade-improvement reviews, and setup/billing FAQs.
