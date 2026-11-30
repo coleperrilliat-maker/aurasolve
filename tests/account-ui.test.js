@@ -4,14 +4,16 @@ import assert from 'node:assert/strict';
 // The real account controller with local DOM/HTTP doubles; no Stripe requests.
 test('account refresh clears a completed checkout and recovers billing and cached-page controls',async()=>{
   class Element {
-    hidden=false;disabled=false;textContent='';attrs={};
+    hidden=false;disabled=false;textContent='';attrs={};className='';children=[];
     setAttribute(key,value){this.attrs[key]=value;}
     removeAttribute(key){delete this[key];delete this.attrs[key];}
     querySelector(){return this;}
+    replaceChildren(){this.children=[];this.textContent='';}
+    append(...nodes){for(const node of nodes){if(typeof node==='string')this.textContent+=node;else this.children.push(node);}}
   }
   const ids=['account-loading','account-content','account-error','account-card','account-status','account-email','account-title','account-detail','account-primary','account-retry','account-signout','manage-billing','extension-hint'];
   const nodes=Object.fromEntries(ids.map(id=>[id,new Element()])),events={};
-  globalThis.document={getElementById:id=>nodes[id]};
+  globalThis.document={getElementById:id=>nodes[id],createElement:()=>new Element()};
   globalThis.window={addEventListener:(type,fn)=>{events[type]=fn;}};
   let replaced,assigned,reads=0,portalCalls=0,waitPortal;
   globalThis.location={href:'https://example.test/account?checkout=complete&session_id=test',search:'?checkout=complete&session_id=test',replace:url=>{replaced=url;},assign:url=>{assigned=url;}};

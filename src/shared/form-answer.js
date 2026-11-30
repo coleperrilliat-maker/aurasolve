@@ -19,24 +19,27 @@ export function isCanvasHost(hostname) {
 export function isCanvasQuiz(url) {
   try {
     const {hostname, pathname} = new URL(url);
-    if (!isCanvasHost(hostname)) return false;
-    return /\/quizzes\/\d+\/take(?:\/|$)/.test(pathname);
+    const local = hostname === 'localhost' || hostname === '127.0.0.1';
+    if (!isCanvasHost(hostname) && !local) return false;
+    if (/\/quizzes\/\d+\/take(?:\/|$)/.test(pathname)) return true;
+    // New Quizzes open the attempt on a taking route, including the LTI host.
+    if (/\/(?:lti\/)?taking(?:\/|$)/.test(pathname)) return true;
+    return false;
   } catch { return false; }
 }
 
 export function isGoogleForm(url) {
   try {
     const {hostname, pathname, searchParams} = new URL(url);
-    if ((hostname === 'localhost' || hostname === '127.0.0.1') && pathname === '/forms') return true;
+    if ((hostname === 'localhost' || hostname === '127.0.0.1') && (pathname === '/forms' || pathname.startsWith('/forms/'))) return true;
     if (hostname !== 'docs.google.com') return false;
     if (!pathname.startsWith('/forms/')) return false;
-    // Never activate on the form editor.
-    if (/\/(edit|create)$/.test(pathname) || pathname.includes('/edit')) return false;
-    // Older LMS embed: /forms/viewform?id=FORM_ID
+    // The editor and the forms home are not a quiz someone is taking.
+    if (/\/edit(?:\/|$)/.test(pathname) || pathname.includes('/edit') || /\/create(?:\/|$)/.test(pathname)) return false;
+    if (/^\/forms\/(?:u\/\d+\/)?$/.test(pathname)) return false;
+    // Older LMS embed: /forms/viewform?id=FORM_ID. Without an id there is no form.
     if (/^\/forms\/(?:u\/\d+\/)?viewform$/.test(pathname)) return Boolean(searchParams.get('id'));
-    // Modern share / published response pages.
-    if (/viewform|formResponse|alreadyresponded|closedform/i.test(pathname)) return true;
-    return false;
+    return true;
   } catch { return false; }
 }
 

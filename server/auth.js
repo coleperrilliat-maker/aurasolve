@@ -71,3 +71,21 @@ export function createLimiter(limit, windowMs) {
     return bucket.count <= limit;
   };
 }
+
+// Counts items, not requests. A batch spends one unit per question.
+export function createBudget(limit, windowMs) {
+  const buckets = new Map();
+  return (key, amount = 1) => {
+    const count = Math.max(1, Math.floor(Number(amount) || 1));
+    const now = Date.now();
+    let bucket = buckets.get(key);
+    if (!bucket || now > bucket.reset) {
+      bucket = {count: 0, reset: now + windowMs};
+      buckets.set(key, bucket);
+    }
+    if (bucket.count + count > limit) return false;
+    bucket.count += count;
+    if (buckets.size > 50_000) for (const [name, value] of buckets) if (now > value.reset) buckets.delete(name);
+    return true;
+  };
+}

@@ -27,6 +27,22 @@ const storageReady = chrome.storage.local.setAccessLevel({accessLevel:"TRUSTED_C
   }
 });
 const rev = id => revisions.get(id) || 0;
+const QUESTION_BUDGET = 500;
+const QUESTION_KEY = 'aura-q';
+const BUSY = 'AuraSolve is busy. Try again later.';
+let budgetChain = Promise.resolve();
+function reserveQuestions(count) {
+  const amount = Math.max(1, Math.floor(Number(count) || 1));
+  const run = budgetChain.then(async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const stored = await chrome.storage.local.get(QUESTION_KEY);
+    const current = stored[QUESTION_KEY]?.day === today ? Number(stored[QUESTION_KEY].count) || 0 : 0;
+    if (current + amount > QUESTION_BUDGET) throw new Error(BUSY);
+    await chrome.storage.local.set({[QUESTION_KEY]: {day: today, count: current + amount}});
+  });
+  budgetChain = run.then(() => {}, () => {});
+  return run;
+}
 async function collect(tabId) {
   await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',func:editorBridge,args:[{op:'discover'}]}).catch(()=>{});
   const results = await chrome.scripting.executeScript({target:{tabId,allFrames:true},func:async()=>{
@@ -629,6 +645,7 @@ async function handle(message,sender) {
       }))).filter(Boolean);
       return {...question, images};
     }));
+    await reserveQuestions(ready.length);
     return {answers: await quizAnswer(ready, AbortSignal.timeout(120000), {strong: Boolean(message.strong)})};
   }
   if (message.type === "formsSolveAll") {
@@ -674,6 +691,7 @@ async function handle(message,sender) {
       const data = await formImage(item?.src, true).catch(() => null);
       return data ? {label: String(item.label || "Image"), image: data} : null;
     }))).filter(Boolean);
+    await reserveQuestions(1);
     return {answer: await formAnswer({kind: q.kind, title: q.title, description: q.description, options: q.options, rows: q.rows || [], images, image: image || undefined})};
   }
   if (message.type === "regionSolve") {
@@ -998,6 +1016,7 @@ async function handle(message,sender) {
       state.question.hash=fresh.question.hash;
       const discrete=question.fields.some(field=>['text','select','radio','checkbox'].includes(field.kind));
       const missingField=message.mode==='field' && !question.fields.length;
+      await reserveQuestions(1);
       if (drawFigure && !discrete && message.mode!=='explain') {
         solution = await solve(question,'explain',settings,controller.signal);
         const next=String(solution.answer || '').replace(/\s+/g,' ').trim();
@@ -1126,11 +1145,11 @@ function startInFrame(pattern) {
   const alive = () => { try { return Boolean(chrome.runtime?.id) && globalThis.__auraAlive?.() !== false; } catch { return false; } };
   if (globalThis.__auraReady && alive()) return;
   globalThis.__auraReady = import(chrome.runtime.getURL("src/content/app.js")).then(module => module.start());
-  globalThis.__auraReady.catch(() => {});
+  globalThis.__auraReady.catch(() => { globalThis.__auraReady = null; });
 }
 async function startInOpenTabs() {
   const pages = (chrome.runtime.getManifest().content_scripts?.[0]?.matches || [])
-    .map(match => "^" + match.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")).join("|");
+    .map(match => '^' + match.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')).join('|');
   for (const tab of await chrome.tabs.query({}).catch(() => [])) {
     if (tab.id == null || !/^https?:/.test(tab.url || "")) continue;
     chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, func: startInFrame, args: [pages]}).catch(() => {});
@@ -1232,9 +1251,9 @@ async function setHighlight(tabId, on) {
     },
     args: [enabled],
   }).catch(() => {});
-  chrome.action.setBadgeText({tabId, text: enabled ? 'ON' : 'OFF'});
-  chrome.action.setBadgeBackgroundColor({tabId, color: enabled ? '#1d1d1f' : '#8e8e93'});
-  setTimeout(() => chrome.action.setBadgeText({tabId, text: ''}), 1400);
+  chrome.action.setBadgeText({tabId, text: enabled ? 'ON' : 'OFF'}).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({tabId, color: enabled ? '#1d1d1f' : '#8e8e93'}).catch(() => {});
+  setTimeout(() => chrome.action.setBadgeText({tabId, text: ''}).catch(() => {}), 1400);
 }
 const recentToggles = new Map();
 async function toggleHighlight(tabId) {
@@ -1245,6 +1264,10 @@ async function toggleHighlight(tabId) {
   recentToggles.set(tabId, now);
   const on = !Boolean((await chrome.storage.session.get(key))[key]);
   await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['src/content/bootstrap.js']}).catch(() => {});
+  await chrome.scripting.executeScript({
+    target: {tabId, allFrames: true},
+    func: async () => { try { await globalThis.__auraReady; } catch {} },
+  }).catch(() => {});
   await setHighlight(tabId, on);
   return on;
 }
@@ -1305,7 +1328,7 @@ chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
   if (!next) return;
   const previous = tabUrls.get(tabId);
   tabUrls.set(tabId, next);
-  if (previous && previous !== next) setHighlight(tabId, false);
+  if (previous && previous !== next) setHighlight(tabId, false).catch(() => {});
   finishWebLogin(tabId, next).catch(() => {});
 });
 chrome.commands.onCommand.addListener(async command => {
@@ -1315,5 +1338,20 @@ chrome.commands.onCommand.addListener(async command => {
   const tab = focused?.id ? focused : current;
   if (!tab?.id) return;
   if (tab.url && !/^https?:/.test(tab.url)) return;
-  try { await toggleHighlight(tab.id); } catch { await chrome.action.openPopup().catch(() => {}); }
+  try {
+    await toggleHighlight(tab.id);
+  } catch {
+    chrome.action.setBadgeText({tabId: tab.id, text: '!'}).catch(() => {});
+    chrome.action.setBadgeBackgroundColor({tabId: tab.id, color: '#c41e3a'}).catch(() => {});
+    setTimeout(() => chrome.action.setBadgeText({tabId: tab.id, text: ''}).catch(() => {}), 1600);
+  }
 });
+async function ensureShortcut() {
+  if (typeof chrome.commands?.getAll !== 'function' || typeof chrome.commands?.update !== 'function') return;
+  try {
+    const commands = await chrome.commands.getAll();
+    const current = commands.find(item => item.name === 'activate-aurasolve');
+    if (current && !current.shortcut) await chrome.commands.update({name: 'activate-aurasolve', shortcut: 'Ctrl+Shift+X'});
+  } catch {}
+}
+ensureShortcut();

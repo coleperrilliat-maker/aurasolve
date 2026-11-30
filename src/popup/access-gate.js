@@ -5,12 +5,12 @@ export function createAccessGate({onChange=()=>{}}={}) {
   const $=id=>document.getElementById(id),content=$('access-content');
   let state=null,revision=0,pending=null,loginPending=false;
   function paint(kind,message='') {
-    const locked=kind!=='ready';
+    const locked=kind==='signin'||kind==='plan'||kind==='error';
     document.body.classList.toggle('access-locked',locked);content.inert=locked;
     if(locked)content.setAttribute('aria-hidden','true');else content.removeAttribute('aria-hidden');
     $('gate').hidden=!locked;
-    $('gate-title').textContent=({checking:'Checking your account…',signin:'Sign in to use AuraSolve',plan:'Choose a plan to continue',error:'Unable to connect'})[kind] || '';
-    $('gate-copy').textContent=kind==='checking'?'This only takes a moment.':kind==='signin'?'Sign in before using Fill, screenshots, chat, or AutoPilot.':kind==='plan'?`Signed in as ${state?.email || 'your account'}. Choose a plan to unlock your tools.`:'Your tools stay locked until your account can be checked.';
+    $('gate-title').textContent=({signin:'Sign in to use AuraSolve',plan:'Choose a plan to continue',error:'Unable to connect'})[kind] || '';
+    $('gate-copy').textContent=kind==='signin'?'Sign in before using the switch, screenshots, or chat.':kind==='plan'?`Signed in as ${state?.email || 'your account'}. Choose a plan to unlock your tools.`:'Your tools stay locked until your account can be checked.';
     $('gate-login').hidden=!['signin','plan'].includes(kind);$('gate-login').disabled=loginPending;
     $('gate-login').textContent=kind==='plan'?'Choose a plan':loginPending?'Continue in your browser':'Sign in';
     $('gate-retry').hidden=!(kind==='error' || kind==='plan' || loginPending);
@@ -23,7 +23,6 @@ export function createAccessGate({onChange=()=>{}}={}) {
     if(pending && !changed)return pending;
     const run=++revision;
     if(changed){state=null;loginPending=false;}
-    if(!state)paint('checking');
     const work=(async()=>{
       try {const next=await account();if(run!==revision)return;state=next;loginPending=false;paint(accessState(state));}
       catch(error){if(run===revision)paint('error',error.message);}
@@ -43,6 +42,8 @@ export function createAccessGate({onChange=()=>{}}={}) {
   chrome.storage.onChanged?.addListener((changes,area)=>{if(area==='local' && changes.auraSession)refresh({changed:true});});
   window.addEventListener('focus',()=>refresh());
   window.addEventListener('aura-access-required',()=>refresh({changed:true}));
-  paint('checking');refresh();
+  content.inert=false;content.removeAttribute('aria-hidden');$('gate').hidden=true;
+  document.body.classList.toggle('access-locked',false);
+  refresh();
   return {refresh,login};
 }

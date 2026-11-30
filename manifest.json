@@ -21,11 +21,13 @@
     "https://*.mathxl.com/*",
     "https://*.mymathlab.com/*",
     "https://*.raydass.com/*",
-    "https://docs.google.com/*",
+    "https://docs.google.com/forms/*",
     "https://*.instructure.com/*",
     "https://canvas.wpi.edu/*",
     "http://localhost:4318/*",
-    "http://127.0.0.1:4318/*"
+    "http://127.0.0.1:4318/*",
+    "http://localhost:3000/*",
+    "http://127.0.0.1:3000/*"
   ],
   "background": {
     "service_worker": "src/background/worker.js",
@@ -62,11 +64,13 @@
         "https://*.mathxl.com/*",
         "https://*.mymathlab.com/*",
         "https://*.raydass.com/*",
-        "https://docs.google.com/*",
+        "https://docs.google.com/forms/*",
         "https://*.instructure.com/*",
         "https://canvas.wpi.edu/*",
         "http://localhost:4318/*",
-        "http://127.0.0.1:4318/*"
+        "http://127.0.0.1:4318/*",
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*"
       ],
       "js": [
         "src/content/bootstrap.js"
@@ -78,19 +82,22 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "src/content/app.js",
-        "icons/icon-128.png"
+        "src/content/*.js",
+        "src/shared/*.js",
+        "icons/*.png"
       ],
       "matches": [
         "https://*.pearson.com/*",
         "https://*.mathxl.com/*",
         "https://*.mymathlab.com/*",
         "https://*.raydass.com/*",
-        "https://docs.google.com/*",
+        "https://docs.google.com/forms/*",
         "https://*.instructure.com/*",
         "https://canvas.wpi.edu/*",
         "http://localhost:4318/*",
-        "http://127.0.0.1:4318/*"
+        "http://127.0.0.1:4318/*",
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*"
       ],
       "use_dynamic_url": true
     }

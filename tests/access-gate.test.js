@@ -29,9 +29,9 @@ test('access states distinguish sign-in, subscription, free access and verified 
   assert.equal(accessState({signedIn:true,paywall:true,freeLeft:1}),'ready');
   assert.equal(accessState({signedIn:true,paywall:false}),'ready');
 });
-test('gate blocks first paint, unlocks only verified accounts, and ignores stale account replies',async()=>{
+test('gate stays out of the way until sign-in or a plan is required, and ignores stale account replies',async()=>{
   const gate=createAccessGate();
-  assert.equal(nodes['access-content'].inert,true);assert.equal(nodes.gate.hidden,false);
+  assert.equal(nodes['access-content'].inert,false);assert.equal(nodes.gate.hidden,true);
   await gate.refresh();assert.match(nodes['gate-title'].textContent,/Sign in/);
   await Promise.all([gate.login(),gate.login()]);assert.equal(loginCalls,1);
   local.auraSession='paid';await gate.refresh({changed:true});

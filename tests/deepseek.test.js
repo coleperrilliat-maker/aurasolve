@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {askOpenAI, pickModel, solveWithOpenAI} from "../server/openai.js";
+import {answerQuiz, askOpenAI, pickModel, solveWithOpenAI} from "../server/openai.js";
 import {estimateCostUsd} from "../server/stats.js";
 
 const solution = {
@@ -101,6 +101,22 @@ test("chat on DeepSeek maps medium effort to high and keeps low effort", async (
     assert.equal(calls[0].body.reasoning.effort, "high");
     assert.equal(calls[1].body.reasoning.effort, "low");
     assert.match(calls[0].url, /api\.deepseek\.com/);
+  });
+});
+
+test("a DeepSeek quiz thinks briefly, then retries with thinking off", async () => {
+  await withDeepSeek(async calls => {
+    let n = 0;
+    globalThis.fetch = async (_url, options) => {
+      calls.push({body: JSON.parse(options.body)});
+      n += 1;
+      if (n === 1) return completed("not json");
+      return completed(JSON.stringify({answers: [{id: "q1", choices: ["A"], blanks: []}]}));
+    };
+    const answers = await answerQuiz([{id: "q1", kind: "radio", title: "Pick A", options: ["A", "B"]}], undefined, {strong: true});
+    assert.equal(calls[0].body.reasoning.effort, "low");
+    assert.equal(calls[1].body.reasoning.effort, "none");
+    assert.equal(answers[0].choices[0], "A");
   });
 });
 

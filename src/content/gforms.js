@@ -31,7 +31,7 @@ export function questionItem(node) {
   let el = node?.nodeType === 1 ? node : node?.parentElement;
   let found = null;
   while (el) {
-    const item = el.closest?.('[role="listitem"]');
+    const item = el.closest?.('.Qr7Oae, [role="listitem"]');
     if (!item) break;
     found = found || item;
     if (item.querySelector('[role="heading"]')) return item;
@@ -78,7 +78,7 @@ function questionImages(item) {
 }
 
 export function readQuestion(item) {
-  const title = clean(item.querySelector('[role="heading"]')?.innerText).replace(/\s*\*$/, '');
+  const title = clean(item.querySelector('[role="heading"] .M7eMe, [role="heading"]')?.innerText).replace(/\s*\*$/, '');
   const description = clean(item.querySelector('[role="heading"]')?.parentElement?.nextElementSibling?.innerText);
   const radios = [...item.querySelectorAll('[role="radio"]')];
   const boxes = [...item.querySelectorAll('[role="checkbox"]')];
@@ -215,15 +215,32 @@ async function fill(item, question, answer) {
 }
 
 function formItems() {
-  return [...document.querySelectorAll('[role="listitem"]')].filter(item => {
-    if (!item.querySelector('[role="heading"]')) return false;
-    const parent = item.parentElement?.closest?.('[role="listitem"]');
-    return !parent?.querySelector('[role="heading"]');
-  });
+  const items = [];
+  for (const item of document.querySelectorAll('.Qr7Oae, [role="listitem"]')) {
+    if (items.includes(item) || !item.querySelector('[role="heading"]')) continue;
+    const parent = item.parentElement?.closest?.('.Qr7Oae, [role="listitem"]');
+    if (parent?.querySelector('[role="heading"]')) continue;
+    items.push(item);
+  }
+  return items;
+}
+
+function showNote(item, text) {
+  if (!item) return;
+  let note = item.querySelector(':scope > .aurasolve-note');
+  if (!text) { note?.remove(); return; }
+  if (!note) {
+    note = document.createElement('div');
+    note.className = 'aurasolve-note';
+    note.setAttribute('role', 'status');
+    note.style.cssText = 'margin:8px 0 0;font:13px/1.35 Inter,sans-serif;color:#9f1239';
+    item.append(note);
+  }
+  note.textContent = text;
 }
 
 let primeTimer = null;
-const PRIME_DELAY_MS = 15_000;
+const PRIME_DELAY_MS = 400;
 
 function collectQuestions() {
   nodes.clear();
@@ -249,13 +266,12 @@ function prime({immediate = false} = {}) {
   const run = () => {
     if (primed || !highlight) return;
     const questions = collectQuestions();
-    if (!questions.length && tries++ < 8) { setTimeout(() => prime({immediate: true}), 400); return; }
+    if (!questions.length && tries++ < 8) { primeTimer = setTimeout(run, 400); return; }
     if (!questions.length) return;
     primed = true;
-    cache.prime(questions, {strong: true});
+    cache.prime(questions, {strong: true, delayMs: immediate ? 0 : PRIME_DELAY_MS});
   };
-  if (immediate) run();
-  else primeTimer = setTimeout(run, PRIME_DELAY_MS);
+  run();
 }
 
 function cancelPrime() {
@@ -263,6 +279,7 @@ function cancelPrime() {
   primeTimer = null;
   primed = false;
   tries = 0;
+  cache.cancel();
 }
 
 function idFor(item) {
@@ -281,8 +298,10 @@ async function answer(item) {
       ? asFormAnswer(cached, question.rows || [])
       : (await sendExtension({type: 'formSolve', question})).answer;
     await fill(item, question, result);
+    showNote(item, '');
     getSelection()?.removeAllRanges();
   } catch (error) {
+    showNote(item, error.message || 'AuraSolve could not fill this question.');
     console.warn('AuraSolve:', error.message);
   } finally {
     busy.delete(item);
@@ -305,19 +324,18 @@ export function questionFromSelection(selection, root = document) {
 let timer = null, highlight = false;
 function onSelect() {
   if (!highlight) return;
+  const next = getSelection();
+  if (!selectionLooksActive(next)) { lastKey = ''; return; }
+  const focus = document.activeElement;
+  if (focus?.matches?.('input, textarea, [contenteditable="true"]') && questionItem(focus)?.contains(next.anchorNode)) return;
+  const picked = questionFromSelection(next);
+  if (!picked) return;
+  const key = picked.querySelector('[role="heading"]')?.innerText || '';
+  if (key && key === lastKey) return;
+  const go = () => { lastKey = key; answer(picked); };
+  if (cache.peek(idFor(picked) || '')) { clearTimeout(timer); go(); return; }
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    const selection = getSelection();
-    if (!selectionLooksActive(selection)) return;
-    const focus = document.activeElement;
-    if (focus?.matches?.('input, textarea, [contenteditable="true"]') && questionItem(focus)?.contains(selection.anchorNode)) return;
-    const item = questionFromSelection(selection);
-    if (!item) return;
-    const key = `${selection.toString()}\0${item.querySelector('[role="heading"]')?.innerText || ''}`;
-    if (key === lastKey) return;
-    lastKey = key;
-    answer(item);
-  }, 220);
+  timer = setTimeout(go, 30);
 }
 
 async function solveAll() {

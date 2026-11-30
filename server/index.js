@@ -5,7 +5,7 @@ import {readFile, stat} from "node:fs/promises";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
 import {solveWithOpenAI, pickModel, aiApiKey, aiProvider, askOpenAI, answerFormQuestion, answerQuiz, FORM_KINDS} from "./openai.js";
-import {issueToken, verifyToken, bearer, originAllowed, createLimiter} from "./auth.js";
+import {issueToken, verifyToken, bearer, originAllowed, createLimiter, createBudget} from "./auth.js";
 import {PLANS, paywallEnabled, freeSolves, normalizeEmail, createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, sendCode, sendReset, issueOauth, readOauth, issueReset, readReset, issueSignup, readSignup, randomNonce, createStripe, verifyStripeEvent} from "./billing.js";
 import {createMemoryUsers, createPostgresUsers} from "./users.js";
 import {hashPassword, verifyPassword, passwordOk, passwordError, sameText, dummyPasswordHash} from "./passwords.js";
@@ -18,6 +18,8 @@ const MAX_BODY = 8_000_000;
 const perIp = createLimiter(60, 60_000);
 const perInstall = createLimiter(40, 60_000);
 const perInstallDay = createLimiter(1500, 24 * 60 * 60_000);
+const questionDay = createBudget(500, 24 * 60 * 60_000);
+const BUSY = "AuraSolve is busy. Try again later.";
 const installsPerIp = createLimiter(10, 60 * 60_000);
 const codesPerEmail = createLimiter(5, 60 * 60_000);
 const codesPerIp = createLimiter(20, 60 * 60_000);
@@ -137,8 +139,14 @@ function authorize(req, res) {
   if (!install && req.headers["x-aurasolve-key"] === LEGACY_KEY && Date.now() < LEGACY_UNTIL) install = `legacy:${ip}`;
   if (!install) { sendJson(res, 401, {error: "AuraSolve needs to reconnect. Reload the extension and try again."}); return null; }
   if (!perInstall(install)) { sendJson(res, 429, {error: "Too many requests. Try again in a minute."}); return null; }
-  if (!perInstallDay(install)) { sendJson(res, 429, {error: "Daily limit reached. Try again tomorrow."}); return null; }
+  if (!perInstallDay(install)) { sendJson(res, 429, {error: BUSY}); return null; }
   return install;
+}
+
+function allowQuestions(install, res, count) {
+  if (questionDay(install, count)) return true;
+  sendJson(res, 429, {error: BUSY});
+  return false;
 }
 
 function requestOrigin(req) {
@@ -832,7 +840,8 @@ async function handleRequest(req, res) {
   }
 
   if (path === "/api/v1/solve" && req.method === "POST") {
-    if (!authorize(req, res)) return;
+    const install = authorize(req, res);
+    if (!install) return;
 
     const payload = await readJson(req, res);
     if (!payload) return;
@@ -844,6 +853,7 @@ async function handleRequest(req, res) {
 
     const grant = await entitle(req, res);
     if (!grant) return;
+    if (!allowQuestions(install, res, 1)) return;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 180_000);
@@ -863,7 +873,8 @@ async function handleRequest(req, res) {
   }
 
   if (path === "/api/v1/form" && req.method === "POST") {
-    if (!authorize(req, res)) return;
+    const install = authorize(req, res);
+    if (!install) return;
     const payload = await readJson(req, res);
     if (!payload) return;
     const kind = FORM_KINDS.includes(payload.kind) ? payload.kind : null;
@@ -875,6 +886,7 @@ async function handleRequest(req, res) {
     if (!kind || !title.trim() || (needsOptions && !options.length) || (["grid", "checkgrid"].includes(kind) && !rows.length)) { sendJson(res, 400, {error: "That question type isn't supported yet."}); return; }
     const grant = await entitle(req, res);
     if (!grant) return;
+    if (!allowQuestions(install, res, 1)) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 90_000);
     res.on("close", () => { if (!res.writableEnded) controller.abort(); });
@@ -891,7 +903,8 @@ async function handleRequest(req, res) {
   }
 
   if (path === "/api/v1/quiz" && req.method === "POST") {
-    if (!authorize(req, res)) return;
+    const install = authorize(req, res);
+    if (!install) return;
     const payload = await readJson(req, res);
     if (!payload) return;
     const questions = (Array.isArray(payload.questions) ? payload.questions : []).slice(0, 40).map((question, index) => ({
@@ -911,6 +924,7 @@ async function handleRequest(req, res) {
     if (!questions.length) { sendJson(res, 400, {error: "No quiz questions to answer."}); return; }
     const grant = await entitle(req, res);
     if (!grant) return;
+    if (!allowQuestions(install, res, questions.length)) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 120_000);
     res.on("close", () => { if (!res.writableEnded) controller.abort(); });

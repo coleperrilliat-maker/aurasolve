@@ -1,7 +1,6 @@
 import {createAccessGate} from './access-gate.js';
 import {BUILD_VERSION} from '../shared/version.js';
 import {sendExtension} from '../shared/messaging.js';
-import {answerLines} from '../shared/render.js';
 import {normalizeOverlay, readOverlay, writeOverlay} from '../shared/overlay.js';
 import {isSolveShortcut} from '../shared/shortcut.js';
 import {signOut, portalUrl} from '../background/api.js';
@@ -29,94 +28,6 @@ function show(view) {
 document.querySelectorAll('[data-go]').forEach(button => { button.onclick = () => show(button.dataset.go); });
 document.querySelectorAll('[data-back]').forEach(button => { button.onclick = () => show('home'); });
 
-/* ---------- AutoPilot ---------- */
-function savedPilot() {
-  try { return JSON.parse(localStorage.getItem('pilotSettings') || '{}'); } catch { return {}; }
-}
-function savePilot(patch) {
-  localStorage.setItem('pilotSettings', JSON.stringify({...savedPilot(), ...patch}));
-}
-for (const id of ['time-min', 'time-max']) {
-  for (let seconds = 10; seconds <= 120; seconds += 10) $(id).add(new Option(`${seconds}s`, String(seconds)));
-}
-const savedPace = savedPilot();
-const PACES = ['fast', 'normal', 'human'];
-let pace = PACES.includes(savedPace.pace) ? savedPace.pace
-  : savedPace['speed-run'] ? 'fast' : savedPace['random-timing'] === false ? 'normal' : 'human';
-$('time-min').value = String(savedPace['time-min'] ?? 20);
-$('time-max').value = String(savedPace['time-max'] ?? 40);
-$('question-limit').value = String(savedPace['question-limit'] ?? 0);
-$('solve-budget').value = String(savedPace['solve-budget'] ?? 200);
-function drawTiming() {
-  if (Number($('time-max').value) < Number($('time-min').value)) $('time-max').value = $('time-min').value;
-  const min = $('time-min').value, max = $('time-max').value;
-  for (const button of document.querySelectorAll('[data-pace]')) button.setAttribute('aria-checked', String(button.dataset.pace === pace));
-  $('pace-text').textContent = pace === 'fast' ? 'No wait between questions'
-    : pace === 'normal' ? `Waits ${min}s between questions`
-    : `Waits a random ${min}–${max}s, like a person`;
-  $('min-label').hidden = pace === 'fast';
-  $('max-label').hidden = pace !== 'human';
-  $('min-title').textContent = pace === 'normal' ? 'Wait time' : 'Wait at least';
-}
-drawTiming();
-function pilotSettings() {
-  const min = Number($('time-min').value), max = Number($('time-max').value);
-  return {
-    speed: pace === 'fast',
-    random: pace === 'human',
-    min, max: Math.max(min, max),
-    limit: Number($('question-limit').value),
-    budget: Number($('solve-budget').value),
-  };
-}
-for (const button of document.querySelectorAll('[data-pace]')) {
-  button.onclick = () => {
-    pace = button.dataset.pace;
-    savePilot({pace, 'speed-run': pace === 'fast', 'random-timing': pace === 'human'});
-    drawTiming();
-  };
-}
-for (const id of ['time-min', 'time-max', 'question-limit', 'solve-budget']) {
-  $(id).onchange = () => { drawTiming(); savePilot({[id]: $(id).value}); };
-}
-let pilotRunning = false;
-function drawPilot(status) {
-  pilotRunning = Boolean(status?.running);
-  $('pilot').classList.toggle('running', pilotRunning);
-  $('pilot-title').textContent = pilotRunning ? 'Stop AutoPilot' : 'Start AutoPilot';
-  $('pilot-text').textContent = status?.text || (pilotRunning ? 'Working…' : 'Ready on this tab');
-  document.querySelector('[data-go="autopilot"]')?.classList.toggle('running', pilotRunning);
-}
-drawPilot((await chrome.storage.session.get('pilotStatus')).pilotStatus);
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'session' && changes.pilotStatus) drawPilot(changes.pilotStatus.newValue);
-});
-$('pilot').onclick = async () => {
-  try {
-    if (pilotRunning) await sendExtension({type: 'pilotStop'});
-    else await sendExtension({type: 'pilotStart', tabId: tab?.id, settings: pilotSettings()});
-  } catch (error) { $('pilot-text').textContent = error.message; }
-};
-
-/* ---------- Solve / screenshot stay on the home page ---------- */
-$('solve').onclick = async () => {
-  $('solve').disabled = true;
-  try {
-    say('note', 'Reading the question…');
-    await sendExtension({type: 'prepareField', pilotTabId: tab?.id}).catch(() => {});
-    say('note', 'Solving…');
-    const result = await sendExtension({type: 'solve', mode: 'field', pilotTabId: tab?.id});
-    const answer = answerLines(result.solution, result.question).join('\n');
-    if (!result.solution?.supported || !result.solution.actions?.length || !result.planId) {
-      say('note', result.solution?.limitation || answer || 'Nothing to fill on this question.');
-      return;
-    }
-    say('note', 'Filling…');
-    await sendExtension({type: 'apply', planId: result.planId, fillOnly: true, confirmIncorrect: true, pilotTabId: tab?.id});
-    say('note', answer ? `Filled: ${answer}` : 'Filled in.');
-  } catch (error) { say('note', error.message, true); }
-  finally { $('solve').disabled = false; }
-};
 $('shot').onclick = () => {
   say('note', 'Drag over the question on the page.');
   let failed = false;
@@ -252,8 +163,8 @@ function drawHighlight() {
   for (const id of ['highlight-switch', 'home-highlight']) {
     $(id)?.setAttribute('aria-checked', String(highlightOn));
   }
-  $('highlight-state').textContent = highlightOn ? 'On · highlight a question to fill it' : 'Off · highlight does nothing';
-  $('home-highlight-state').textContent = highlightOn ? `On · ${keys} to turn off` : `Off · ${keys}`;
+  $('highlight-state').textContent = highlightOn ? 'On' : 'Off';
+  $('home-highlight-state').textContent = highlightOn ? 'On · highlight a word to fill it' : `Off · ${keys}`;
 }
 function drawOverlay() {
   const buttons = overlay.showFill || overlay.showShot;
@@ -288,6 +199,7 @@ async function toggleHighlight() {
   if (!tab?.id || document.body.classList.contains('access-locked')) return;
   highlightOn = Boolean((await sendExtension({type: 'setHighlight', tabId: tab.id, on: !highlightOn})).on);
   drawHighlight();
+  say('note', highlightOn ? 'Reading the questions. Highlight a word to fill that one.' : '');
 }
 $('highlight-switch').onclick = toggleHighlight;
 $('home-highlight').onclick = toggleHighlight;

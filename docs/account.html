@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Your account · AuraSolve</title><link rel="icon" href="/icon.png?v=3"><link rel="stylesheet" href="/style.css?v=66">
-<link rel="stylesheet" href="/account.css?v=5">
+<link rel="stylesheet" href="/account.css?v=7">
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/"><img src="/icon.png?v=3" alt="" width="28" height="28"><span>AuraSolve</span></a><a class="nav-signin" href="/">Back to home</a></header>
@@ -24,10 +24,14 @@
 </section>
 <div class="account-extras">
   <section class="schools account-colleges" aria-labelledby="campus-title" hidden id="campus-section">
-    <p id="campus-title">A little campus inspiration</p>
+    <div class="campus-head">
+      <div class="campus-copy">
+        <p id="campus-title">A little campus inspiration</p>
+        <p class="campus-caption">AuraSolve is independent of these colleges.</p>
+      </div>
+      <button id="campus-motion" class="campus-toggle" type="button" aria-label="Pause college carousel" aria-pressed="false"><span id="campus-motion-icon" class="campus-toggle-icon" aria-hidden="true"></span><span id="campus-motion-label">Pause</span></button>
+    </div>
     <div class="logo-spin"><div class="logo-track" id="campus-track"></div></div>
-    <div class="campus-controls"><button id="campus-motion" class="nav-signin" type="button" aria-label="Pause college carousel" aria-pressed="false"><span id="campus-motion-icon" aria-hidden="true">Ⅱ</span> <span id="campus-motion-label">Pause</span></button></div>
-    <p class="campus-caption">AuraSolve is independent of these colleges.</p>
   </section>
 
   <section class="reviews account-reviews" aria-labelledby="stories-title" id="student-stories" hidden>
@@ -38,5 +42,5 @@
   </section>
 </div>
 </main>
-<script type="module" src="/account.js?v=4"></script><script type="module" src="/account-page.js?v=2"></script><script src="/analytics.js?v=5"></script>
+<script type="module" src="/account.js?v=5"></script><script type="module" src="/account-page.js?v=3"></script><script src="/analytics.js?v=5"></script>
 </body></html>

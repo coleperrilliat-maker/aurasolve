@@ -20,7 +20,7 @@ if(colleges.length) {
     paused=!paused;$('campus-section').dataset.paused=String(paused);
     $('campus-motion').setAttribute('aria-pressed',String(paused));
     $('campus-motion').setAttribute('aria-label',`${paused?'Resume':'Pause'} college carousel`);
-    $('campus-motion-label').textContent=paused?'Resume':'Pause';$('campus-motion-icon').textContent=paused?'▷':'Ⅱ';
+    $('campus-motion-label').textContent=paused?'Resume':'Pause';
   };
 }
 if(reviews.length) {

@@ -17,6 +17,8 @@ test('only Google Forms answer pages turn on highlight mode', () => {
   assert.equal(isGoogleForm('https://docs.google.com/forms/u/0/d/e/1FAIpQLSf9/viewform?usp=sf_link'), true);
   assert.equal(isGoogleForm('https://docs.google.com/forms/viewform?embedded=true&id=1SXuFuADwXfuo3tDj6e8HqRG3qNbadPP2wFlyRDNDXXQ'), true);
   assert.equal(isGoogleForm('https://docs.google.com/forms/viewform'), false);
+  assert.equal(isGoogleForm('https://docs.google.com/forms/d/e/1FAIpQLSf9/formResponse'), true);
+  assert.equal(isGoogleForm('https://docs.google.com/forms/u/1/'), false);
   assert.equal(isGoogleForm('https://docs.google.com/forms/d/1YkrO63f9a/edit'), false);
   assert.equal(isGoogleForm('https://docs.google.com/document/d/abc/edit'), false);
   assert.equal(isGoogleForm('http://localhost:4318/forms'), true);
@@ -25,6 +27,10 @@ test('only Google Forms answer pages turn on highlight mode', () => {
 test('Canvas quiz pages turn on highlight mode', () => {
   assert.equal(isCanvasQuiz('https://canvas.wpi.edu/courses/36755/quizzes/53024/take'), true);
   assert.equal(isCanvasQuiz('https://school.instructure.com/courses/9/quizzes/3/take?preview=1'), true);
+  assert.equal(isCanvasQuiz('http://127.0.0.1:3000/courses/1/quizzes/15/take'), true);
+  assert.equal(isCanvasQuiz('https://school.quiz-lti-iad-prod.instructure.com/lti/taking/88'), true);
+  assert.equal(isCanvasQuiz('https://school.instructure.com/courses/9/quizzes/3/build'), false);
+  assert.equal(isCanvasQuiz('http://127.0.0.1:3000/courses/1'), false);
   assert.equal(isCanvasQuiz('https://canvas.wpi.edu/courses/36755/modules'), false);
   assert.equal(isCanvasQuiz('https://docs.google.com/forms/d/e/abc/viewform'), false);
 });

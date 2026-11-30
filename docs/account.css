@@ -1,13 +1,48 @@
-/* Account additions use the shared site's typography and colors. */
-.account-card #account-title[data-ready="true"]{font-size:clamp(44px,5.5vw,64px);line-height:1.08;text-wrap:balance}
-.account-extras{width:min(1000px,100%);min-width:0;margin-top:96px}
-.account-colleges .campus-group{display:flex;align-items:center;flex:0 0 auto;margin:0;padding:0;list-style:none}
-.account-colleges[data-paused="true"] .logo-track{animation-play-state:paused}
-.campus-controls{margin-top:12px}
-.campus-controls .nav-signin{border:0;cursor:pointer}
-.campus-controls .nav-signin:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
-.account-colleges .campus-caption{margin:8px 0 0;color:var(--ink-3);font-size:12px;font-weight:400;letter-spacing:0;text-transform:none}
-.account-reviews{margin-top:88px;padding-bottom:0}
+/* Account page. Shares the site type and color, with its own composition. */
+.account-card{width:min(460px,100%);text-align:center}
+.account-card #account-status{padding:0 12px}
+.account-card #account-title{margin-top:16px;text-wrap:balance}
+.account-card #account-title[data-ready="true"]{font-size:clamp(36px,4.4vw,46px);line-height:1.02;letter-spacing:-.045em}
+.ready-tail{white-space:nowrap}
+.ready-mark{
+  display:inline-block;
+  width:.68em;
+  height:.68em;
+  margin-left:.16em;
+  vertical-align:-.08em;
+  border-radius:.2em;
+  background:#178a45 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.4 8.2 6.4 11.1 12.6 4.8'/%3E%3C/svg%3E") center / 64% no-repeat;
+  box-shadow:0 6px 14px rgba(23,138,69,.28);
+}
+.account-card #account-email{max-width:none;margin:16px 0 0;color:var(--ink);font-size:15px;font-weight:600;line-height:1.4}
+.account-card #account-detail{max-width:34em;margin:6px auto 0;color:var(--ink-2);font-size:15px;font-weight:500;line-height:1.55}
+.account-card .stack{margin-top:22px}
+.account-card .login-note{max-width:36em;margin:14px auto 0;color:var(--ink-3);font-size:13.5px;font-weight:500;line-height:1.5}
+.account-card .account-signout{margin-top:6px}
+
+.account-extras{width:min(1040px,100%);min-width:0;margin-top:56px;padding-top:8px}
+.account-colleges{text-align:center}
+.campus-head{display:block}
+.account-colleges #campus-title{margin:0;color:var(--ink-3);font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+.account-colleges .campus-caption{max-width:36em;margin:6px auto 0;color:var(--ink-3);font-size:13.5px;font-weight:500;letter-spacing:0;line-height:1.45;text-transform:none}
+.campus-toggle{display:none}
+.account-colleges .logo-spin{
+  overflow:visible;
+  margin-top:18px;
+  padding:18px 12px 8px;
+  border-radius:22px;
+  background:#f6f7fb;
+  box-shadow:inset 0 0 0 1px var(--line);
+  mask-image:none;
+  -webkit-mask-image:none;
+}
+.account-colleges .logo-track{width:100%;flex-wrap:wrap;justify-content:center;row-gap:2px;animation:none}
+.account-colleges .campus-group{display:flex;align-items:center;flex:1 1 100%;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:0;padding:0;list-style:none}
+.account-colleges [data-copy]{display:none}
+.account-colleges .logo-mark{flex:0 1 220px;width:220px;height:72px;justify-content:center;padding:0 12px}
+.account-colleges .logo-mark img{width:auto;height:auto;max-width:min(156px,100%);max-height:40px;object-fit:contain}
+
+.account-reviews{margin-top:48px;padding-bottom:8px}
 .account-reviews .review-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .account-reviews .review-avatar{display:grid;place-items:center;color:var(--blue);font-size:14px;font-weight:600}
 .account-reviews .story-stars{display:block;margin-top:20px;color:var(--blue);font-size:16px;letter-spacing:2px}
@@ -16,15 +51,13 @@
 .account-reviews .grade-before,.account-reviews .grade-arrow{color:var(--ink-3)}
 .account-reviews .grade-after{color:var(--blue)}
 .account-reviews .story-example{margin:16px 0 0;color:var(--ink-3);font-size:12px}
+
 @media(max-width:900px){
   .account-reviews .review-grid{grid-template-columns:1fr;max-width:520px;margin-inline:auto}
 }
 @media(max-width:560px){
-  .account-extras{margin-top:64px}
-  .account-reviews{margin-top:64px}
-}
-@media(prefers-reduced-motion:reduce){
-  .account-colleges .logo-spin{overflow-x:auto;mask-image:none;-webkit-mask-image:none}
-  .account-colleges .logo-track{animation:none}
-  .account-colleges [data-copy],.campus-controls{display:none}
+  .account-extras{margin-top:40px}
+  .account-reviews{margin-top:40px}
+  .account-colleges .logo-mark{flex-basis:46%;width:46%}
+  .account-card #account-title[data-ready="true"]{font-size:34px}
 }

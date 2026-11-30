@@ -9,8 +9,20 @@ function paint(state) {
   const ready=!state.paywall || state.paid;
   $('account-email').textContent=state.email;
   $('account-status').textContent=ready?(state.paywall?'Active':'Ready'):awaitingCheckout?'Payment processing':'Choose a plan';
-  $('account-title').textContent=ready?"You're ready to solve\u00a0✅":awaitingCheckout?'Confirming your payment':'Unlock AuraSolve';
-  $('account-title').setAttribute('data-ready',String(ready));
+  const title=$('account-title');
+  title.replaceChildren();
+  if(ready){
+    title.append("You're ready ");
+    const tail=document.createElement('span');
+    tail.className='ready-tail';
+    tail.append('to solve');
+    const mark=document.createElement('span');
+    mark.className='ready-mark';
+    mark.setAttribute('aria-hidden','true');
+    tail.append(mark);
+    title.append(tail);
+  }else title.textContent=awaitingCheckout?'Confirming your payment':'Unlock AuraSolve';
+  title.setAttribute('data-ready',String(ready));
   $('account-detail').textContent=ready?'Your account is ready. Use the same account in the extension.':awaitingCheckout?'Your payment is still processing. Check again in a moment.':'Choose a plan to start using Fill, screenshots, chat, and AutoPilot.';
   const primary=$('account-primary');
   primary.textContent=ready?'Add to Chrome':'Choose a plan';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;

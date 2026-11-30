@@ -65,6 +65,19 @@ function textConfig(format) {
   const {strict, ...rest} = format;
   return {text: {format: rest}};
 }
+function responseText(data) {
+  const parts = data?.output?.flatMap(item => item.content || []) || [];
+  const text = parts.filter(item => item.type === "output_text").map(item => item.text).join("").trim();
+  if (text) return text;
+  return typeof data?.output_text === "string" ? data.output_text.trim() : "";
+}
+function parseModelJson(text) {
+  const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
+  return JSON.parse(cleaned);
+}
 function callModel({apiKey, body, signal, meta}) {
   return callOpenAIResponses({apiKey, body, signal, meta, url: aiResponsesUrl(), provider: aiProvider()});
 }
@@ -395,29 +408,39 @@ export async function answerQuiz(questions, signal, {strong = false} = {}) {
   const models = strong
     ? modelChain(strongModel(), pickModel(), backupModel())
     : modelChain(pickModel(), backupModel());
-  for (const model of models) {
-    const {effort, reasoning} = reasoningFor(model, "high");
-    const {response, data, raw} = await callModel({
+  // DeepSeek's high thinking mode spends the whole token budget before the
+  // answer JSON, so a quiz highlight sits there and then comes back empty.
+  const efforts = aiProvider() === "deepseek" ? ["low", "none"] : ["high"];
+  const ask = async (model, effortName, withPictures) => {
+    const {effort, reasoning} = reasoningFor(model, effortName);
+    const pictured = withPictures && pictures.length;
+    return callModel({
       apiKey,
       body: {
         model, ...reasoning, store: false, instructions,
-        input: pictures.length ? [{role: "user", content: [{type: "input_text", text: prompt}, ...pictures.flatMap(item => [{type: "input_text", text: item.label}, {type: "input_image", image_url: item.image, detail: "high"}])]}] : prompt,
-        max_output_tokens: reasoning.reasoning && effort !== "none" ? 16000 : 4000,
+        input: pictured ? [{role: "user", content: [{type: "input_text", text: prompt}, ...pictures.flatMap(item => [{type: "input_text", text: item.label}, {type: "input_image", image_url: item.image, detail: "high"}])]}] : prompt,
+        max_output_tokens: aiProvider() === "deepseek" ? (effort === "none" ? 4000 : 8000) : (reasoning.reasoning && effort !== "none" ? 16000 : 4000),
         ...textConfig({type: "json_schema", name: "quiz_answers", strict: true, schema: quizSchema()}),
       },
       signal,
       meta: {spanName: "quiz", mode: "quiz"},
     });
-    if (!response.ok) {
-      const code = response.status;
-      if ([400, 403, 404].includes(code) && canRetryModel(model) && /model/i.test(raw || "")) { last = new Error(`Model ${model} is unavailable.`); continue; }
-      throw new Error(providerError(code));
+  };
+  for (const model of models) {
+    for (let pass = 0; pass < efforts.length; pass++) {
+      const withPictures = pass === 0 && pictures.length > 0;
+      const {response, data, raw} = await ask(model, efforts[pass], withPictures);
+      if (!response.ok) {
+        const code = response.status;
+        if (pass < efforts.length - 1 && (code === 400 || code === 422)) continue;
+        if ([400, 403, 404].includes(code) && canRetryModel(model) && /model/i.test(raw || "")) { last = new Error(`Model ${model} is unavailable.`); break; }
+        throw new Error(providerError(code));
+      }
+      const output = data?.output?.flatMap(item => item.content || []) || [];
+      if (output.some(item => item.type === "refusal")) throw new Error("The model declined this quiz.");
+      try { return parseModelJson(responseText(data)).answers || []; }
+      catch { if (pass === efforts.length - 1) throw new Error("The quiz answer was unreadable."); }
     }
-    const output = data?.output?.flatMap(item => item.content || []) || [];
-    if (output.some(item => item.type === "refusal")) throw new Error("The model declined this quiz.");
-    const textOut = output.filter(item => item.type === "output_text").map(item => item.text).join("");
-    try { return JSON.parse(textOut).answers || []; }
-    catch { throw new Error("The quiz answer was unreadable."); }
   }
   throw last || new Error(`No ${providerLabel()} model is available.`);
 }
@@ -444,26 +467,31 @@ export async function answerFormQuestion({kind, title, description, options, row
   }
   if (picture) content.push({type: "input_text", text: "Screenshot of the question on the page"}, {type: "input_image", image_url: picture, detail: "high"});
   let last;
+  const efforts = aiProvider() === "deepseek" ? ["low", "none"] : ["medium"];
   for (const model of modelChain(pickModel(), backupModel())) {
-    const {effort, reasoning} = reasoningFor(model, "medium");
-    const {response, data, raw} = await callModel({
-      apiKey,
-      body: {
-        model, ...reasoning, store: false, instructions,
-        input: content.length > 1 ? [{role: "user", content}] : prompt,
-        max_output_tokens: reasoning.reasoning && effort !== "none" ? 12000 : 1500,
-        ...textConfig({type: "json_schema", name: "form_answer", strict: true, schema: formSchema(kind, options, rows)}),
-      },
-      signal,
-      meta: {spanName: "form", mode: kind},
-    });
-    if (!response.ok) {
-      const code = response.status;
-      if ([400, 403, 404].includes(code) && canRetryModel(model) && /model/i.test(raw || "")) { last = new Error(`Model ${model} is unavailable.`); continue; }
-      throw new Error(providerError(code));
+    for (let pass = 0; pass < efforts.length; pass++) {
+      const {effort, reasoning} = reasoningFor(model, efforts[pass]);
+      const pictured = pass === 0 && content.length > 1;
+      const {response, data, raw} = await callModel({
+        apiKey,
+        body: {
+          model, ...reasoning, store: false, instructions,
+          input: pictured ? [{role: "user", content}] : prompt,
+          max_output_tokens: aiProvider() === "deepseek" ? (effort === "none" ? 2000 : 6000) : (reasoning.reasoning && effort !== "none" ? 12000 : 1500),
+          ...textConfig({type: "json_schema", name: "form_answer", strict: true, schema: formSchema(kind, options, rows)}),
+        },
+        signal,
+        meta: {spanName: "form", mode: kind},
+      });
+      if (!response.ok) {
+        const code = response.status;
+        if (pass < efforts.length - 1 && (code === 400 || code === 422)) continue;
+        if ([400, 403, 404].includes(code) && canRetryModel(model) && /model/i.test(raw || "")) { last = new Error(`Model ${model} is unavailable.`); break; }
+        throw new Error(providerError(code));
+      }
+      try { return parseModelJson(responseText(data)); }
+      catch { if (pass === efforts.length - 1) throw new Error("The model returned an unreadable answer."); }
     }
-    const textOut = data?.output?.flatMap(item => item.content || []).filter(item => item.type === "output_text").map(item => item.text).join("");
-    try { return JSON.parse(textOut); } catch { throw new Error("The model returned an unreadable answer."); }
   }
   throw last || new Error(`No ${providerLabel()} model is available.`);
 }
