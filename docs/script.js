@@ -54,6 +54,21 @@ if (demoVideo && demoButtons.length) {
   show(0);
 }
 
+const sections = document.querySelectorAll("main > section:not(.hero)");
+if (sections.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("is-in");
+      reveal.unobserve(entry.target);
+    }
+  }, {threshold: 0.14, rootMargin: "0px 0px -6% 0px"});
+  sections.forEach(section => {
+    section.classList.add("rise");
+    reveal.observe(section);
+  });
+}
+
 const logoTrack = document.querySelector(".logo-track");
 if (logoTrack) {
   logoTrack.append(...[...logoTrack.children].map(node => {

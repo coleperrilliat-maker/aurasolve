@@ -1,4 +1,10 @@
 import {readSession,startDestination} from './session.js';
+const bar=document.querySelector('.topbar');
+if(bar && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const onScroll=()=>bar.classList.toggle('is-scrolled', window.scrollY>12);
+  onScroll();
+  window.addEventListener('scroll', onScroll, {passive:true});
+}
 const account=document.getElementById('nav-account');
 const starts=[...document.querySelectorAll('[data-start]')];
 if(account){account.hidden=true;account.onclick=()=>location.assign(account.dataset.href || '/login?next=/account');}

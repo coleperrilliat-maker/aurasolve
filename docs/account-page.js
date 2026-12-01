@@ -1,4 +1,10 @@
 import {colleges,reviews} from './account-content.js';
+const bar=document.querySelector('.topbar');
+if(bar && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const onScroll=()=>bar.classList.toggle('is-scrolled', window.scrollY>12);
+  onScroll();
+  window.addEventListener('scroll', onScroll, {passive:true});
+}
 const $=id=>document.getElementById(id);
 function node(tag,className,text) {
   const element=document.createElement(tag);
