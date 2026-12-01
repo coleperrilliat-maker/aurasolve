@@ -192,6 +192,35 @@ test('with the paywall on, solving needs sign-in, then a paid plan (no free tria
   assert.equal((await webCheckout.json()).url, 'https://checkout.test/web');
 });
 
+test('COMP_EMAILS unlocks Pro without a Stripe subscription', async t => {
+  process.env.STRIPE_SECRET_KEY = 'sk_test_x';
+  process.env.COMP_EMAILS = 'Creator@gmail.com, other@example.com';
+  t.after(() => { delete process.env.STRIPE_SECRET_KEY; delete process.env.COMP_EMAILS; });
+  setBillingDeps({
+    stripe: {
+      account: async email => ({email, customerId: 'cus', paid: false, plan: null, status: null, freeUsed: 0, freeTotal: 0, freeLeft: 0, hadSubscription: false}),
+    },
+  });
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const {token} = await (await fetch(base + '/api/v1/install', {method: 'POST', body: '{}'})).json();
+  const post = (path, body, session) => fetch(base + path, {method: 'POST', body: JSON.stringify(body), headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json', 'x-aurasolve-session': session}});
+  const solveBody = {mode: 'field', snapshot: {question: {text: 'x'}}};
+  const comped = issueSession('creator@gmail.com');
+  const account = await (await post('/api/v1/account', {}, comped)).json();
+  assert.equal(account.paid, true);
+  assert.equal(account.comped, true);
+  assert.equal(account.plan, 'comp');
+  assert.equal('customerId' in account, false);
+  assert.notEqual((await post('/api/v1/solve', solveBody, comped)).status, 402);
+  assert.equal((await post('/api/v1/checkout', {plan: 'monthly'}, comped)).status, 409);
+  assert.equal((await post('/api/v1/portal', {}, comped)).status, 400);
+  const stranger = issueSession('stranger@gmail.com');
+  assert.equal((await post('/api/v1/solve', solveBody, stranger)).status, 402);
+});
+
 test('with no Stripe key sign-in is still required but a plan is not', async t => {
   delete process.env.STRIPE_SECRET_KEY;
   const server = createServer().listen(0, '127.0.0.1');

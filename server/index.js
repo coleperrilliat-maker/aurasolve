@@ -59,6 +59,16 @@ function isAdminEmail(email) {
   const allow = adminEmails();
   return allow.length > 0 && allow.includes(clean);
 }
+function compEmails() {
+  return String(process.env.COMP_EMAILS || "")
+    .split(",")
+    .map(value => normalizeEmail(value))
+    .filter(Boolean);
+}
+function isCompEmail(email) {
+  const clean = normalizeEmail(email);
+  return Boolean(clean) && compEmails().includes(clean);
+}
 async function recordLoginSafe(email, method) {
   try { await users.recordLogin?.(email, method); } catch {}
 }
@@ -219,7 +229,20 @@ async function loadAccount(email, fresh = false) {
   const cached = accountCache.get(email);
   // Paid status is cached briefly; free counts are always read live.
   if (!fresh && cached?.account.paid && Date.now() - cached.at < 5 * 60_000) return cached.account;
-  const account = await stripe.account(email);
+  let account;
+  try {
+    account = await stripe.account(email);
+  } catch (error) {
+    if (!isCompEmail(email)) throw error;
+    account = {email, customerId: null, paid: false, plan: null, status: null, renews: null, cancelAtPeriodEnd: false, freeUsed: 0, freeTotal: freeSolves(), freeLeft: 0, hadSubscription: false};
+  }
+  // COMP_EMAILS grants Pro with no Stripe charge. A real subscription still wins.
+  if (isCompEmail(email) && !account.paid) {
+    account.paid = true;
+    account.plan = "comp";
+    account.status = "active";
+    account.comped = true;
+  }
   accountCache.set(email, {account, at: Date.now()});
   if (accountCache.size > 20_000) accountCache.clear();
   return account;
@@ -544,7 +567,11 @@ async function handleRequest(req, res) {
     const email=readSession(readCookie(req,'aura_session'));
     if(!email){sendJson(res,401,{error:'Sign in first.'});return;}
     if(!paywallEnabled()){sendJson(res,400,{error:'No subscription to manage.'});return;}
-    try{const account=await loadAccount(email,true);sendJson(res,200,{url:await stripe.portal(account,publicBase(req))});}
+    try{
+      const account=await loadAccount(email,true);
+      if(account.comped){sendJson(res,400,{error:'This account is comped. There is no Stripe subscription to manage.'});return;}
+      sendJson(res,200,{url:await stripe.portal(account,publicBase(req))});
+    }
     catch{sendJson(res,503,{error:'Billing is unavailable right now. Please try again.'});}
     return;
   }
@@ -830,8 +857,10 @@ async function handleRequest(req, res) {
     try {
       const account = await loadAccount(email, true);
       if (path === "/api/v1/checkout") {
-        if (account.paid) { sendJson(res, 409, {error: "You already have a plan. Use Manage subscription to change it."}); return; }
+        if (account.paid) { sendJson(res, 409, {error: account.comped ? "This account already has Pro." : "You already have a plan. Use Manage subscription to change it."}); return; }
         sendJson(res, 200, {url: await stripe.checkout(account, payload.plan, publicBase(req))});
+      } else if (account.comped) {
+        sendJson(res, 400, {error: "This account is comped. There is no Stripe subscription to manage."});
       } else {
         sendJson(res, 200, {url: await stripe.portal(account, publicBase(req))});
       }

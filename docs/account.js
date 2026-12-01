@@ -27,7 +27,7 @@ function paint(state) {
   const primary=$('account-primary');
   primary.textContent=ready?'Add to Chrome':'Choose a plan';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
   if(ready){primary.target='_blank';primary.rel='noopener';}else{primary.removeAttribute('target');primary.removeAttribute('rel');}
-  $('manage-billing').hidden=!state.paid;$('manage-billing').disabled=billingPending;
+  $('manage-billing').hidden=!state.paid || Boolean(state.comped);$('manage-billing').disabled=billingPending;
   $('extension-hint').hidden=!ready;
   $('account-loading').hidden=true;$('account-content').hidden=false;
   $('account-retry').hidden=!(awaitingCheckout && !ready);
