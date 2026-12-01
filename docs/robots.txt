@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /account
+Disallow: /login
+Disallow: /pay
+Disallow: /metrics
+
+Sitemap: https://aurasolve.io/sitemap.xml

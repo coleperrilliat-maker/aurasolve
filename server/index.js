@@ -90,6 +90,8 @@ const mimeByExt = {
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
   ".ico": "image/x-icon",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
 };
 const publicFiles = new Map([
   ["/", {file: nodePath.join(docsRoot, "index.html"), type: "text/html; charset=utf-8"}],
