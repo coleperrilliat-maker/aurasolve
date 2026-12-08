@@ -22,6 +22,14 @@ export function watchSolveShortcut(onToggle) {
 }
 
 export function bindHighlight(apply) {
-  globalThis.__auraSetHighlight = value => apply(Boolean(value));
+  const listeners = globalThis.__auraHighlightListeners || (globalThis.__auraHighlightListeners = new Set());
+  listeners.add(apply);
+  globalThis.__auraSetHighlight = value => {
+    const on = Boolean(value);
+    globalThis.__auraHighlight = on;
+    for (const fn of listeners) {
+      try { fn(on); } catch {}
+    }
+  };
   if (globalThis.__auraHighlight !== undefined) apply(Boolean(globalThis.__auraHighlight));
 }

@@ -125,3 +125,20 @@ test("a DeepSeek quiz thinks briefly, then retries with thinking off", async () 
 test("flash spend uses the peak cache-miss rate", () => {
   assert.equal(estimateCostUsd("deepseek-flash", 1_000_000, 1_000_000), 1.5);
 });
+
+test("solveWithOpenAI parses fenced DeepSeek JSON and falls back to lower effort on incomplete output", async () => {
+  await withDeepSeek(async calls => {
+    let n = 0;
+    globalThis.fetch = async (_url, options) => {
+      calls.push({body: JSON.parse(options.body)});
+      n += 1;
+      if (n === 1) return {ok: true, json: async () => ({status: "incomplete", output: []})};
+      return completed("```json\n" + JSON.stringify({...solution, actions: undefined, answers: {blank_1: "5"}}) + "\n```");
+    };
+    const result = await solveWithOpenAI({question: "Solve 2x = 10", fields: [{id: "x", kind: "text", label: "x"}], dropTargets: [], limitations: []}, "field", "gpt-5");
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].body.reasoning.effort, "high");
+    assert.equal(calls[1].body.reasoning.effort, "low");
+    assert.equal(result.actions[0].value, "5");
+  });
+});

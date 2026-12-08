@@ -5,6 +5,7 @@ import {BUILD_VERSION} from '../shared/version.js';
 import {sendExtension} from '../shared/messaging.js';
 import {signOut, portalUrl} from '../background/api.js';
 import {DEFAULT_OVERLAY, OVERLAY_COLORS, OVERLAY_ZONES, normalizeOverlay, readOverlay, writeOverlay} from '../shared/overlay.js';
+import {upgradeMessage} from '../shared/access.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -232,12 +233,12 @@ async function helpSolve() {
     const row = el('div', 'reply-actions');
     const fill = el('button', 'primary', 'Fill it in');
     fill.type = 'button';
-    const note = el('p', 'reply-note', 'Fills every answer, then presses the red Check answer button.');
+    const note = el('p', 'reply-note', 'Fills every answer without submitting or advancing.');
     fill.onclick = async () => {
       fill.disabled = true;
       fill.textContent = 'Filling…';
       try {
-        const applied = await send({type: 'apply', planId: result.planId, confirmIncorrect: true});
+        const applied = await send({type: 'apply', planId: result.planId, fillOnly: true});
         note.textContent = applyMessage(applied);
         fill.textContent = 'Done';
       } catch (error) {
@@ -550,35 +551,51 @@ $('save-inspection').onclick = () => {
 };
 
 /* ---------- Account and plans ---------- */
-const PAYWALL = /Choose a plan|Sign in to use AuraSolve|pick a plan/i;
-const SITE_PAY_URL = 'https://aurasolve.io/pay';
+const PAYWALL = /Choose a plan|Sign in to use AuraSolve|pick a plan|paused until you upgrade|Upgrade to Pro|free questions for today|Daily limit/i;
 let accountState = null;
 const accountError = message => { $('account-error').textContent = message || ''; $('account-error').hidden = !message; };
 function drawAccount() {
   const state = accountState || {};
   const signedIn = Boolean(state.signedIn);
+  const total = state.freeTotal || 10;
+  const left = Math.max(0, Number(state.freeLeft) || 0);
   $('sign-out').hidden = !signedIn;
   $('account-open-note').hidden = state.paywall !== false;
   $('plan-status').hidden = !signedIn;
   $('plans').hidden = !signedIn || !state.paywall || Boolean(state.paid);
-  $('manage-plan').hidden = !state.paid;
+  $('manage-plan').hidden = !state.paid || Boolean(state.comped);
   if (!signedIn) return;
   const date = state.renews ? new Date(state.renews).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}) : '';
   if (!state.paywall) { $('plan-title').textContent = state.email; $('plan-detail').textContent = 'Everything is unlocked right now.'; return; }
   if (state.paid) {
-    $('plan-title').textContent = `AuraSolve ${state.plan ? state.plan[0].toUpperCase() + state.plan.slice(1) : 'Pro'}`;
-    $('plan-detail').textContent = `${state.email} · ${state.cancelAtPeriodEnd ? `Ends ${date}` : state.status === 'past_due' ? 'Payment failed: update your card in Manage subscription' : `Renews ${date}`}`;
+    $('plan-title').textContent = state.comped ? 'AuraSolve Pro' : `AuraSolve ${state.plan === 'weekly' ? 'Pro' : state.plan ? state.plan[0].toUpperCase() + state.plan.slice(1) : 'Pro'}`;
+    $('plan-detail').textContent = state.comped ? `${state.email} · Active` : `${state.email} · ${state.cancelAtPeriodEnd ? `Ends ${date}` : state.status === 'past_due' ? 'Payment failed: update your card in Manage subscription' : `Renews ${date}`}`;
+  } else if (left > 0) {
+    $('plan-title').textContent = `Free plan · ${left} of ${total} left today`;
+    $('plan-detail').textContent = 'Resets daily · Upgrade to Pro ($8.99/week) for unlimited';
   } else {
-    $('plan-title').textContent = 'Not subscribed';
-    $('plan-detail').textContent = `${state.email} · Start the $1 trial on aurasolve.io to unlock`;
+    $('plan-title').textContent = 'Daily limit reached';
+    $('plan-detail').textContent = upgradeMessage(state);
   }
 }
 const accessGate=createAccessGate({onChange:state=>{accountState=state;drawAccount();}});
 function refreshAccount(){return accessGate.refresh();}
 $('sign-out').onclick = async () => { try { await signOut(); await accessGate.refresh({changed:true}); } catch(error) { accountError(error.message); } };
-$('subscribe').onclick = () => {
+$('subscribe').onclick = async () => {
   accountError('');
-  chrome.tabs.create({url: SITE_PAY_URL});
+  const button = $('subscribe');
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Opening checkout…';
+  try {
+    const res = await send({type: 'startCheckout', plan: 'weekly'});
+    if (res?.paid) await accessGate.refresh({changed: true});
+  } catch (error) {
+    accountError(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
 };
 $('manage-plan').onclick = async () => {
   accountError('');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {awaitSelection, placeClick, sameDocument} from '../src/background/trusted-click.js';
+import {awaitSelection, placeClick, sameDocument, withDebugger} from '../src/background/trusted-click.js';
 
 test('a nested Pearson frame point includes both iframe offsets',()=>{
   const reports=[
@@ -52,4 +52,27 @@ test('a dropdown that never updates is reported as unselected',async()=>{
   const result=await awaitSelection(async ()=>({filled:false,error:'FL2 did not keep "Definition of midpoint". The box still shows "nothing".'}), async ()=>{}, 3);
   assert.equal(result.filled,false);
   assert.match(result.error,/FL2/);
+});
+
+test('nested withDebugger calls attach and detach once per tab',async()=>{
+  const prev=globalThis.chrome;
+  let attaches=0, detaches=0;
+  globalThis.chrome={debugger:{attach:async()=>{attaches++;},detach:async()=>{detaches++;}}};
+  try {
+    const out=await withDebugger(42, async ()=>{
+      assert.equal(attaches,1);
+      assert.equal(detaches,0);
+      await withDebugger(42, async ()=>{
+        assert.equal(attaches,1);
+        assert.equal(detaches,0);
+      });
+      assert.equal(detaches,0);
+      return 'done';
+    });
+    assert.equal(out,'done');
+    assert.equal(attaches,1);
+    assert.equal(detaches,1);
+  } finally {
+    globalThis.chrome=prev;
+  }
 });

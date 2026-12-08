@@ -1,34 +1,20 @@
 {
   "manifest_version": 3,
-  "name": "AuraSolve \u2014 Practice Tutor",
-  "version": "1.21.39",
-  "description": "Explain questions, fill supported practice fields, and work through ungraded practice with a tutor.",
+  "name": "AuraSolve: AI for Canvas Quizzes and Google Forms",
+  "version": "1.21.42",
+  "description": "Instant AI answers for Canvas quizzes, Google Forms, and practice homework. Turn on Solve mode and highlight any question.",
   "minimum_chrome_version": "141",
   "permissions": [
     "storage",
     "activeTab",
-    "scripting",
-    "debugger",
-    "offscreen"
+    "scripting"
   ],
-  "host_permissions": [
-    "https://*.up.railway.app/*",
-    "https://aurasolve.io/*",
-    "https://www.aurasolve.io/*",
-    "http://localhost:8787/*",
-    "http://127.0.0.1:8787/*",
-    "https://*.pearson.com/*",
-    "https://*.mathxl.com/*",
-    "https://*.mymathlab.com/*",
-    "https://*.raydass.com/*",
-    "https://docs.google.com/forms/*",
-    "https://*.instructure.com/*",
-    "https://canvas.wpi.edu/*",
-    "http://localhost:4318/*",
-    "http://127.0.0.1:4318/*",
-    "http://localhost:3000/*",
-    "http://127.0.0.1:3000/*"
-  ],
+  "externally_connectable": {
+    "matches": [
+      "https://aurasolve.io/*",
+      "https://www.aurasolve.io/*"
+    ]
+  },
   "background": {
     "service_worker": "src/background/worker.js",
     "type": "module"
@@ -57,28 +43,6 @@
       "description": "Turn Solve mode on or off"
     }
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://*.pearson.com/*",
-        "https://*.mathxl.com/*",
-        "https://*.mymathlab.com/*",
-        "https://*.raydass.com/*",
-        "https://docs.google.com/forms/*",
-        "https://*.instructure.com/*",
-        "https://canvas.wpi.edu/*",
-        "http://localhost:4318/*",
-        "http://127.0.0.1:4318/*",
-        "http://localhost:3000/*",
-        "http://127.0.0.1:3000/*"
-      ],
-      "js": [
-        "src/content/bootstrap.js"
-      ],
-      "all_frames": true,
-      "run_at": "document_idle"
-    }
-  ],
   "web_accessible_resources": [
     {
       "resources": [
@@ -87,19 +51,10 @@
         "icons/*.png"
       ],
       "matches": [
-        "https://*.pearson.com/*",
-        "https://*.mathxl.com/*",
-        "https://*.mymathlab.com/*",
-        "https://*.raydass.com/*",
-        "https://docs.google.com/*",
-        "https://*.instructure.com/*",
-        "https://canvas.wpi.edu/*",
-        "http://localhost:4318/*",
-        "http://127.0.0.1:4318/*",
-        "http://localhost:3000/*",
-        "http://127.0.0.1:3000/*"
-      ],
-      "use_dynamic_url": true
+        "https://*/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ]
     }
   ]
 }

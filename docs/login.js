@@ -11,6 +11,7 @@ if (!API_HOSTS.has(location.origin) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\
 const params = new URLSearchParams(location.search);
 const extState = params.get("state") || "";
 const pkce = params.get("challenge") || "";
+const extId = /^[a-p]{32}$/.test(params.get("ext") || "") ? params.get("ext") : "";
 const fromExtension = /^[A-Za-z0-9_-]{16,128}$/.test(extState) && /^[A-Za-z0-9_-]{43}$/.test(pkce);
 const resetToken = params.get("reset") || "";
 const next = safeNext(params.get('next')) || '/start';
@@ -30,7 +31,8 @@ function showError(message) {
 
 async function handoff() {
   const data = await post("/api/v1/auth/handoff", {challenge: pkce});
-  location.replace(`/auth/done?state=${encodeURIComponent(extState)}&handoff=${encodeURIComponent(data.handoff)}`);
+  const extPart = extId ? `&ext=${encodeURIComponent(extId)}` : '';
+  location.replace(`/auth/done?state=${encodeURIComponent(extState)}&handoff=${encodeURIComponent(data.handoff)}${extPart}`);
 }
 
 function showPanel(name) {

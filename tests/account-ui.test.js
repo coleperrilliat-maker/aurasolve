@@ -33,8 +33,8 @@ test('account refresh clears a completed checkout and recovers billing and cache
   await nodes['manage-billing'].onclick();assert.equal(portalCalls,1);
   waitPortal();await billing;assert.equal(assigned,'https://billing.example.test/account');assert.equal(nodes['manage-billing'].disabled,false);
   // A later unpaid state is no longer treated as an old payment still processing.
-  state={...state,paid:false};events.pageshow({persisted:true});await flush();
-  assert.equal(nodes['account-status'].textContent,'Choose a plan');assert.equal(nodes['account-primary'].href,'/pay');assert.equal(nodes['account-primary'].hidden,false);
+  state={...state,paid:false,freeLeft:0};events.pageshow({persisted:true});await flush();
+  assert.equal(nodes['account-status'].textContent,'Daily limit reached');assert.equal(nodes['account-primary'].href,'/pay');assert.equal(nodes['account-primary'].hidden,false);
   offline=true;events.focus();await flush();assert.equal(nodes['account-retry'].hidden,false);assert.equal(nodes['manage-billing'].disabled,true);
   offline=false;await nodes['account-retry'].onclick();assert.equal(nodes['account-error'].hidden,true);
   // Rapid focus events share one request. A cross-tab sign-out supersedes it.

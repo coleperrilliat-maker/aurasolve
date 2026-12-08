@@ -1,14 +1,25 @@
 import {readSession,post,signOut} from './session.js';
 const $=id=>document.getElementById(id);
-const STORE_URL='https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm';
+const STORE_EXTENSION_ID='fmmkeamfcjpnmjcbgmmofejajeeogncm';
+const STORE_URL=`https://chromewebstore.google.com/detail/aurasolve/${STORE_EXTENSION_ID}`;
 let awaitingCheckout=new URLSearchParams(location.search).get('checkout')==='complete';
 let revision=0,pending=null,current=null,signingOut=false,billingPending=false;
 function error(message){$('account-error').textContent=message;$('account-error').hidden=!message;}
+function notifyExtensionCheckout() {
+  if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+    try {
+      chrome.runtime.sendMessage(STORE_EXTENSION_ID, {type: 'checkoutComplete'}, () => { void chrome.runtime?.lastError; });
+    } catch {}
+  }
+}
 function paint(state) {
   current=state;
-  const ready=!state.paywall || state.paid;
+  const total=state.freeTotal || 10;
+  const left=Math.max(0, Number(state.freeLeft) || 0);
+  const onFree=Boolean(state.paywall && !state.paid && left>0);
+  const ready=!state.paywall || state.paid || onFree;
   $('account-email').textContent=state.email;
-  $('account-status').textContent=ready?(state.paywall?'Active':'Ready'):awaitingCheckout?'Payment processing':'Choose a plan';
+  $('account-status').textContent=ready?(state.paid?'Active':onFree?'Free':'Ready'):awaitingCheckout?'Payment processing':'Daily limit reached';
   const title=$('account-title');
   title.replaceChildren();
   if(ready){
@@ -21,11 +32,17 @@ function paint(state) {
     mark.setAttribute('aria-hidden','true');
     tail.append(mark);
     title.append(tail);
-  }else title.textContent=awaitingCheckout?'Confirming your payment':'Unlock AuraSolve';
+  }else title.textContent=awaitingCheckout?'Confirming your payment':'Upgrade to Pro';
   title.setAttribute('data-ready',String(ready));
-  $('account-detail').textContent=ready?'Your account is ready. Use the same account in the extension.':awaitingCheckout?'Your payment is still processing. Check again in a moment.':'Choose a plan to start using Fill, screenshots, chat, and AutoPilot.';
+  $('account-detail').textContent=onFree
+    ? `Free plan · ${left} of ${total} questions left today. Upgrade to Pro ($8.99/week) for unlimited solves.`
+    : ready
+      ? 'Your account is ready. Use the same account in the extension.'
+      : awaitingCheckout
+        ? 'Your payment is still processing. Check again in a moment.'
+        : `You've used your ${total} free questions for today. Upgrade to Pro for $8.99/week for unlimited questions, or come back tomorrow.`;
   const primary=$('account-primary');
-  primary.textContent=ready?'Add to Chrome':'Choose a plan';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
+  primary.textContent=ready?'Add to Chrome':'Upgrade to Pro · $8.99/week';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
   if(ready){primary.target='_blank';primary.rel='noopener';}else{primary.removeAttribute('target');primary.removeAttribute('rel');}
   $('manage-billing').hidden=!state.paid || Boolean(state.comped);$('manage-billing').disabled=billingPending;
   $('extension-hint').hidden=!ready;
@@ -55,7 +72,7 @@ function refresh({reset=false}={}) {
         state=await readSession({fresh:true});if(run!==revision)return;
         if(!state.signedIn){$('account-content').hidden=true;location.replace('/login?next=/account');return;}
       }
-      if(awaitingCheckout && (!state.paywall || state.paid))clearCheckoutReturn();
+      if(awaitingCheckout && (!state.paywall || state.paid)){notifyExtensionCheckout();clearCheckoutReturn();}
       paint(state);
     } catch(e) {
       if(run!==revision)return;

@@ -209,7 +209,7 @@ export async function runFillAssignment({request, checkpoint=async()=>{}, delay,
       throw new Error(result.solution?.limitation || 'This answer needs a manual step. AutoPilot paused.');
     await pace(result, {number:label(), part});
     await checkpoint();
-    const applied=await request({type:'apply', planId:result.planId, stopAtEnd:true});
+    const applied=await request({type:'apply', planId:result.planId, stopAtEnd:true, autoAdvance:true});
     const previous=result.question?.hash;
     let verdict='';
     if(applied.advanced==='check'){

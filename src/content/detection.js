@@ -148,7 +148,7 @@ export function radioPartKey(el) {
 }
 // Pearson's split player puts the prompt in #top and the inputs in #bottom.
 // Read their common layout container, not either panel separately.
-const rootSelector = '[data-aura-question], [data-testid="question"], div[id*="xl_player_layout"], .question-content, #questionContent, #question-content, .questionContainer, .question-container, #problem, .problem-content';
+const rootSelector = '[data-aura-question], [data-testid="question"], div[id*="xl_player_layout"], .question-content, #questionContent, #question-content, .questionContainer, .question-container, .question-wrapper, #question-wrapper, #problem, .problem-content';
 export function questionRoot() {
   const active = selected && elementFor(selected);
   const nearest = active?.closest(rootSelector);
@@ -157,8 +157,8 @@ export function questionRoot() {
   const roots = matches.filter(el=>!matches.some(parent=>parent!==el && parent.contains?.(el)));
   if (roots.length === 1) return roots[0];
   if (roots.length) return null;
-  // Mastering's question body is separate from its navigation and toolbars.
-  if (/(^|\.)(pearson\.com|mathxl\.com|mymathlab\.com)$/.test(location.hostname)) {
+  // Mastering / MyMathLab question body is separate from its navigation and toolbars.
+  if (/(^|\.)(pearson\.com|pearsoncmg\.com|mypearson\.com|mathxl\.com|mymathlab\.com|pearsonmylabandmastering\.com)$/.test(location.hostname)) {
     const parts=[...document.querySelectorAll('.section > .bd')].filter(el=>visible(el) && el.querySelector(fieldSelector));
     if (parts.length===1) return parts[0];
   }
@@ -166,7 +166,7 @@ export function questionRoot() {
 }
 // Sites without a known layout: use the smallest container holding every visible answer control plus some prompt text.
 function fallbackRoot(active) {
-  const fields = [...document.querySelectorAll('input[type="radio"], input[type="checkbox"], input[type="text"], input[type="number"], input:not([type]), textarea, select, [contenteditable="true"]')]
+  const fields = [...document.querySelectorAll('input[type="radio"], input[type="checkbox"], input[type="text"], input[type="number"], input:not([type]), textarea, select, [contenteditable="true"], [data-aura-editor], .mq-editable-field, .mathquill-editable, span.eqEditor.inputField, span.eqEditor[widgetid], .xlFillin:not(.disabled), .acctable .inputcell[role="textbox"], [role="textbox"], [role="radio"], [role="checkbox"], [role="listbox"], [role="combobox"]')]
     .filter(el => visible(el) && !el.closest('nav, header, footer, [role="navigation"], [role="search"], form[action*="search" i]') &&
       !/search|login|user ?name|email|password/i.test([el.type, el.name, el.id, el.placeholder, el.getAttribute('aria-label')].join(" ")));
   if (!fields.length) return document.querySelector('main, [role="main"]') || document.body;
@@ -295,7 +295,7 @@ export function snapshot() {
   const selectedElement = elementFor(selected);
   const chosen = fields.find(f=>f.id === selected) || fields.find(f=>elementFor(f.id)?.contains?.(selectedElement));
   const scalar=fields.filter(f=>['text','select','point','drag'].includes(f.kind));
-  const empty=scalar.find(f=>{const el=elementFor(f.id);return !(el.value ?? (el.isContentEditable ? el.textContent : '')).trim();});
+  const empty=scalar.find(f=>{const el=elementFor(f.id);return Boolean(el) && !String(el.value ?? (el.isContentEditable ? el.textContent : '') ?? '').trim();});
   const autoSelected=(empty || scalar[0])?.id || null;
   return {player:readPlayer(document,visible),url:location.href,context:context(),question,fields,dropTargets:drops,selected:chosen?.id || autoSelected,selectionSource:chosen?'manual':autoSelected?'automatic':null,hash,limitations:[...new Set(limitations)],controls:{continue:findButtons('continue').length,submit:findButtons('submit').length,next:findButtons('next').length,similar:findButtons('similar').length},
     fallback:isFallback(root),promptHash,visual,imageBased,graphTool,rect:box,viewport:globalThis.innerWidth || 0,viewportHeight:globalThis.innerHeight || 0,devicePixelRatio:globalThis.devicePixelRatio || 1,

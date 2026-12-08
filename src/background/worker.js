@@ -3,7 +3,7 @@ import {assignmentKey,decidePlayer} from '../shared/player-state.js';
 import {expectedPage} from '../shared/pilot-engine.js';
 import {fieldValue} from '../shared/solution.js';
 import {statementMatches, HONOR_STATEMENT} from "../shared/policy.js";
-import {checkBackend, solve, ask, formAnswer, quizAnswer, redeemLogin, requireAccess} from "./api.js";
+import {account, checkBackend, checkoutUrl, clearAccessCache, solve, ask, formAnswer, quizAnswer, redeemLogin, requireAccess} from "./api.js";
 import {editorBridge} from './editors.js';
 import {awaitSelection, placeClick, trustedClick, trustedDrag, withDebugger} from './trusted-click.js';
 import {frameCall} from './frame-call.js';
@@ -19,13 +19,13 @@ Steps:
 - one short step
 - one short step
 Fill lists only what to enter. If the correct choice is "A) x = 5 - 7", the first Fill line is just A and the next line is x = 5 - 7. Use one Fill line per box. Steps are 2 to 5 short sentences.`;
-const storageReady = chrome.storage.local.setAccessLevel({accessLevel:"TRUSTED_CONTEXTS"}).then(async()=>{
+const storageReady = (chrome.storage.local.setAccessLevel?.({accessLevel:"TRUSTED_CONTEXTS"}) || Promise.resolve()).then(async()=>{
   const {settings={}}=await chrome.storage.local.get("settings");
   if(!settings.modelUpgrade5){
     const legacy=!settings.model || /^gpt-4(\.1|o)(-mini)?$/.test(settings.model);
     await chrome.storage.local.set({settings:{...settings,model:legacy?DEFAULT_MODEL:settings.model,effort:settings.effort || 'medium',modelUpgrade5:true}});
   }
-});
+}).catch(()=>{});
 const rev = id => revisions.get(id) || 0;
 const QUESTION_BUDGET = 500;
 const QUESTION_KEY = 'aura-q';
@@ -43,19 +43,35 @@ function reserveQuestions(count) {
   budgetChain = run.then(() => {}, () => {});
   return run;
 }
-async function collect(tabId) {
-  await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',func:editorBridge,args:[{op:'discover'}]}).catch(()=>{});
-  const results = await chrome.scripting.executeScript({target:{tabId,allFrames:true},func:async()=>{
-    try { await globalThis.__auraReady; return globalThis.__aura?.snapshot() || null; } catch { return null; }
-  }});
-  const frames = results.filter(r=>r.result).map(r=>({...r.result,frameId:r.frameId,documentId:r.documentId}));
-  const top = frames.find(f=>f.frameId===0);
-  if (!top) throw new Error("Reload this page and open AuraSolve again.");
+const HIGHLIGHT_FILES = ['src/content/canvas-mc.js', 'src/content/gforms-solver.js', 'src/content/bootstrap.js'];
+async function collect(tabId, preferred = null) {
+  const gather = async () => {
+    await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',func:editorBridge,args:[{op:'discover'}]}).catch(()=>{});
+    const results = await chrome.scripting.executeScript({target:{tabId,allFrames:true},func:async()=>{
+      try { await globalThis.__auraReady; return globalThis.__aura?.snapshot() || null; } catch { return null; }
+    }});
+    return (results || []).filter(r=>r.result).map(r=>({...r.result,frameId:r.frameId,documentId:r.documentId}));
+  };
+  let frames = await gather();
+  if (!frames.length) {
+    await chrome.scripting.executeScript({target:{tabId,allFrames:true},files:HIGHLIGHT_FILES}).catch(()=>{});
+    frames = await gather();
+  }
+  if (!frames.length) throw new Error("Reload this page and open AuraSolve again.");
+  let top = frames.find(f=>f.frameId===0);
+  if (!top) {
+    const tab = await chrome.tabs.get(tabId).catch(()=>null);
+    top = {frameId:0, documentId:null, url:tab?.url || frames[0].url || '', context:tab?.title || '', controls:{}};
+  }
   const found = frames.filter(f=>f.question);
   const known = found.filter(f=>!f.fallback);
   const candidates = known.length ? known : found;
+  const matchPreferred = list => preferred && list.find(f =>
+    (preferred.documentId && f.documentId === preferred.documentId) ||
+    (preferred.frameId != null && f.frameId === preferred.frameId));
+  const picked = matchPreferred(candidates) || matchPreferred(found);
   const focused = candidates.filter(f=>f.selected && f.selectionSource!=='automatic');
-  let options = focused.length === 1 ? focused : candidates;
+  let options = picked ? [picked] : (focused.length === 1 ? focused : candidates);
   // Several guessed containers (e.g. a sidebar form and the question frame): use the one with the most answer controls.
   if (options.length > 1 && !known.length) options = [options.reduce((a,b)=>(b.fields.length-a.fields.length || b.question.length-a.question.length)>0?b:a)];
   if (options.length !== 1) throw new Error(options.length ? "Several questions were found. Click an answer field in the question you want." : "No supported question container was found. This page needs a site adapter; try the included practice lab.");
@@ -73,9 +89,10 @@ async function screenshot(tabId, question) {
   if (activeTab?.id !== tabId) throw new Error("The active tab changed during capture. Return to the question and retry.");
   const bitmap = await createImageBitmap(await (await fetch(shot)).blob());
   let sx = 0, sy = 0, sw = bitmap.width, sh = bitmap.height;
-  // Image questions are cropped to the question and its picture choices.
+  // Image questions are cropped only in the top frame; iframe-local rects do not match viewport coordinates.
   // Text questions keep the full tab; an input box is not a safe crop.
-  const box = question.imageBased ? cropBox(bitmap, question.rect, question.devicePixelRatio) : null;
+  const canCrop = question.imageBased && (question.frameId == null || question.frameId === 0);
+  const box = canCrop ? cropBox(bitmap, question.rect, question.devicePixelRatio) : null;
   if (box) ({sx, sy, sw, sh} = box);
   const fit = Math.min(1, 2048 / sw, 2048 / sh);
   const canvas = new OffscreenCanvas(Math.round(sw * fit), Math.round(sh * fit));
@@ -105,12 +122,27 @@ function controlDocument(state, kind) {
 }
 async function pageFeedback(tabId,state) {
   const outcomes = [];
-  for (const documentId of new Set((state.frames || [state.question,state.top]).map(frame=>frame.documentId))) outcomes.push(await frameCall(tabId,documentId,'feedback'));
+  for (const documentId of new Set((state.frames || [state.question,state.top]).map(frame=>frame?.documentId).filter(Boolean))) outcomes.push(await frameCall(tabId,documentId,'feedback'));
   const dialogs=outcomes.filter(o=>o.modal);
   const candidates=dialogs.length?dialogs:outcomes;
   return candidates.find(o=>o.state==='incorrect') || candidates.find(o=>o.state==='correct') || {state:'unknown',text:''};
 }
-const fillPlan = (tabId,plan,requireComplete=false) => frameCall(tabId,plan.documentId,'execute',{...plan,submit:false,requireComplete});
+async function fillPlan(tabId, plan, requireComplete = false) {
+  const actions = plan.solution?.actions || [];
+  const fields = plan.fields || [];
+  const needsTrusted = actions.some(a =>
+    a.kind === 'drag' ||
+    (a.kind === 'select' && fields.some(f => f.id === a.target && f.adapter === 'dojo-select')),
+  );
+  const run = () => frameCall(tabId, plan.documentId, 'execute', {...plan, submit: false, requireComplete});
+  if (!needsTrusted || !chrome.debugger?.attach) return run();
+  plan.frameReportsCache = await frameReports(tabId).catch(() => null);
+  try {
+    return await withDebugger(tabId, run);
+  } finally {
+    delete plan.frameReportsCache;
+  }
+}
 function footerNext(op, only='') {
   try {
     const clean = value => String(value || '').replace(/\s+/g,' ').trim();
@@ -338,12 +370,13 @@ async function offerIncorrectRetry(tabId, plan) {
 // Pearson ignores a script click on some answer menus, so their choices are
 // never created. Open each one once with a real click, read it, and close it.
 async function revealLazyMenus(tabId, documentId) {
+  if (!chrome.debugger?.attach) return;
   const call=(op, extra={})=>chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},world:'MAIN',func:editorBridge,args:[{op,...extra}]});
   const listed=await call('lazyMenus').catch(()=>null);
   const menus=listed?.[0]?.result || [];
   if(!Array.isArray(menus) || !menus.length)return;
   const frameId=listed[0].frameId;
-  const pause=()=>new Promise(resolve=>setTimeout(resolve, globalThis.__AURA_INSTANT__ ? 0 : 50));
+  const pause=()=>new Promise(resolve=>setTimeout(resolve, globalThis.__AURA_INSTANT__ ? 0 : 20));
   await withDebugger(tabId, async ()=>{
     const reports=await frameReports(tabId);
     for(const menu of menus.slice(0,8)){
@@ -351,7 +384,7 @@ async function revealLazyMenus(tabId, documentId) {
       if(!point)continue;
       await trustedClick(tabId, point.x, point.y);
       let read=null;
-      for(let attempt=0;attempt<20;attempt++){
+      for(let attempt=0;attempt<35;attempt++){
         read=(await call('readMenu',{key:menu.key}))?.[0]?.result;
         if(read?.count)break;
         await pause();
@@ -360,11 +393,11 @@ async function revealLazyMenus(tabId, documentId) {
     }
   }).catch(()=>{});
 }
-async function prepareAnswers(tabId,state,activate=true) {
+async function prepareAnswers(tabId,state,activate=true,preferred=null) {
   if(activate)await frameCall(tabId,state.question.documentId,'prepareField');
   await chrome.scripting.executeScript({target:{tabId,documentIds:[state.question.documentId]},world:'MAIN',func:editorBridge,args:[{op:'prepare'}]});
   if(activate)await revealLazyMenus(tabId,state.question.documentId);
-  return collect(tabId);
+  return collect(tabId,preferred);
 }
 async function submitPlan(tabId,plan,state) {
   let submission='not_sent';
@@ -472,6 +505,7 @@ async function frameReports(tabId) {
   return results.filter(item=>item.result).map(item=>({frameId:item.frameId,href:item.result.href,iframes:item.result.iframes}));
 }
 async function fillReason(tabId, plan, field, value) {
+  if (!chrome.debugger?.attach) return null;
   const call=(op, extra={})=>chrome.scripting.executeScript({target:{tabId,documentIds:[plan.documentId]},world:'MAIN',func:editorBridge,args:[{op,key:field.editorKey,adapter:field.adapter,value,...extra}]});
   const outcome=result=>{
     if (result?.[0]?.error) throw new Error(result[0].error);
@@ -481,10 +515,11 @@ async function fillReason(tabId, plan, field, value) {
   if (!probe?.aimed) return null;
   if (probe.selected && outcome(await call('shown'))?.filled) return {filled:true};
   const name=field.label && field.label!=='Reason' ? `${field.label} (${probe.widgetId || 'dropdown'})` : (probe.widgetId || field.label || 'This dropdown');
-  const pause=()=>new Promise(resolve=>setTimeout(resolve,50));
+  const pause=()=>new Promise(resolve=>setTimeout(resolve, globalThis.__AURA_INSTANT__ ? 0 : 20));
   const place=async aimedResult=>{
     const aimed=outcome(aimedResult);
-    const located=placeClick(await frameReports(tabId), aimedResult?.[0]?.frameId, {x:aimed.x,y:aimed.y}, aimed.href);
+    const reports=plan.frameReportsCache || await frameReports(tabId);
+    const located=placeClick(reports, aimedResult?.[0]?.frameId, {x:aimed.x,y:aimed.y}, aimed.href);
     if (!located) throw new Error(`${name} was found, but the click could not be placed on it.`);
     await trustedClick(tabId, located.x, located.y);
     return aimed;
@@ -498,7 +533,7 @@ async function fillReason(tabId, plan, field, value) {
       if (aimed?.needsOpen) {
         await place(aimedResult);
         let opened=false;
-        for (let watch=0; watch<20 && !opened; watch++) {
+        for (let watch=0; watch<35 && !opened; watch++) {
           await pause();
           aimedResult=await call('aim', {trust:true});
           aimed=outcome(aimedResult);
@@ -555,14 +590,22 @@ function cardFromSolution(solution, question) {
 }
 async function handle(message,sender) {
   if (sender.id !== chrome.runtime.id) throw new Error("Invalid extension sender.");
+  if (message.type === 'startCheckout' || message.type === 'openUpgrade') {
+    const sourceTab = sender.tab || (await chrome.tabs.query({active: true, currentWindow: true}).catch(() => []))[0] || null;
+    return startCheckout(message.plan || 'weekly', sourceTab);
+  }
   if (PROTECTED_ACTIONS.has(message.type)) await requireAccess();
   if (message.type==='writeEditor') {
     const tabId=sender.tab?.id, plan=plans.get(message.planId);
     if (!plan || plan.tabId!==tabId || plan.documentId!==sender.documentId || !['applying','submitting'].includes(plan.state) || plan.generation!==rev(tabId) || Date.now()-plan.created>10*60*1000) throw new Error('The editor request is no longer active.');
-    const state=await collect(tabId);if(plan.mode!=="field")await consent(tabId,state);
-    const samePrompt=Boolean(plan.promptHash) && state.question.promptHash===plan.promptHash;
-    if (state.top.url!==plan.topUrl || state.question.documentId!==plan.documentId || (state.question.hash!==plan.hash && !samePrompt)) throw new Error('The question changed.');
-    const field=state.question.fields.find(f=>f.id===message.target), action=plan.solution.actions.find(a=>a.target===message.target);
+    let field = plan.mode === 'field' ? (plan.fields || []).find(f => f.id === message.target) : null;
+    if (!field) {
+      const state=await collect(tabId);if(plan.mode!=="field")await consent(tabId,state);
+      const samePrompt=Boolean(plan.promptHash) && state.question.promptHash===plan.promptHash;
+      if (state.top.url!==plan.topUrl || state.question.documentId!==plan.documentId || (state.question.hash!==plan.hash && !samePrompt)) throw new Error('The question changed.');
+      field=state.question.fields.find(f=>f.id===message.target);
+    }
+    const action=plan.solution.actions.find(a=>a.target===message.target);
     if (!field?.editorKey || !action || action.kind!==field.kind || !['mathquill','dojo','dojo-select','dom-select'].includes(field.adapter)) throw new Error('Unsupported editor action.');
     if (plan.generation!==rev(tabId)) throw new Error('Stopped.');
     const value=fieldValue(action.value,field);
@@ -579,7 +622,8 @@ async function handle(message,sender) {
   if (message.type==='trustedDrag') {
     const tabId=sender.tab?.id, plan=plans.get(message.planId);
     if (!plan || plan.tabId!==tabId || plan.documentId!==sender.documentId || !['applying','submitting'].includes(plan.state) || plan.generation!==rev(tabId) || Date.now()-plan.created>10*60*1000) throw new Error('That matching answer expired. Generate a new answer.');
-    const reports=await frameReports(tabId);
+    if (!chrome.debugger?.attach) return {dragged:false, fallback:true};
+    const reports=plan.frameReportsCache || await frameReports(tabId);
     const from=placeClick(reports, sender.frameId, message.from, sender.url);
     const to=placeClick(reports, sender.frameId, message.to, sender.url);
     if (!from || !to) throw new Error('The matching tile was found, but the drag could not be placed on it.');
@@ -604,13 +648,26 @@ async function handle(message,sender) {
   }
   if (message.type === "setHighlight") {
     if (sender.tab) throw new Error("Turn highlight on from the AuraSolve popup.");
-    await setHighlight(message.tabId, Boolean(message.on));
-    return {on: Boolean(message.on)};
+    const tabId = message.tabId;
+    const inflight = toggleInFlight.get(tabId);
+    if (inflight) await inflight.catch(() => {});
+    recentToggles.delete(tabId);
+    const on = await setHighlight(tabId, Boolean(message.on));
+    return {on};
   }
   if (message.type === "toggleHighlight") {
-    const tabId = sender.tab?.id;
+    const tabId = sender.tab?.id ?? (Number.isInteger(message.tabId) ? message.tabId : null);
     if (tabId == null) throw new Error("Open a page first.");
-    return {on: await toggleHighlight(tabId)};
+    try {
+      return {on: await toggleHighlight(tabId)};
+    } catch (error) {
+      if (error?.code === 'paywall' || error?.code === 'signin') {
+        promptUpgradeFromCommand(tabId, error).catch(() => {});
+      } else {
+        flashBadgeError(tabId);
+      }
+      throw error;
+    }
   }
   if (message.type === "startWebLogin") {
     if (sender.tab) throw new Error("Log in from the AuraSolve popup.");
@@ -675,10 +732,35 @@ async function handle(message,sender) {
     return hit;
   }
   if (message.type === "quickSolve") {
-    const prompt = String(message.prompt || "").slice(0, 8000);
+    const prompt = String(message.prompt || "").slice(0, 12000);
     if (!prompt.trim()) throw new Error("Open the question first.");
-    const reply = await ask([{role: "user", content: prompt}], null, false, AbortSignal.timeout(20000), "none");
-    return {reply};
+    const effort = ["low", "medium", "high"].includes(message.effort) ? message.effort : "low";
+    let image = null;
+    if (message.needsVision && sender.tab?.id != null) {
+      try {
+        image = await screenshot(
+          sender.tab.id,
+          message.fullTab || !message.rect
+            ? {}
+            : {imageBased: true, rect: message.rect, devicePixelRatio: message.devicePixelRatio || 1},
+        );
+      } catch (err) {
+        try {
+          image = await screenshot(sender.tab.id, {});
+        } catch (fallbackErr) {
+          throw new Error(fallbackErr?.message || err?.message || "Could not capture the question image.");
+        }
+      }
+    }
+    const timeoutMs = effort === "low" ? (image ? 45000 : 30000) : 60000;
+    const reply = await ask(
+      [{role: "user", content: prompt}],
+      image,
+      false,
+      AbortSignal.timeout(timeoutMs),
+      effort,
+    );
+    return {reply, usedVision: Boolean(image)};
   }
   if (message.type === "shotSolve") {
     const tabId = sender.tab?.id;
@@ -696,6 +778,7 @@ async function handle(message,sender) {
   if (message.type === "pressPoint") {
     const tabId = sender.tab?.id;
     if (tabId == null) throw new Error("Open the question first.");
+    if (!chrome.debugger?.attach) return {pressed: 0, fallback: true};
     const locals = (Array.isArray(message.points) ? message.points : [message.point]).filter(point => Number.isFinite(point?.x) && Number.isFinite(point?.y));
     if (!locals.length) throw new Error("The choice moved. Highlight the question again.");
     const reports = await frameReports(tabId);
@@ -832,6 +915,7 @@ async function handle(message,sender) {
     const tab = Number.isInteger(message.tabId) ? await chrome.tabs.get(message.tabId).catch(() => null) : null;
     if (!tab?.id || !/^https?:/.test(tab.url || "")) throw new Error("Open your assignment first.");
     await chrome.scripting.executeScript({target:{tabId:tab.id,allFrames:true},files:["src/content/bootstrap.js"]}).catch(() => {});
+    if (!chrome.offscreen?.createDocument) throw new Error("AutoPilot is not available in this build.");
     if (!(await chrome.offscreen.hasDocument?.())) {
       await chrome.offscreen.createDocument({url:"src/popup/pilot.html",reasons:["WORKERS"],justification:"Runs AutoPilot while the popup is closed."}).catch(error => { if (!/single offscreen/i.test(error.message)) throw error; });
     }
@@ -912,8 +996,9 @@ async function handle(message,sender) {
   }
   if (message.type === "stop") { cancel(tabId); await chrome.storage.session.remove(`grant:${tabId}`); await chrome.storage.session.remove(`pilotRun:${tabId}`); return {}; }
   if (message.type==='prepareField') {
-    const state=await collect(tabId);
-    await prepareAnswers(tabId,state);
+    const preferred = sender.tab ? {documentId: sender.documentId, frameId: sender.frameId} : null;
+    const state=await collect(tabId, preferred);
+    await prepareAnswers(tabId,state,true,preferred);
     return {};
   }
   if (message.type === "inspect") {
@@ -982,7 +1067,7 @@ async function handle(message,sender) {
   if (message.type === "nextProblem") {
     cancel(tabId);
     const state = await collect(tabId);
-    for (const documentId of new Set([state.question.documentId, state.top.documentId])) {
+    for (const documentId of new Set([state.question.documentId, state.top.documentId].filter(Boolean))) {
       const result = await frameCall(tabId, documentId, "nextProblem");
       if (result.clicked) return {clicked:true,hash:state.question.hash};
     }
@@ -998,10 +1083,11 @@ async function handle(message,sender) {
   if (message.type === "solve") {
     if (!["explain","field","autopilot"].includes(message.mode)) throw new Error("Unknown mode.");
     cancel(tabId); const generation = rev(tabId);
-    let state = await collect(tabId);
+    const preferred = sender.tab ? {documentId: sender.documentId, frameId: sender.frameId} : null;
+    let state = await collect(tabId, preferred);
     if (message.mode === "autopilot") {await consent(tabId,state);await activePilotTab(tabId);}
     if(message.expected)requireExpected(await playerView(tabId,state),message.expected);
-    state=await prepareAnswers(tabId,state,message.mode!=='explain');
+    state=await prepareAnswers(tabId,state,message.mode!=='explain',preferred);
     const {settings={}} = await chrome.storage.local.get("settings");
     if (rev(tabId)!==generation) throw new Error("Stopped.");
     const controller = new AbortController(); jobs.set(tabId,controller);
@@ -1038,15 +1124,23 @@ async function handle(message,sender) {
         if (question.image || question.figureImages.length) question.limitations = question.limitations.filter(l => !/diagram needs a screenshot|image has no description/.test(l));
       } else {
         // Tick marks, tables and graphs often sit outside the scraped text.
-        const image = await screenshot(tabId, question).catch(() => null);
-        question.figureImages=await pageFigures(tabId,state.question.documentId,image?.length || 0);
+        const [image, figures] = await Promise.all([
+          screenshot(tabId, question).catch(() => null),
+          pageFigures(tabId, state.question.documentId, 0),
+        ]);
+        let used = image?.length || 0;
+        question.figureImages = figures.filter(fig => {
+          if (used + fig.image.length >= 3_400_000) return false;
+          used += fig.image.length;
+          return true;
+        });
         if (image) {
           question.image = image;
           question.limitations = question.limitations.filter(l => !/diagram needs a screenshot|image has no description/.test(l));
         }
       }
       if (rev(tabId)!==generation) throw new Error("Stopped.");
-      const fresh=await collect(tabId);
+      const fresh=await collect(tabId, {documentId: state.question.documentId, frameId: state.question.frameId});
       if(fresh.question.documentId!==state.question.documentId || (fresh.question.hash!==state.question.hash && fresh.question.promptHash!==state.question.promptHash))throw new Error("The question changed while reading it. Please retry.");
       state.question.hash=fresh.question.hash;
       const discrete=question.fields.some(field=>['text','select','radio','checkbox'].includes(field.kind));
@@ -1058,19 +1152,21 @@ async function handle(message,sender) {
         solution={...solution,supported:false,actions:[],confidence:Math.min(solution.confidence || 0,.49),
           limitation:next ? `This question asks you to draw the next figure. Nothing was filled. ${next}` : 'This question asks you to draw the next figure. The drawing area cannot be filled automatically.'};
       } else {
-        solution = await solve(question,missingField?'explain':message.mode==='field'?'autopilot':message.mode,settings,controller.signal);
+        const fastField = message.mode === 'field' && !missingField && !question.retryContext?.length && !question.graphTool && !question.visual && !question.imageBased && !visualRead && !(question.figureImages?.length);
+        const solveSettings = fastField ? {...settings, effort: message.effort || 'low'} : settings;
+        solution = await solve(question,missingField?'explain':message.mode==='field'?'autopilot':message.mode,solveSettings,controller.signal);
         if (missingField) solution={...solution,supported:false,actions:[],limitation:solution.drawing?.length ? 'Draw this with the graphing tool using the steps above, then press Save.' : 'I can explain this question, but could not detect a supported answer box on this page.'};
       }
     }
     finally {clearTimeout(timeout);if(jobs.get(tabId)===controller)jobs.delete(tabId);}
     if (rev(tabId)!==generation) throw new Error("Stopped.");
     const id = crypto.randomUUID();
-    plans.set(id,{id,tabId,frameId:state.question.frameId,documentId:state.question.documentId,topUrl:state.top.url,url:state.question.url,hash:state.question.hash,promptHash:state.question.promptHash,solution,visualRead,mode:message.mode,generation,created:Date.now(),state:"ready"});
+    plans.set(id,{id,tabId,frameId:state.question.frameId,documentId:state.question.documentId,topUrl:state.top.url,url:state.question.url,hash:state.question.hash,promptHash:state.question.promptHash,fields:state.question.fields,solution,visualRead,mode:message.mode,generation,created:Date.now(),state:"ready"});
     return {planId:id,solution,question:state.question};
   }
   const plan = plans.get(message.planId);
   if (!plan || plan.tabId!==tabId || plan.generation!==rev(tabId) || Date.now()-plan.created>10*60*1000) throw new Error("The answer expired or was stopped. Generate a new answer.");
-  const state = await collect(tabId);
+  const state = await collect(tabId, {documentId: plan.documentId, frameId: plan.frameId});
   if (plan.mode!=="field" || message.type!=="apply") await consent(tabId,state);
   if (state.top.url!==plan.topUrl || state.question.documentId!==plan.documentId || state.question.url!==plan.url) throw new Error("The practice page changed. Start again.");
   if (plan.generation!==rev(tabId)) throw new Error("Stopped.");
@@ -1084,7 +1180,7 @@ async function handle(message,sender) {
     if (!submit) {
       const filled = await fillPlan(tabId,plan);
       if (!filled || filled.filled !== plan.solution.actions.length) throw Object.assign(new Error('Not every answer was verified. Check answer and Next were not pressed.'), {submission:'not_sent'});
-      if (message.fillOnly) { plan.state = "filled"; return {...filled, submitted:false, advanced:'none'}; }
+      if (!message.autoAdvance || message.fillOnly) { plan.state = "filled"; return {...filled, submitted:false, advanced:'none'}; }
       const follow = await clickFooterNext(tabId, plan.generation);
       plan.state = "filled";
       if (!follow.clicked) {
@@ -1135,7 +1231,7 @@ async function handle(message,sender) {
     let clicked=false;
     for(let attempt=0;attempt<12;attempt++){
       if(plan.generation!==rev(tabId))throw new Error('Stopped.');
-      for(const documentId of new Set((state.frames || [state.question,state.top]).map(frame=>frame.documentId))){
+      for(const documentId of new Set((state.frames || [state.question,state.top]).map(frame=>frame?.documentId).filter(Boolean))){
         const dismissed=await frameCall(tabId,documentId,'dismissFeedback');
         if(dismissed.clicked){clicked=true;break;}
       }
@@ -1185,6 +1281,7 @@ function startInFrame(pattern) {
 async function startInOpenTabs() {
   const pages = (chrome.runtime.getManifest().content_scripts?.[0]?.matches || [])
     .map(match => '^' + match.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')).join('|');
+  if (!pages) return;
   for (const tab of await chrome.tabs.query({}).catch(() => [])) {
     if (tab.id == null || !/^https?:/.test(tab.url || "")) continue;
     chrome.scripting.executeScript({target: {tabId: tab.id, allFrames: true}, func: startInFrame, args: [pages]}).catch(() => {});
@@ -1202,8 +1299,10 @@ chrome.storage.onChanged?.addListener(async (changes, area) => {
     for (const tab of await chrome.tabs.query({}).catch(() => [])) {
       if (tab.id == null) continue;
       cancel(tab.id);
+      const key = highlightKey(tab.id);
+      const wasHighlighted = Boolean((await chrome.storage.session.get(key).catch(() => ({})))[key]);
       await chrome.storage.session.remove([`grant:${tab.id}`, `pilotRun:${tab.id}`]);
-      await setHighlight(tab.id, false);
+      if (wasHighlighted) await setHighlight(tab.id, false);
     }
   }
   if (!changes[OVERLAY_KEY]) return;
@@ -1256,55 +1355,95 @@ async function pageFigures(tabId, documentId, used = 0) {
 }
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   if (message?.target === "pilot") return false;
-  storageReady.then(()=>handle(message,sender)).then(data=>reply({ok:true,data})).catch(error=>reply({ok:false,error:error.name === "AbortError"?"Request stopped or timed out. Nothing else will be submitted.":error.message,
+  storageReady.then(()=>handle(message,sender)).then(data=>reply({ok:true,data})).catch(error=>{
+    if (error.code === 'paywall' && sender.tab?.id) setHighlight(sender.tab.id, false).catch(() => {});
+    reply({ok:false,error:error.name === "AbortError"?"Request stopped or timed out. Nothing else will be submitted.":error.message,
     ...(error.code?{code:error.code}:{}),
-    ...(['not_sent','unknown'].includes(error.submission)?{submission:error.submission}:{})}));
+    ...(['not_sent','unknown'].includes(error.submission)?{submission:error.submission}:{})});
+  });
   return true;
 });
-chrome.tabs.onRemoved.addListener(tabId=>{cancel(tabId);chrome.storage.session.remove([`grant:${tabId}`,`pilotRun:${tabId}`,highlightKey(tabId)]);tabUrls.delete(tabId);});
+chrome.tabs.onRemoved.addListener(tabId=>{cancel(tabId);chrome.storage.session.remove([`grant:${tabId}`,`pilotRun:${tabId}`,highlightKey(tabId)]);tabUrls.delete(tabId);recentToggles.delete(tabId);toggleInFlight.delete(tabId);clearTimeout(badgeTimers.get(tabId));badgeTimers.delete(tabId);});
 
 // Highlight lasts only for the current page of one tab. A new page or a
 // closed tab turns it off so a later visit cannot spend another solve.
 const highlightKey = tabId => `highlight:${tabId}`;
+const stripHash = value => String(value || '').split('#')[0];
 const tabUrls = new Map();
-async function setHighlight(tabId, on) {
+const badgeTimers = new Map();
+function setBadge(tabId, text, color, clearAfterMs = 0) {
+  clearTimeout(badgeTimers.get(tabId));
+  badgeTimers.delete(tabId);
+  chrome.action.setBadgeText({tabId, text}).catch(() => {});
+  if (color) chrome.action.setBadgeBackgroundColor({tabId, color}).catch(() => {});
+  if (clearAfterMs > 0) {
+    badgeTimers.set(tabId, setTimeout(() => {
+      badgeTimers.delete(tabId);
+      chrome.action.setBadgeText({tabId, text: ''}).catch(() => {});
+    }, clearAfterMs));
+  }
+}
+function flashBadgeError(tabId) {
   if (tabId == null) return;
+  setBadge(tabId, '!', '#c41e3a', 1600);
+}
+async function injectHighlightFrames(tabId, enabled) {
+  if (enabled) {
+    await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: HIGHLIGHT_FILES})
+      .catch(() => chrome.scripting.executeScript({target: {tabId, frameIds: [0]}, files: HIGHLIGHT_FILES}).catch(() => {}));
+  }
+  await chrome.tabs.sendMessage(tabId, {type: 'highlightChanged', on: enabled}).catch(() => {});
+  // Questions sit in iframes. sendMessage only reaches the top frame, so tell every frame directly.
+  const applyHighlight = value => {
+    globalThis.__auraHighlight = value;
+    globalThis.__auraSetHighlight?.(value);
+  };
+  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, func: applyHighlight, args: [enabled]})
+    .catch(() => chrome.scripting.executeScript({target: {tabId, frameIds: [0]}, func: applyHighlight, args: [enabled]}).catch(() => {}));
+}
+async function setHighlight(tabId, on) {
+  if (tabId == null) return false;
   const key = highlightKey(tabId);
   const enabled = Boolean(on);
   if (enabled) {
     await requireAccess();
     const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (tab?.url && /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
+      throw new Error("Open a quiz or homework page first.");
+    }
     await chrome.storage.session.set({[key]: tab?.url || true});
   } else await chrome.storage.session.remove(key);
-  await chrome.tabs.sendMessage(tabId, {type: 'highlightChanged', on: enabled}).catch(() => {});
-  // Questions sit in iframes. sendMessage only reaches the top frame, so tell every frame directly.
-  await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true},
-    func: value => {
-      globalThis.__auraHighlight = value;
-      globalThis.__auraSetHighlight?.(value);
-    },
-    args: [enabled],
-  }).catch(() => {});
-  chrome.action.setBadgeText({tabId, text: enabled ? 'ON' : 'OFF'}).catch(() => {});
-  chrome.action.setBadgeBackgroundColor({tabId, color: enabled ? '#1d1d1f' : '#8e8e93'}).catch(() => {});
-  setTimeout(() => chrome.action.setBadgeText({tabId, text: ''}).catch(() => {}), 1400);
+  setBadge(tabId, enabled ? 'ON' : 'OFF', enabled ? '#1d1d1f' : '#8e8e93', enabled ? 0 : 1200);
+  await injectHighlightFrames(tabId, enabled);
+  return enabled;
 }
 const recentToggles = new Map();
+const toggleInFlight = new Map();
 async function toggleHighlight(tabId) {
   if (tabId == null) return false;
-  const key = highlightKey(tabId);
+  const inflight = toggleInFlight.get(tabId);
+  if (inflight) return inflight;
+  const recent = recentToggles.get(tabId);
   const now = Date.now();
-  if (now - (recentToggles.get(tabId) || 0) < 300) return Boolean((await chrome.storage.session.get(key))[key]);
-  recentToggles.set(tabId, now);
-  const on = !Boolean((await chrome.storage.session.get(key))[key]);
-  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: ['src/content/bootstrap.js']}).catch(() => {});
-  await chrome.scripting.executeScript({
-    target: {tabId, allFrames: true},
-    func: async () => { try { await globalThis.__auraReady; } catch {} },
-  }).catch(() => {});
-  await setHighlight(tabId, on);
-  return on;
+  if (recent && now - recent.at < 400) return recent.on;
+  const key = highlightKey(tabId);
+  const run = (async () => {
+    const current = Boolean((await chrome.storage.session.get(key))[key]);
+    const next = !current;
+    recentToggles.set(tabId, {at: Date.now(), on: next});
+    try {
+      await setHighlight(tabId, next);
+      recentToggles.set(tabId, {at: Date.now(), on: next});
+      return next;
+    } catch (error) {
+      recentToggles.delete(tabId);
+      throw error;
+    } finally {
+      toggleInFlight.delete(tabId);
+    }
+  })();
+  toggleInFlight.set(tabId, run);
+  return run;
 }
 function base64url(bytes) {
   let binary = '';
@@ -1333,7 +1472,8 @@ async function openLogin() {
   const challenge = base64url(digest);
   const login = {verifier, state, at: Date.now()};
   await chrome.storage.session.set({loginPending: login});
-  const tab = await chrome.tabs.create({url: `${API_BASE}/login?state=${encodeURIComponent(state)}&challenge=${encodeURIComponent(challenge)}`});
+  const extParam = chrome.runtime?.id ? `&ext=${encodeURIComponent(chrome.runtime.id)}` : '';
+  const tab = await chrome.tabs.create({url: `${API_BASE}/login?state=${encodeURIComponent(state)}&challenge=${encodeURIComponent(challenge)}${extParam}`});
   const current = (await chrome.storage.session.get('loginPending')).loginPending;
   if (current?.state === state) await chrome.storage.session.set({loginPending: {...login, tabId: tab.id}});
 }
@@ -1352,19 +1492,153 @@ async function finishWebLogin(tabId, url) {
   try {
     await redeemLogin(handoff, pending.verifier);
     await chrome.storage.session.remove('loginPending');
-    chrome.tabs.remove(tabId).catch(() => {});
+    if (tabId != null) chrome.tabs.remove(tabId).catch(() => {});
   } catch {
     await chrome.storage.session.remove('loginPending');
-    await chrome.tabs.update(tabId, {url: `${API_BASE}/auth/done?error=connection`}).catch(() => {});
+    if (tabId != null) await chrome.tabs.update(tabId, {url: `${API_BASE}/auth/done?error=connection`}).catch(() => {});
   }
 }
+let checkoutOpening = null;
+function startCheckout(plan = 'weekly', sourceTab = null) {
+  if (checkoutOpening) return checkoutOpening;
+  checkoutOpening = openCheckout(plan, sourceTab).finally(() => { checkoutOpening = null; });
+  return checkoutOpening;
+}
+async function openCheckout(plan = 'weekly', sourceTab = null) {
+  const pending = (await chrome.storage.session.get('checkoutPending').catch(() => ({}))).checkoutPending;
+  if (pending?.tabId != null && Date.now() - pending.at < 10 * 60_000) {
+    const existing = await chrome.tabs.get(pending.tabId).catch(() => null);
+    if (existing && (!existing.url || existing.url.startsWith('https://checkout.stripe.com/'))) {
+      await chrome.tabs.update(existing.id, {active: true});
+      await chrome.windows.update(existing.windowId, {focused: true}).catch(() => {});
+      return {opened: true, reused: true};
+    }
+  }
+  const sourceTabId = sourceTab?.id ?? null;
+  const sourceWindowId = sourceTab?.windowId ?? null;
+  try {
+    const url = await checkoutUrl(plan);
+    const tab = await chrome.tabs.create({url});
+    await chrome.storage.session.set({checkoutPending: {tabId: tab?.id ?? null, sourceTabId, sourceWindowId, at: Date.now()}}).catch(() => {});
+    return {opened: true, url};
+  } catch (error) {
+    if (error?.paid || error?.status === 409) {
+      await refreshAccountAccess(true);
+      return {opened: false, paid: true};
+    }
+    if (error?.code === 'signin') {
+      await startWebLogin();
+      return {opened: true, signin: true};
+    }
+    const tab = await chrome.tabs.create({url: `${API_BASE}/pay`});
+    await chrome.storage.session.set({checkoutPending: {tabId: tab?.id ?? null, sourceTabId, sourceWindowId, at: Date.now()}}).catch(() => {});
+    return {opened: true, fallback: true};
+  }
+}
+async function refreshAccountAccess(notify = true) {
+  clearAccessCache();
+  const data = await account().catch(() => null);
+  if (notify) await chrome.storage.local.set({auraAccountUpdated: Date.now()}).catch(() => {});
+  return data;
+}
+let checkoutFinishing = null;
+function finishCheckout(checkoutTabId = null) {
+  if (checkoutFinishing) return checkoutFinishing;
+  checkoutFinishing = (async () => {
+    const pending = (await chrome.storage.session.get('checkoutPending').catch(() => ({}))).checkoutPending;
+    await chrome.storage.session.remove('checkoutPending').catch(() => {});
+    let paidData = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const data = await refreshAccountAccess(true);
+      if (data?.paid) { paidData = data; break; }
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+    if (paidData?.paid && pending) {
+      const returnTabId = pending.sourceTabId;
+      const closeTabId = checkoutTabId ?? pending.tabId;
+      if (returnTabId != null) {
+        const source = await chrome.tabs.get(returnTabId).catch(() => null);
+        if (source?.id != null) {
+          await chrome.tabs.update(source.id, {active: true}).catch(() => {});
+          if (source.windowId != null) await chrome.windows.update(source.windowId, {focused: true}).catch(() => {});
+          setBadge(source.id, 'PRO', '#16a34a', 2600);
+        }
+      }
+      if (closeTabId != null && closeTabId !== returnTabId) {
+        await chrome.tabs.remove(closeTabId).catch(() => {});
+      }
+    }
+    return paidData;
+  })().finally(() => { checkoutFinishing = null; });
+  return checkoutFinishing;
+}
+async function promptUpgradeFromCommand(tabId, error) {
+  const isPaywall = error?.code === 'paywall';
+  setBadge(tabId, isPaywall ? 'PRO' : 'LOG', '#1f6feb', 4500);
+  if (typeof chrome.action?.openPopup === 'function') {
+    try {
+      await chrome.action.openPopup();
+      return;
+    } catch {}
+  }
+  if (!isPaywall || tabId == null) return;
+  await chrome.scripting.executeScript({
+    target: {tabId, frameIds: [0]},
+    files: ['src/content/bootstrap.js'],
+  }).catch(() => {});
+  await chrome.scripting.executeScript({
+    target: {tabId, frameIds: [0]},
+    func: msg => globalThis.__auraShowPaywall?.(msg),
+    args: [error?.message || "You've used your 10 free questions for today. Upgrade to Pro for $8.99/week for unlimited questions, or come back tomorrow."],
+  }).catch(() => {});
+}
+chrome.runtime.onMessageExternal?.addListener((message, sender, reply) => {
+  const allowed = new Set([new URL(API_BASE).origin, 'https://aurasolve.io', 'https://www.aurasolve.io']);
+  let origin = '';
+  try { origin = new URL(sender.url || '').origin; } catch {}
+  if (!allowed.has(origin)) return false;
+  if (message?.type === 'checkoutComplete') {
+    finishCheckout(sender.tab?.id ?? null)
+      .then(data => reply({ok: true, paid: Boolean(data?.paid)}))
+      .catch(() => reply({ok: false}));
+    return true;
+  }
+  if (message?.type !== 'webLoginHandoff') return false;
+  const state = String(message.state || '');
+  const handoff = String(message.handoff || '');
+  finishWebLogin(sender.tab?.id, `${origin}/auth/done?state=${encodeURIComponent(state)}&handoff=${encodeURIComponent(handoff)}`)
+    .then(() => reply({ok: true}))
+    .catch(() => reply({ok: false}));
+  return true;
+});
 chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
   const next = info.url || (info.status === 'loading' ? tab?.url : '');
-  if (!next) return;
-  const previous = tabUrls.get(tabId);
-  tabUrls.set(tabId, next);
-  if (previous && previous !== next) setHighlight(tabId, false).catch(() => {});
-  finishWebLogin(tabId, next).catch(() => {});
+  const key = highlightKey(tabId);
+  if (next) {
+    const previous = tabUrls.get(tabId);
+    tabUrls.set(tabId, next);
+    if (previous && stripHash(previous) !== stripHash(next)) {
+      chrome.storage.session.get(key).then(stored => {
+        if (stored?.[key]) setHighlight(tabId, false).catch(() => {});
+      }).catch(() => {});
+    }
+    finishWebLogin(tabId, next).catch(() => {});
+    try {
+      const parsed = new URL(next);
+      const loginHosts = new Set([new URL(API_BASE).origin, 'https://aurasolve.io', 'https://www.aurasolve.io']);
+      if (loginHosts.has(parsed.origin) && ((parsed.pathname === '/account' && parsed.searchParams.get('checkout') === 'complete') || parsed.pathname === '/billing/done')) {
+        finishCheckout(tabId).catch(() => {});
+      }
+    } catch {}
+    return;
+  }
+  // When an iframe inside a Solve-mode tab finishes loading (e.g. MyMathLab
+  // moving to the next question inside activityFrame), attach to the new frame.
+  if (info.status === 'complete' && (!tab?.url || /^https?:/.test(tab.url))) {
+    chrome.storage.session.get(key).then(stored => {
+      if (stored?.[key]) injectHighlightFrames(tabId, true).catch(() => {});
+    }).catch(() => {});
+  }
 });
 chrome.commands.onCommand.addListener(async command => {
   if (command !== 'activate-aurasolve' && command !== 'open-aurasolve') return;
@@ -1375,10 +1649,12 @@ chrome.commands.onCommand.addListener(async command => {
   if (tab.url && !/^https?:/.test(tab.url)) return;
   try {
     await toggleHighlight(tab.id);
-  } catch {
-    chrome.action.setBadgeText({tabId: tab.id, text: '!'}).catch(() => {});
-    chrome.action.setBadgeBackgroundColor({tabId: tab.id, color: '#c41e3a'}).catch(() => {});
-    setTimeout(() => chrome.action.setBadgeText({tabId: tab.id, text: ''}).catch(() => {}), 1600);
+  } catch (error) {
+    if (error?.code === 'paywall' || error?.code === 'signin') {
+      await promptUpgradeFromCommand(tab.id, error);
+    } else {
+      flashBadgeError(tab.id);
+    }
   }
 });
 async function ensureShortcut() {

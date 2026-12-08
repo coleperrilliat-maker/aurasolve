@@ -214,21 +214,21 @@ async function solveOnce(snapshot, mode, model, signal, requestedEffort) {
     throw new Error(providerError(code));
   }
 
-  if (!data || data.status !== "completed") throw new Error(`${providerLabel()} did not finish the answer.`);
+  if (!data || data.status !== "completed") throw Object.assign(new Error(`${providerLabel()} did not finish the answer.`), {retryableDeepSeek: aiProvider() === "deepseek"});
 
   const output = data.output?.flatMap(item => item.content || []) || [];
   if (output.some(item => item.type === "refusal")) throw new Error("The model declined this question.");
 
-  const json = output.filter(item => item.type === "output_text").map(item => item.text).join("");
+  const json = responseText(data);
   try {
-    let parsed = JSON.parse(json);
+    let parsed = parseModelJson(json);
     if (slots) {
       const {answers, ...rest} = parsed;
       parsed = {...rest, actions: slotsToActions(answers, slots, snapshot.dropTargets || [])};
     }
     return {...validateSolution(parsed, snapshot, mode), model};
   } catch (error) {
-    throw new Error(`Could not use the answer: ${error.message}`);
+    throw Object.assign(new Error(`Could not use the answer: ${error.message}`), {retryableDeepSeek: aiProvider() === "deepseek"});
   }
 }
 
@@ -245,15 +245,22 @@ function modelChain(...names) {
 async function solveOnceAvailable(models, question, runMode, signal, effort) {
   let last;
   const skipped = [];
+  const fallbacks = aiProvider() === "deepseek" ? [effort, "low", "none"].filter((val, idx, arr) => idx === 0 || (val !== arr[idx - 1] && val !== effort)) : [effort];
   for (const name of models) {
-    try {
-      const solution = await solveOnce(question, runMode, name, signal, effort);
-      return solution;
-    }
-    catch (error) {
-      if (!error.modelUnavailable) throw error;
-      skipped.push(`${name}: ${error.detail || error.message}`);
-      last = error;
+    for (let pass = 0; pass < fallbacks.length; pass++) {
+      try {
+        const solution = await solveOnce(question, runMode, name, signal, fallbacks[pass]);
+        return solution;
+      } catch (error) {
+        if (error.retryableDeepSeek && pass < fallbacks.length - 1 && !signal?.aborted) {
+          last = error;
+          continue;
+        }
+        if (!error.modelUnavailable) throw error;
+        skipped.push(`${name}: ${error.detail || error.message}`);
+        last = error;
+        break;
+      }
     }
   }
   throw last || new Error(`No ${providerLabel()} model is available for this question.`);

@@ -56,8 +56,16 @@ export function placeClick(reports, activityFrameId, local, href = '') {
   return current.frameId === 0 ? {x, y} : null;
 }
 
+const debuggerDepth = new Map();
+
 export async function withDebugger(tabId, run) {
   if (!chrome.debugger?.attach) throw new Error('Reload AuraSolve at chrome://extensions and allow the new permission, then try Fill again.');
+  const depth = debuggerDepth.get(tabId) || 0;
+  if (depth > 0) {
+    debuggerDepth.set(tabId, depth + 1);
+    try { return await run(); }
+    finally { debuggerDepth.set(tabId, (debuggerDepth.get(tabId) || 1) - 1); }
+  }
   try {
     await chrome.debugger.attach({tabId}, '1.3');
   } catch (error) {
@@ -65,14 +73,21 @@ export async function withDebugger(tabId, run) {
     if (/already attached/i.test(message)) throw new Error('Chrome is already being controlled on this tab. Close the other controller, then try Fill again.');
     throw new Error('Reload AuraSolve at chrome://extensions and allow the new permission, then try Fill again.');
   }
+  debuggerDepth.set(tabId, 1);
   try {
     return await run();
   } finally {
-    try { await chrome.debugger.detach({tabId}); } catch {}
+    const remaining = (debuggerDepth.get(tabId) || 1) - 1;
+    if (remaining <= 0) {
+      debuggerDepth.delete(tabId);
+      try { await chrome.debugger.detach({tabId}); } catch {}
+    } else {
+      debuggerDepth.set(tabId, remaining);
+    }
   }
 }
 
-export async function awaitSelection(read, pause = () => Promise.resolve(), attempts = 30) {
+export async function awaitSelection(read, pause = () => Promise.resolve(), attempts = 35) {
   let last = {filled: false, error: 'The reason was not clicked. The box still shows "nothing".'};
   for (let attempt = 0; attempt < attempts; attempt++) {
     last = await read();
@@ -90,7 +105,7 @@ export async function trustedClick(tabId, x, y) {
   });
   // Press the words directly. A move first paints the black hover bar.
   await send('mousePressed', 'left', 1, 1);
-  await new Promise(resolve => setTimeout(resolve, 40));
+  await new Promise(resolve => setTimeout(resolve, 18));
   await send('mouseReleased', 'left', 0, 1);
 }
 
@@ -103,11 +118,11 @@ export async function trustedDrag(tabId, from, to) {
   });
   await send('mouseMoved', from.x, from.y, 0);
   await send('mousePressed', from.x, from.y, 1);
-  await pause(80);
-  for (let step = 1; step <= 14; step++) {
-    await send('mouseMoved', from.x + (to.x - from.x) * step / 14, from.y + (to.y - from.y) * step / 14, 1);
-    await pause(25);
+  await pause(35);
+  for (let step = 1; step <= 6; step++) {
+    await send('mouseMoved', from.x + (to.x - from.x) * step / 6, from.y + (to.y - from.y) * step / 6, 1);
+    await pause(12);
   }
-  await pause(80);
+  await pause(35);
   await send('mouseReleased', to.x, to.y, 0);
 }

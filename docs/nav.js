@@ -16,9 +16,10 @@ async function refresh(fresh=false) {
     if(account){account.textContent=state.signedIn?'Account':'Sign in';account.dataset.href=state.signedIn?'/account':'/login?next=/account';account.hidden=false;}
     for(const link of starts) {
       link.href=startDestination(state);
+      const needsUpgrade=state.paywall && !state.paid && !(state.freeLeft>0);
       const label=link.querySelector('[data-start-label]') || link;
-      label.textContent=state.signedIn?(state.paywall && !state.paid?'Choose a plan':'Go to account'):'Get started';
-      if(link.closest('.topbar-actions'))link.hidden=state.signedIn && (!state.paywall || state.paid);
+      label.textContent=state.signedIn?(needsUpgrade?'Upgrade':'Go to account'):'Get started';
+      if(link.closest('.topbar-actions'))link.hidden=state.signedIn && (!state.paywall || state.paid || state.freeLeft>0);
     }
   }catch{
     // /start resolves the real cookie session on the server, including when

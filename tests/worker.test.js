@@ -113,7 +113,7 @@ test('missing answer controls still return tutoring instead of a click-first err
 });
 
 
-test('Fill solves and applies without any signature',async()=>{
+test('Fill solves and applies without any signature and without auto-advancing or submitting',async()=>{
   await request({type:'stop'});
   assert.equal(session['grant:1'],undefined);
   const result=await request({type:'solve',mode:'field'});
@@ -122,8 +122,8 @@ test('Fill solves and applies without any signature',async()=>{
   const filled=await request({type:'apply',planId:result.data.planId});
   assert.equal(filled.ok,true);
   assert.equal(filled.data.submitted,false);
-  assert.equal(filled.data.advanced,'next');
-  assert.equal(clickedKind,'next');
+  assert.equal(filled.data.advanced,'none');
+  assert.equal(clickedKind,null);
   assert.equal(session['grant:1'],undefined);
 });
 test('a visual question never silently falls back to text when capture fails',async()=>{
@@ -322,12 +322,30 @@ test('feedback in an intermediate frame is found and its OK is clicked',async()=
 
 const panelRequest=message=>new Promise(resolve=>listener(message,{id:'unit-test'},resolve));
 test('Cmd+Shift+X toggles solve mode once when the key is delivered twice',async()=>{
-  const first=await request({type:'toggleHighlight'});
+  const [first, second]=await Promise.all([
+    request({type:'toggleHighlight'}),
+    panelRequest({type:'toggleHighlight', tabId:1}),
+  ]);
   assert.equal(first.ok,true);
   assert.equal(first.data.on,true);
-  const second=await request({type:'toggleHighlight'});
   assert.equal(second.ok,true);
   assert.equal(second.data.on,true);
+  const third=await request({type:'toggleHighlight'});
+  assert.equal(third.ok,true);
+  assert.equal(third.data.on,true);
+  // Explicit popup switch turns it off immediately without waiting for debounce.
+  const off=await panelRequest({type:'setHighlight', tabId:1, on:false});
+  assert.equal(off.ok,true);
+  assert.equal(off.data.on,false);
+  // Hash changes keep solve mode on; navigating to a new page turns it off.
+  const onAgain=await panelRequest({type:'setHighlight', tabId:1, on:true});
+  assert.equal(onAgain.data.on,true);
+  tabUpdated(1,{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q1'},{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q1'});
+  tabUpdated(1,{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q2'},{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q2'});
+  assert.equal((await panelRequest({type:'highlightStatus', tabId:1})).data.on,true);
+  tabUpdated(1,{url:'http://127.0.0.1:3000/courses/1/quizzes/16/take'},{url:'http://127.0.0.1:3000/courses/1/quizzes/16/take'});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal((await panelRequest({type:'highlightStatus', tabId:1})).data.on,false);
 });
 test('AutoPilot pins its tab, rejects stale navigation, and rejects replaced runs',async()=>{
  const originalGet=chrome.tabs.get;
@@ -389,4 +407,164 @@ test('a failed extension handoff shows recovery instead of a false success page'
     for(let i=0;i<10 && !recovery;i++)await new Promise(resolve=>setImmediate(resolve));
     assert.equal(recovery.id,77);assert.equal(new URL(recovery.url).searchParams.get('error'),'connection');assert.equal(session.loginPending,undefined);
   } finally {globalThis.fetch=originalFetch;chrome.tabs.update=originalUpdate;}
+});
+
+test('quickSolve sends text-only by default and attaches a cropped screenshot when needsVision is true',async()=>{
+  const originalFetch=globalThis.fetch;
+  const bodies=[];
+  const beforeCaptured=captured;
+  globalThis.fetch=async(url,options)=>{
+    if(String(url).includes('/api/v1/ask')){
+      bodies.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({reply:'Question 1: B'})};
+    }
+    return originalFetch(url,options);
+  };
+  try {
+    const textOnly=await request({type:'quickSolve',prompt:'Question 1: 5 + 5?\nA. 7\nB. 10',needsVision:false});
+    assert.equal(textOnly.ok,true);
+    assert.equal(textOnly.data.reply,'Question 1: B');
+    assert.equal(textOnly.data.usedVision,false);
+    assert.equal(captured,beforeCaptured);
+    assert.equal(bodies[0].image,undefined);
+    assert.equal(bodies[0].effort,'low');
+
+    const withVision=await request({type:'quickSolve',prompt:'Question 2: [image]\nA. 1\nB. 2',needsVision:true,rect:{x:10,y:20,width:400,height:200},devicePixelRatio:1,fullTab:false});
+    assert.equal(withVision.ok,true);
+    assert.equal(withVision.data.usedVision,true);
+    assert.equal(captured,beforeCaptured+1);
+    assert.match(bodies[1].image,/^data:image\/jpeg;base64,/);
+    assert.equal(bodies[1].effort,'low');
+
+    const matching=await request({type:'quickSolve',prompt:'Question 17: Match each...',effort:'medium',needsVision:false});
+    assert.equal(matching.ok,true);
+    assert.equal(bodies[2].effort,'medium');
+  } finally {globalThis.fetch=originalFetch;}
+});
+
+test('non-visual MML field solve uses low effort for speed while visual questions keep default effort',async()=>{
+  const originalFetch=globalThis.fetch;
+  const bodies=[];
+  globalThis.fetch=async(url,options)=>{
+    if(String(url).includes('/api/v1/solve')){
+      bodies.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({solution:{supported:true,confidence:.97,answer:'4',explanation:'Solve.',actions:[{kind:'text',target:'f1',value:'4'}],warnings:[]}})};
+    }
+    return originalFetch(url,options);
+  };
+  try {
+    const fast=await request({type:'solve',mode:'field'});
+    assert.equal(fast.ok,true);
+    assert.equal(bodies[0].effort,'low');
+
+    const withImg=await request({type:'solve',mode:'field',image:'data:image/png;base64,iVBORw0KGgo='});
+    assert.equal(withImg.ok,true);
+    assert.equal(bodies[1].effort,'medium');
+  } finally {globalThis.fetch=originalFetch;}
+});
+
+test('MyMathLab child-frame highlight solves even when top frame has no app.js (e.g. embedded in Canvas)',async()=>{
+  const originalExecute=chrome.scripting.executeScript;
+  const originalTabsGet=chrome.tabs.get;
+  chrome.tabs.get=async()=>({id:1,windowId:1,active:true,url:'https://canvas.university.edu/courses/10/assignments/55',title:'Homework'});
+  chrome.scripting.executeScript=async input=>{
+    if(input.world==='MAIN')return [{result:true}];
+    if(!input.args && !input.files){
+      // Frame 0 (Canvas) returns null because skipApp=true; child frame 4 (MyMathLab) returns the question.
+      return [
+        {frameId:0,documentId:'canvas-top',result:null},
+        {frameId:4,documentId:'mml-frame',result:{...state,url:'https://xlitemprod.pearsoncmg.com/Player/Player.aspx',question:'Solve 3x + 7 = 22',controls:{submit:0,next:0}}}
+      ];
+    }
+    return originalExecute(input);
+  };
+  try {
+    const res=await new Promise(resolve=>listener({type:'solve',mode:'field'},{id:'unit-test',tab:{id:1},frameId:4,documentId:'mml-frame'},resolve));
+    assert.equal(res.ok,true);
+    assert.equal(res.data.question.frameId,4);
+    assert.equal(res.data.question.documentId,'mml-frame');
+  } finally {
+    chrome.scripting.executeScript=originalExecute;
+    chrome.tabs.get=originalTabsGet;
+  }
+});
+
+test('Solve mode re-attaches highlight scripts when a MyMathLab iframe finishes loading',async()=>{
+  const originalExecute=chrome.scripting.executeScript;
+  const injectedFiles=[];
+  chrome.scripting.executeScript=async input=>{
+    if(Array.isArray(input.files))injectedFiles.push(input.files);
+    if(typeof input.args?.[0]==='boolean')return [];
+    return originalExecute(input);
+  };
+  try {
+    session['highlight:1']='https://mylab.pearson.com/Student/PlayerHomework.aspx';
+    tabUpdated(1,{status:'complete'},{id:1,url:'https://mylab.pearson.com/Student/PlayerHomework.aspx'});
+    await new Promise(resolve=>setTimeout(resolve,20));
+    assert.ok(injectedFiles.some(files=>files.includes('src/content/bootstrap.js')));
+  } finally {
+    delete session['highlight:1'];
+    chrome.scripting.executeScript=originalExecute;
+  }
+});
+
+test('Cmd+Shift+X at the paywall sets PRO badge and opens the upgrade popup, and checkout return sends you back to your tab',async()=>{
+  const originalFetch=globalThis.fetch;
+  const originalOpenPopup=chrome.action.openPopup;
+  const originalSetBadgeText=chrome.action.setBadgeText;
+  const originalTabsCreate=chrome.tabs.create;
+  const originalTabsUpdate=chrome.tabs.update;
+  const originalTabsRemove=chrome.tabs.remove;
+  const originalTabsGet=chrome.tabs.get;
+  const originalWindowsUpdate=chrome.windows.update;
+  let popupOpened=0;
+  const badges=[];
+  const focusedTabs=[];
+  const closedTabs=[];
+  let paidNow=false;
+  chrome.action.openPopup=async()=>{popupOpened++;};
+  chrome.action.setBadgeText=async arg=>{badges.push(arg);};
+  chrome.tabs.create=async ({url})=>({id:99,windowId:1,url});
+  chrome.tabs.get=async id=>({id,windowId:1,active:true,url:id===99?'https://checkout.stripe.com/c/pay/cs_test':'https://mylab.pearson.com/Student/PlayerHomework.aspx'});
+  chrome.tabs.update=async (id,opts)=>{focusedTabs.push({id,opts});return {id};};
+  chrome.tabs.remove=async id=>{closedTabs.push(id);};
+  chrome.windows.update=async ()=>{};
+  globalThis.fetch=async(url,options)=>{
+    if(String(url).includes('/api/v1/account'))return {ok:true,json:async()=>({signedIn:true,paywall:true,paid:paidNow,freeLeft:0,freeTotal:10,email:'student@example.com'})};
+    if(String(url).includes('/api/v1/checkout'))return {ok:true,json:async()=>({url:'https://checkout.stripe.com/c/pay/cs_test'})};
+    return originalFetch(url,options);
+  };
+  try {
+    // Force fresh account lookup with paywall active (freeLeft: 0, paid: false).
+    local.auraSession='paywall-session';
+    const toggled=await request({type:'toggleHighlight'});
+    assert.equal(toggled.ok,false);
+    assert.equal(toggled.code,'paywall');
+    await new Promise(resolve=>setTimeout(resolve,15));
+    assert.ok(badges.some(b=>b.tabId===1 && b.text==='PRO'));
+    assert.equal(popupOpened,1);
+
+    // Click Upgrade -> opens Stripe checkout and remembers source tab 1.
+    const started=await request({type:'startCheckout',plan:'weekly'});
+    assert.equal(started.ok,true);
+    assert.equal(started.data.url,'https://checkout.stripe.com/c/pay/cs_test');
+
+    // User finishes paying on Stripe -> redirects to /account?checkout=complete -> switches back to tab 1 and closes tab 99.
+    paidNow=true;
+    tabUpdated(99,{url:'https://aurasolve.io/account?checkout=complete&session_id=cs_test_123'},{id:99,url:'https://aurasolve.io/account?checkout=complete&session_id=cs_test_123'});
+    await new Promise(resolve=>setTimeout(resolve,40));
+    assert.ok(focusedTabs.some(t=>t.id===1 && t.opts?.active===true));
+    assert.ok(closedTabs.includes(99));
+    assert.ok(badges.some(b=>b.tabId===1 && b.text==='PRO'));
+  } finally {
+    local.auraSession='unit-session';
+    globalThis.fetch=originalFetch;
+    chrome.action.openPopup=originalOpenPopup;
+    chrome.action.setBadgeText=originalSetBadgeText;
+    chrome.tabs.create=originalTabsCreate;
+    chrome.tabs.update=originalTabsUpdate;
+    chrome.tabs.remove=originalTabsRemove;
+    chrome.tabs.get=originalTabsGet;
+    chrome.windows.update=originalWindowsUpdate;
+  }
 });

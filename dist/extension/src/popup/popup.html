@@ -6,9 +6,20 @@
   <title>AuraSolve</title>
   <link rel="stylesheet" href="../vendor/katex/katex.min.css">
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="access-gate.css">
 </head>
-<body>
-<div class="app">
+<body class="access-locked">
+<section class="access-gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-copy">
+  <div class="access-gate-card">
+    <img src="../../icons/icon-128.png" alt="" width="52" height="52">
+    <h1 id="gate-title">Checking your account…</h1><p id="gate-copy">This only takes a moment.</p>
+    <button id="gate-login" class="gate-primary" type="button" hidden>Sign in</button>
+    <button id="gate-retry" class="gate-link" type="button" hidden>Try again</button>
+    <button id="gate-signout" class="gate-link" type="button" hidden>Sign out</button>
+    <p id="gate-note" role="status" aria-live="polite"></p>
+  </div>
+</section>
+<div class="app" id="access-content" inert aria-hidden="true">
   <main class="main">
     <header class="top">
       <div class="brand">
@@ -156,20 +167,6 @@
       <div class="page-head"><h2>Account</h2><button type="button" class="link-btn" id="sign-out" hidden>Sign out</button></div>
       <p id="account-error" class="pilot-error" hidden></p>
 
-      <form class="group" id="signin-email" hidden>
-        <h3>Sign in</h3>
-        <p class="muted">Enter your email and we'll send you a 6-digit code. No password needed.</p>
-        <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-        <button class="primary" type="submit" id="email-send">Send code</button>
-      </form>
-      <form class="group" id="signin-code" hidden>
-        <h3>Check your email</h3>
-        <p class="muted" id="code-note">We sent a code to your email.</p>
-        <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required>
-        <button class="primary" type="submit" id="code-check">Sign in</button>
-        <button class="link-btn" type="button" id="code-back">Use a different email</button>
-      </form>
-
       <div class="group" id="plan-status" hidden>
         <h3 id="plan-title">Your plan</h3>
         <p id="plan-detail" class="muted"></p>
@@ -177,11 +174,11 @@
       </div>
 
       <div class="group" id="plans" hidden>
-        <h3>Subscribe to unlock</h3>
-        <p class="muted" id="plan-terms">Pay $0.99 on aurasolve.io with the same account, then return here. AuraSolve verifies your plan before solving.</p>
+        <h3>AuraSolve Pro</h3>
+        <p class="muted" id="plan-terms">Free accounts get 10 questions every day. Upgrade to Pro for $8.99 a week for unlimited solves. No trial.</p>
         <div class="plans" id="plan-list" role="radiogroup" aria-label="Plans" hidden></div>
-        <button class="primary" type="button" id="subscribe">Open aurasolve.io to pay</button>
-        <p class="fine">No free trial. After payment, sign in here with the same email. Cancel anytime from Manage subscription.</p>
+        <button class="primary" type="button" id="subscribe">Upgrade to Pro · $8.99/week</button>
+        <p class="fine">Direct Stripe checkout with Apple Pay, Link, or card. Cancel anytime from Manage subscription.</p>
       </div>
       <p class="muted center" id="account-open-note" hidden>Everything is unlocked right now.</p>
     </section>

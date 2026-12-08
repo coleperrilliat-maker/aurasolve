@@ -25,7 +25,8 @@ function setValue(el,value) {
   el.dispatchEvent(new Event("input",{bubbles:true}));
   el.dispatchEvent(new Event("change",{bubbles:true}));
   el.blur?.();
-  if (el.value !== value) throw new Error("The page did not retain the requested value.");
+  const retained = el.value === value || (el.type === "number" && el.value !== "" && Number(el.value) === Number(value));
+  if (!retained) throw new Error("The page did not retain the requested value.");
 }
 async function setNumberLinePoint(el,field,value) {
   const expected=value.x,tolerance=Math.max(Number.EPSILON,field.step/100);
@@ -139,8 +140,28 @@ export async function execute(plan) {
         el.scrollIntoView({block: 'nearest'});
         dest.scrollIntoView({block: 'nearest'});
         const centre = node => { const box = node.getBoundingClientRect(); return {x: box.left + box.width / 2, y: box.top + box.height / 2}; };
-        await sendExtension({type: 'trustedDrag', planId: plan.id, from: centre(el), to: centre(dest)});
-        for (let wait = 0; wait < 10 && !landed(); wait++) await new Promise(resolve => setTimeout(resolve, 100));
+        const from = centre(el), to = centre(dest);
+        const dragRes = await sendExtension({type: 'trustedDrag', planId: plan.id, from, to});
+        if (dragRes?.fallback) {
+          const fire = (target, type, x, y, buttons) => {
+            const Ctor = type.startsWith('pointer') ? globalThis.PointerEvent : globalThis.MouseEvent;
+            if (typeof Ctor !== 'function') return;
+            target.dispatchEvent(new Ctor(type, {bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons}));
+          };
+          fire(el, 'pointerdown', from.x, from.y, 1);
+          fire(el, 'mousedown', from.x, from.y, 1);
+          for (let step = 1; step <= 6; step++) {
+            const x = from.x + (to.x - from.x) * step / 6;
+            const y = from.y + (to.y - from.y) * step / 6;
+            const over = document.elementFromPoint?.(x, y) || dest;
+            fire(over, 'pointermove', x, y, 1);
+            fire(over, 'mousemove', x, y, 1);
+            await new Promise(resolve => setTimeout(resolve, 12));
+          }
+          fire(dest, 'pointerup', to.x, to.y, 0);
+          fire(dest, 'mouseup', to.x, to.y, 0);
+        }
+        for (let wait = 0; wait < 25 && !landed(); wait++) await new Promise(resolve => setTimeout(resolve, 25));
         if (!landed()) throw new Error("The matching tile did not stay in its box. Complete it manually.");
         continue;
       }

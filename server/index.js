@@ -6,7 +6,7 @@ import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
 import {solveWithOpenAI, pickModel, aiApiKey, aiProvider, askOpenAI, answerFormQuestion, answerQuiz, FORM_KINDS} from "./openai.js";
 import {issueToken, verifyToken, bearer, originAllowed, createLimiter, createBudget} from "./auth.js";
-import {PLANS, paywallEnabled, freeSolves, normalizeEmail, createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, sendCode, sendReset, issueOauth, readOauth, issueReset, readReset, issueSignup, readSignup, randomNonce, createStripe, verifyStripeEvent} from "./billing.js";
+import {PLANS, paywallEnabled, freeSolves, upgradeMessage, normalizeEmail, createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, sendCode, sendReset, issueOauth, readOauth, issueReset, readReset, issueSignup, readSignup, randomNonce, createStripe, verifyStripeEvent} from "./billing.js";
 import {createMemoryUsers, createPostgresUsers} from "./users.js";
 import {hashPassword, verifyPassword, passwordOk, passwordError, sameText, dummyPasswordHash} from "./passwords.js";
 import {googleConfigured, googleStartUrl, googleIdentity} from "./google.js";
@@ -26,6 +26,7 @@ const codesPerIp = createLimiter(20, 60 * 60_000);
 const guessesPerChallenge = createLimiter(5, 15 * 60_000);
 const loginsPerIp = createLimiter(30, 15 * 60_000);
 const loginsPerEmail = createLimiter(10, 15 * 60_000);
+const billingPerIp = createLimiter(25, 15 * 60_000);
 const pageviewsPerIp = createLimiter(120, 60_000);
 const accountCache = new Map();
 let stripe = createStripe();
@@ -255,23 +256,24 @@ function publicAccount(account) {
 }
 
 // Returns {account, free} when the caller may solve, or sends 402 and returns null.
-async function entitle(req, res) {
+async function entitle(req, res, count = 1) {
   const email = readSession(req.headers["x-aurasolve-session"]);
   if (!email) { sendJson(res, 402, {code: "signin", error: "Sign in to use AuraSolve. Open the extension and choose Sign in."}); return null; }
   if (!paywallEnabled()) return {account: null, free: false};
   let account;
   try { account = await loadAccount(email); }
   catch { sendJson(res, 503, {error: "AuraSolve couldn't check your plan. Try again in a minute."}); return null; }
-  if (account.paid) return {account, free: false};
-  if (account.freeLeft > 0) return {account, free: true};
-  sendJson(res, 402, {code: "paywall", error: "Choose a plan on aurasolve.io to unlock AuraSolve. Your extension updates automatically when you return."});
+  if (account.paid) return {account, free: false, count: 0};
+  const needed = Math.max(1, Number(count) || 1);
+  if (account.freeLeft >= needed) return {account, free: true, count: needed};
+  sendJson(res, 402, {code: "paywall", error: upgradeMessage(account)});
   return null;
 }
 
 async function spendFree(grant) {
   if (!grant?.free) return;
   try {
-    await stripe.useFree(grant.account.customerId, grant.account.freeUsed);
+    await stripe.useFree(grant.account.customerId, grant.account.freeUsed, grant.count || 1, grant.account.freeDay);
     accountCache.delete(grant.account.email);
   } catch {}
 }
@@ -295,14 +297,24 @@ function sendJson(res, status, payload, headers = {}) {
   res.end(JSON.stringify(payload));
 }
 
+const HTML_SECURITY_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; media-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://region1.google-analytics.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
 async function sendPublicFile(req, res, file) {
   const info = await stat(file.file);
   const longCache = file.type.startsWith("image/") || file.type === "video/mp4";
   const cache = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file) ? "no-store" : longCache ? "public, max-age=86400" : "public, max-age=300";
+  const isHtml = file.type.startsWith("text/html");
+  const https = requestOrigin(req).startsWith("https://");
   const base = {
     "Content-Type": file.type,
     "Cache-Control": cache,
     "Accept-Ranges": "bytes",
+    ...(isHtml ? HTML_SECURITY_HEADERS : {}),
+    ...(https ? {"Strict-Transport-Security": "max-age=31536000; includeSubDomains"} : {}),
   };
 
   if (req.method === "HEAD") {
@@ -388,10 +400,28 @@ async function handleRequest(req, res) {
   }
 
   if (req.method === "GET" || req.method === "HEAD") {
-    const email=readSession(readCookie(req,'aura_session'));
+    const query = queryOf(req);
+    let email = readSession(readCookie(req, "aura_session"));
+    if (path === "/account" && query.get("checkout") === "complete") {
+      if (email) accountCache.delete(email);
+      const sessionId = query.get("session_id") || "";
+      // Extension-initiated checkout lands here without necessarily having a web cookie.
+      // Verify the completed Stripe Checkout Session so the user sees their active Pro page right away.
+      if (!email && paywallEnabled() && typeof stripe.checkoutSession === "function" && /^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) {
+        try {
+          const checkout = await stripe.checkoutSession(sessionId);
+          const paidEmail = normalizeEmail(checkout?.client_reference_id || checkout?.customer_details?.email);
+          if (paidEmail && (checkout?.status === "complete" || checkout?.payment_status === "paid")) {
+            accountCache.delete(paidEmail);
+            redirect(res, "/account?checkout=complete", [sessionCookie(req, issueSession(paidEmail))]);
+            return;
+          }
+        } catch {}
+      }
+    }
     if(path==='/start') {
       if(!email){redirect(res,'/login?next=/start');return;}
-      try{const account=paywallEnabled()?await loadAccount(email,true):null;redirect(res,!paywallEnabled() || account?.paid?'/account':'/pay');}
+      try{const account=paywallEnabled()?await loadAccount(email,true):null;redirect(res,!paywallEnabled() || account?.paid || account?.freeLeft > 0?'/account':'/pay');}
       catch{redirect(res,'/account');}
       return;
     }
@@ -399,7 +429,6 @@ async function handleRequest(req, res) {
       redirect(res,'/login?next='+encodeURIComponent(path.replace('.html','')));return;
     }
     if(['/login','/login.html'].includes(path) && email) {
-      const query=queryOf(req);
       if(!query.has('reset') && !query.has('state') && !query.has('challenge') && !query.has('error')) {
         redirect(res,safeReturnPath(query.get('next')) || '/start');return;
       }
@@ -429,12 +458,16 @@ async function handleRequest(req, res) {
       "customer.subscription.created",
       "customer.subscription.updated",
       "customer.subscription.deleted",
+      "customer.subscription.paused",
+      "customer.subscription.resumed",
       "invoice.paid",
       "invoice.payment_failed",
       "charge.dispute.created",
       "charge.refunded",
+      "radar.early_fraud_warning.created",
     ]);
-    if (refresh.has(event.type)) accountCache.clear();
+    const unpaidCheckout = event.type === "checkout.session.completed" && event.data?.object?.payment_status === "unpaid";
+    if (refresh.has(event.type) && !unpaidCheckout) accountCache.clear();
     sendJson(res, 200, {received: true});
     return;
   }
@@ -567,6 +600,7 @@ async function handleRequest(req, res) {
     const email=readSession(readCookie(req,'aura_session'));
     if(!email){sendJson(res,401,{error:'Sign in first.'});return;}
     if(!paywallEnabled()){sendJson(res,400,{error:'No subscription to manage.'});return;}
+    if(!billingPerIp(clientIp(req))){sendJson(res,429,{error:'Too many requests. Try again in a minute.'});return;}
     try{
       const account=await loadAccount(email,true);
       if(account.comped){sendJson(res,400,{error:'This account is comped. There is no Stripe subscription to manage.'});return;}
@@ -580,18 +614,13 @@ async function handleRequest(req, res) {
     const email = readSession(readCookie(req, "aura_session"));
     if (!email) { sendJson(res, 401, {error: "Sign in first."}); return; }
     if (!paywallEnabled()) { sendJson(res, 400, {error: "Plans aren't available yet."}); return; }
+    if (!billingPerIp(clientIp(req))) { sendJson(res, 429, {error: "Too many requests. Try again in a minute."}); return; }
     const payload = await readJson(req, res);
     if (!payload) return;
     try {
       const account = await loadAccount(email, true);
       if (account.paid) { sendJson(res, 409, {error: "You already have a plan.", paid: true}); return; }
       const plan = PLANS[payload.plan] ? payload.plan : "weekly";
-      const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY?.trim() || "";
-      if (payload.embedded && publishableKey) {
-        const session = await stripe.checkout(account, plan, publicBase(req), "elements");
-        sendJson(res, 200, {clientSecret: session.clientSecret, publishableKey});
-        return;
-      }
       sendJson(res, 200, {url: await stripe.checkout(account, plan, publicBase(req))});
     } catch (error) {
       sendJson(res, error.status === 400 ? 400 : 502, {error: error.status === 400 ? error.message : "Checkout is unavailable right now. Try again in a minute."});
@@ -849,6 +878,7 @@ async function handleRequest(req, res) {
 
   if ((path === "/api/v1/checkout" || path === "/api/v1/portal") && req.method === "POST") {
     if (!authorize(req, res)) return;
+    if (!billingPerIp(clientIp(req))) { sendJson(res, 429, {error: "Too many requests. Try again in a minute."}); return; }
     const payload = await readJson(req, res);
     if (!payload) return;
     if (!paywallEnabled()) { sendJson(res, 400, {error: "Plans aren't available yet. Everything is unlocked for now."}); return; }
@@ -857,8 +887,9 @@ async function handleRequest(req, res) {
     try {
       const account = await loadAccount(email, true);
       if (path === "/api/v1/checkout") {
-        if (account.paid) { sendJson(res, 409, {error: account.comped ? "This account already has Pro." : "You already have a plan. Use Manage subscription to change it."}); return; }
-        sendJson(res, 200, {url: await stripe.checkout(account, payload.plan, publicBase(req))});
+        if (account.paid) { sendJson(res, 409, {paid: true, error: account.comped ? "This account already has Pro." : "You already have a plan. Use Manage subscription to change it."}); return; }
+        const plan = PLANS[payload.plan] ? payload.plan : "weekly";
+        sendJson(res, 200, {url: await stripe.checkout(account, plan, publicBase(req))});
       } else if (account.comped) {
         sendJson(res, 400, {error: "This account is comped. There is no Stripe subscription to manage."});
       } else {
@@ -953,7 +984,7 @@ async function handleRequest(req, res) {
       })).filter(item => item.image) : [],
     })).filter(question => question.title.trim());
     if (!questions.length) { sendJson(res, 400, {error: "No quiz questions to answer."}); return; }
-    const grant = await entitle(req, res);
+    const grant = await entitle(req, res, questions.length);
     if (!grant) return;
     if (!allowQuestions(install, res, questions.length)) return;
     const controller = new AbortController();

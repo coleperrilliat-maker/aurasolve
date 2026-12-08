@@ -3,8 +3,22 @@ process.env.INSTALL_SECRET = 'unit-test-secret';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createServer, setBillingDeps} from '../server/index.js';
-import {createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, pkceChallenge, createStripe, normalizeEmail, verifyStripeEvent} from '../server/billing.js';
+import {createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, pkceChallenge, createStripe, normalizeEmail, verifyStripeEvent, freeAllowance, upgradeMessage, dayKey} from '../server/billing.js';
 import crypto from 'node:crypto';
+
+test('free allowance gives 10 questions every day and resets the next day', () => {
+  const day1 = Date.UTC(2026, 0, 10, 15, 0, 0);
+  const day2 = Date.UTC(2026, 0, 11, 0, 1, 0);
+  assert.equal(freeAllowance({used: 0, day: '', now: day1, total: 10}).freeLeft, 10);
+  assert.equal(freeAllowance({used: 9, day: dayKey(day1), now: day1, total: 10}).freeLeft, 1);
+  const usedUp = freeAllowance({used: 10, day: dayKey(day1), now: day1, total: 10});
+  assert.equal(usedUp.freeLeft, 0);
+  assert.match(upgradeMessage(usedUp), /10 free questions for today/);
+  assert.match(upgradeMessage(usedUp), /\$8\.99\/week/);
+  const nextDay = freeAllowance({used: 10, day: dayKey(day1), now: day2, total: 10});
+  assert.equal(nextDay.freeUsed, 0);
+  assert.equal(nextDay.freeLeft, 10);
+});
 
 test('stripe webhooks only accept a fresh signed payload', () => {
   const raw = JSON.stringify({id: 'evt_1', type: 'invoice.paid'});
@@ -73,7 +87,7 @@ test('a login handoff works only for the extension that started it, and only onc
   assert.equal((await redeem(verifier)).status, 400);
 });
 
-test('checkout creates prices once and gives the $1 trial or intro price only on a first subscription', async () => {
+test('checkout charges the weekly price up front and keeps the monthly intro on a first subscription', async () => {
   process.env.STRIPE_SECRET_KEY = 'sk_test_x';
   const calls = [];
   const fake = async (url, options) => {
@@ -87,13 +101,13 @@ test('checkout creates prices once and gives the $1 trial or intro price only on
     if (pathname.startsWith('/v1/coupons/')) return {ok: false, status: 404, json: async () => ({error: {message: 'No such coupon'}})};
     if (pathname === '/v1/coupons') return json({id: body.get('id')});
     if (pathname === '/v1/checkout/sessions') {
-      if (body.get('ui_mode') === 'elements') {
-        assert.equal(options.headers['Stripe-Version'], '2026-09-30.endive');
-        assert.equal(body.get('success_url'), null);
-        assert.match(body.get('return_url'), /session_id=\{CHECKOUT_SESSION_ID\}$/);
-        assert.match(body.get('integration_identifier'), /^aurasolve_checkout_[a-z]{8}$/);
-        return json({client_secret: 'cs_secret'});
-      }
+      assert.equal(options.headers['Stripe-Version'], '2026-11-18.endive');
+      assert.equal(body.get('ui_mode'), null);
+      assert.equal(body.get('payment_method_types[0]'), null);
+      assert.equal(body.get('payment_method_collection'), 'always');
+      assert.match(body.get('success_url'), /\/account\?checkout=complete&session_id=\{CHECKOUT_SESSION_ID\}$/);
+      assert.match(body.get('cancel_url'), /\/pay\?canceled=1$/);
+      assert.match(body.get('integration_identifier'), /^aurasolve_checkout_[a-z]{8}$/);
       const extra = body.get('line_items[1][price]') ? `+${body.get('line_items[1][price]')}` : '';
       const trial = body.get('subscription_data[trial_period_days]') ? `/trial${body.get('subscription_data[trial_period_days]')}` : '';
       return json({url: `https://checkout.test/${body.get('line_items[0][price]')}${extra}${trial}/${body.get('discounts[0][coupon]') || 'full'}`});
@@ -101,20 +115,52 @@ test('checkout creates prices once and gives the $1 trial or intro price only on
     assert.fail(`unexpected ${pathname}${search}`);
   };
   const stripe = createStripe(fake);
-  const first = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'weekly', 'https://x');
-  assert.equal(first, 'https://checkout.test/price_aurasolve_weekly+price_aurasolve_trial_fee/trial3/full');
-  const returning = await stripe.checkout({customerId: 'cus_1', hadSubscription: true}, 'weekly', 'https://x');
+  const first = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: false}, 'weekly', 'https://x');
+  assert.equal(first, 'https://checkout.test/price_aurasolve_weekly/full');
+  const returning = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: true}, 'weekly', 'https://x');
   assert.equal(returning, 'https://checkout.test/price_aurasolve_weekly/full');
-  const monthly = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'monthly', 'https://x');
+  const monthly = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: false}, 'monthly', 'https://x');
   assert.equal(monthly, 'https://checkout.test/price_aurasolve_monthly/aurasolve_first_month');
-  const again = await stripe.checkout({customerId: 'cus_1', hadSubscription: true}, 'monthly', 'https://x');
+  const again = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: true}, 'monthly', 'https://x');
   assert.equal(again, 'https://checkout.test/price_aurasolve_monthly/full');
-  const yearly = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'yearly', 'https://x');
+  const yearly = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: false}, 'yearly', 'https://x');
   assert.equal(yearly, 'https://checkout.test/price_aurasolve_yearly/full');
-  const embedded = await stripe.checkout({customerId: 'cus_1', hadSubscription: false}, 'weekly', 'https://x', 'elements');
-  assert.equal(embedded.clientSecret, 'cs_secret');
   assert.equal(calls.filter(call => call === 'POST /v1/products').length, 1);
-  assert.equal(calls.filter(call => call === 'POST /v1/prices').length, 4);
+  assert.equal(calls.filter(call => call === 'POST /v1/prices').length, 3);
+  delete process.env.STRIPE_SECRET_KEY;
+});
+
+test('account finds active subscription across duplicate Stripe customers and creates customers idempotently', async () => {
+  process.env.STRIPE_SECRET_KEY = 'sk_test_x';
+  const idempotencyKeys = [];
+  const stripe = createStripe(async (url, options) => {
+    const {pathname, searchParams} = new URL(url);
+    const json = data => ({ok: true, status: 200, json: async () => data});
+    if (pathname === '/v1/customers' && options.method === 'GET') {
+      if (searchParams.get('email') === 'dup@x.co') return json({data: [{id: 'cus_empty', metadata: {}}, {id: 'cus_paid', metadata: {}}]});
+      return json({data: []});
+    }
+    if (pathname === '/v1/customers' && options.method === 'POST') {
+      idempotencyKeys.push(options.headers['Idempotency-Key']);
+      return json({id: 'cus_new', metadata: {free_used: 0}});
+    }
+    if (pathname === '/v1/subscriptions') {
+      const cid = searchParams.get('customer');
+      if (cid === 'cus_paid') return json({data: [{status: 'active', current_period_end: 2_000_000_000, items: {data: [{price: {lookup_key: 'aurasolve_weekly'}}]}}]});
+      return json({data: []});
+    }
+    assert.fail(`unexpected ${pathname}`);
+  });
+  const dup = await stripe.account('dup@x.co');
+  assert.equal(dup.paid, true);
+  assert.equal(dup.customerId, 'cus_paid');
+  assert.equal(dup.plan, 'weekly');
+  assert.equal(dup.hadSubscription, true);
+
+  const fresh = await stripe.account('new@x.co');
+  assert.equal(fresh.paid, false);
+  assert.equal(fresh.customerId, 'cus_new');
+  assert.match(idempotencyKeys[0], /^cust_[a-f0-9]{24}$/);
   delete process.env.STRIPE_SECRET_KEY;
 });
 
@@ -234,5 +280,5 @@ test('with no Stripe key sign-in is still required but a plan is not', async t =
   const signed = await fetch(base + '/api/v1/solve', {method: 'POST', body: JSON.stringify({mode: 'field', snapshot: {}}), headers: {authorization: `Bearer ${token}`, 'x-aurasolve-session': issueSession('signed@example.com')}});
   assert.notEqual(signed.status, 402);
   const plans = await (await fetch(base + '/api/v1/plans')).json();
-  assert.deepEqual(plans.plans.map(plan => plan.price), ['$1 for 3 days', '$4.99 first month', '$40.00/year']);
+  assert.deepEqual(plans.plans.map(plan => plan.price), ['$8.99/week', '$4.99 first month', '$40.00/year']);
 });

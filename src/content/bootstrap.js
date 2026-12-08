@@ -1,13 +1,52 @@
 // Chrome can run this file more than once in the same page (extension reload,
 // popup re-injection), so it must not declare anything at the top level.
 (() => {
+  // Shortcut and Solve-mode state live here so ⌘⇧X works even if app.js fails
+  // or hasn't finished importing yet, and across every frame on matching sites.
+  const applyHighlightState = value => {
+    const on = Boolean(value);
+    globalThis.__auraHighlight = on;
+    globalThis.__auraSetHighlight?.(on);
+  };
+  if (!globalThis.__auraHighlightSync) {
+    globalThis.__auraHighlightSync = true;
+    try {
+      chrome.runtime.onMessage.addListener(message => {
+        if (message?.type === 'highlightChanged') applyHighlightState(message.on);
+      });
+    } catch {}
+    try {
+      chrome.runtime.sendMessage({type: 'highlightHere'}).then(response => {
+        if (response?.ok && globalThis.__auraHighlight === undefined) applyHighlightState(response.data?.on);
+      }).catch(() => {});
+    } catch {}
+  }
+  if (!globalThis.__auraShortcutWatch && typeof window !== 'undefined') {
+    globalThis.__auraShortcutWatch = true;
+    window.addEventListener('keydown', event => {
+      if (!event || event.repeat || event.altKey || event.isComposing) return;
+      if (!(event.metaKey || event.ctrlKey) || !event.shiftKey) return;
+      if (String(event.key || '').toLowerCase() !== 'x' && event.code !== 'KeyX') return;
+      event.preventDefault();
+      event.stopPropagation();
+      globalThis.__auraLastShortcut = Date.now();
+      try {
+        chrome.runtime.sendMessage({type: 'toggleHighlight'}).then(response => {
+          if (response?.ok) applyHighlightState(response.data?.on);
+          else if (response?.code === 'paywall') globalThis.__auraShowPaywall?.(response.error);
+        }).catch(() => {});
+      } catch {}
+    }, true);
+  }
   // Highlight lives in this file because Chrome loads it directly.
-  if (!globalThis.__auraProbe) {
+  if (!globalThis.__auraProbe && typeof document !== 'undefined') {
     globalThis.__auraProbe = true;
     const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
     const blankOption = value => !value || /^(select|\[ select \]|\[ choose \])$/i.test(value);
     const letterOf = index => String.fromCharCode(65 + index);
     const cache = new Map();
+    const mcCache = new Map();
+    const mcInFlight = new Map();
     const pending = new WeakSet();
     const INTRO = {
       radio: 'Reply with only the letter of the correct choice.',
@@ -204,13 +243,177 @@
       });
       return wrote;
     };
-    const solve = async root => {
+    let lastHandled = null;
+    let selectionVersion = 0;
+    let restoringSelection = false;
+    let restoreTimer = null;
+
+    const captureSelection = selection => {
+      if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
+      try {
+        return {
+          range: selection.getRangeAt(0).cloneRange(),
+          anchorNode: selection.anchorNode,
+          anchorOffset: selection.anchorOffset,
+          focusNode: selection.focusNode,
+          focusOffset: selection.focusOffset,
+          text: selection.toString(),
+        };
+      } catch {
+        return null;
+      }
+    };
+
+    const sameSelection = (a, b) => Boolean(
+      a && b &&
+      a.anchorNode === b.anchorNode &&
+      a.anchorOffset === b.anchorOffset &&
+      a.focusNode === b.focusNode &&
+      a.focusOffset === b.focusOffset &&
+      a.text === b.text
+    );
+
+    const withPreservedSelection = async (saved, expectedVersion, run) => {
+      const shouldRestore = Boolean(saved?.range && selectionVersion === expectedVersion);
+      if (shouldRestore) {
+        clearTimeout(restoreTimer);
+        restoringSelection = true;
+      }
+      try {
+        return await run();
+      } finally {
+        if (shouldRestore) {
+          try {
+            if (saved.range.startContainer?.isConnected && saved.range.endContainer?.isConnected) {
+              const selection = getSelection();
+              if (selection) {
+                selection.removeAllRanges();
+                selection.addRange(saved.range);
+                lastHandled = captureSelection(selection) || saved;
+              }
+            }
+          } catch {}
+          clearTimeout(restoreTimer);
+          restoreTimer = setTimeout(() => { restoringSelection = false; }, 50);
+        }
+      }
+    };
+
+    const showPaywallCard = message => {
+      if (typeof document === 'undefined' || !document.documentElement) return;
+      document.getElementById('aurasolve-upgrade-card')?.remove();
+      const host = document.createElement('div');
+      host.id = 'aurasolve-upgrade-card';
+      host.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;';
+      const shadow = host.attachShadow ? host.attachShadow({mode: 'open'}) : host;
+      shadow.innerHTML = `<style>
+        .card{box-sizing:border-box;width:min(330px,calc(100vw - 32px));padding:18px 18px 14px;border-radius:20px;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);color:#142033;box-shadow:0 18px 48px rgba(20,32,51,.22),0 0 0 1px rgba(20,32,51,.08);font:400 13.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;text-align:center}
+        .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;text-align:left}
+        .head strong{font-size:17px;font-weight:650;letter-spacing:-.02em}
+        .x{width:26px;height:26px;border:0;border-radius:8px;background:#f2f4f8;color:#475467;font-size:17px;line-height:1;cursor:pointer}
+        p{margin:0 0 14px;color:#5d6b82;font-size:13px;text-align:left}
+        .go{width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:14px;background:#1f6feb;color:#fff;font:600 15.5px/1.2 inherit;box-shadow:0 8px 20px rgba(31,111,235,.28);cursor:pointer}
+        .go:hover{background:#1554c0}
+        .go:disabled{opacity:.65;cursor:wait}
+        .sub{margin:8px 0 0;color:#667085;font-size:11.5px;text-align:center}
+      </style><div class="card" role="dialog" aria-label="Upgrade to AuraSolve Pro">
+        <div class="head"><strong>Upgrade to Pro</strong><button class="x" type="button" aria-label="Close">×</button></div>
+        <p class="msg"></p>
+        <button class="go" type="button">Upgrade</button>
+        <div class="sub">$8.99/week · Unlimited questions · Cancel anytime</div>
+      </div>`;
+      shadow.querySelector('.msg').textContent = message || "You've used your 10 free questions for today. Upgrade to Pro for $8.99/week for unlimited questions, or come back tomorrow.";
+      const close = () => host.remove();
+      shadow.querySelector('.x').onclick = close;
+      const go = shadow.querySelector('.go');
+      go.onclick = async () => {
+        go.disabled = true;
+        go.textContent = 'Opening checkout…';
+        try {
+          await chrome.runtime.sendMessage({type: 'startCheckout', plan: 'weekly'});
+          close();
+        } catch {
+          go.disabled = false;
+          go.textContent = 'Upgrade';
+        }
+      };
+      document.documentElement.append(host);
+    };
+    globalThis.__auraShowPaywall = showPaywallCard;
+    const checkResponse = response => {
+      if (response?.ok) return;
+      if (response?.code === 'paywall') showPaywallCard(response.error);
+      throw Object.assign(new Error(response?.error || 'AuraSolve could not answer.'), {code: response?.code});
+    };
+
+    const solveCanvasMC = async (root, savedSelection, expectedVersion) => {
+      const mc = globalThis.__auraCanvasMC;
+      if (!mc) return;
+      const extracted = mc.extractCanvasMC(root);
+      if (!extracted) return;
+
+      let reply = mcCache.get(extracted.fingerprint);
+      if (!reply) {
+        let req = mcInFlight.get(extracted.fingerprint);
+        if (!req) {
+          req = chrome.runtime.sendMessage({
+            type: 'quickSolve',
+            prompt: extracted.prompt,
+            effort: extracted.effort,
+            needsVision: extracted.needsVision,
+            rect: extracted.rect,
+            devicePixelRatio: extracted.devicePixelRatio,
+            fullTab: extracted.fullTab,
+          }).finally(() => { mcInFlight.delete(extracted.fingerprint); });
+          mcInFlight.set(extracted.fingerprint, req);
+        }
+        const response = await req;
+        checkResponse(response);
+        reply = String(response.data?.reply || '').trim();
+        if (!reply) throw new Error('AuraSolve did not return an answer.');
+      }
+
+      if (extracted.kind === 'dropdown') {
+        const parsed = mc.parseDropdownReply(reply, extracted.dropdowns);
+        if (!parsed) throw new Error(`AuraSolve could not match reply "${reply}" to dropdown options.`);
+        const result = await withPreservedSelection(savedSelection, expectedVersion, () => mc.selectAndVerifyDropdowns(extracted.dropdowns, parsed.picks));
+        if (!result.ok) throw new Error('AuraSolve could not verify dropdown selections.');
+        mcCache.set(extracted.fingerprint, reply);
+        return;
+      }
+
+      if (extracted.kind === 'text') {
+        const parsed = mc.parseTextReply(reply, extracted.fields);
+        if (!parsed) throw new Error(`AuraSolve could not parse reply "${reply}" for written fields.`);
+        const result = await withPreservedSelection(savedSelection, expectedVersion, () => mc.fillAndVerifyTextFields(extracted.fields, parsed.values));
+        if (!result.ok) throw new Error('AuraSolve could not verify written answer in input box.');
+        mcCache.set(extracted.fingerprint, reply);
+        return;
+      }
+
+      if (extracted.kind === 'checkbox') {
+        const parsed = mc.parseCheckboxReply(reply, extracted.choices);
+        if (!parsed) throw new Error(`AuraSolve could not match reply "${reply}" to choices.`);
+        const result = await withPreservedSelection(savedSelection, expectedVersion, () => mc.selectAndVerifyCheckboxes(extracted.choices, parsed.indices));
+        if (!result.ok) throw new Error(`AuraSolve could not verify selection of choices ${parsed.letters.join(', ')}.`);
+        mcCache.set(extracted.fingerprint, reply);
+        return;
+      }
+
+      const parsed = mc.parseChoiceReply(reply, extracted.choices);
+      if (!parsed) throw new Error(`AuraSolve could not match reply "${reply}" to a choice.`);
+
+      const result = await withPreservedSelection(savedSelection, expectedVersion, () => mc.selectAndVerifyChoice(extracted.choices, parsed.index));
+      if (!result.ok) throw new Error(`AuraSolve could not verify selection of choice ${parsed.letter}.`);
+      mcCache.set(extracted.fingerprint, reply);
+    };
+    const solve = async (root, savedSelection, expectedVersion) => {
       const packed = pack(root);
       if (!packed) return;
       let lines = cache.get(packed.key);
       if (!lines) {
         const response = await chrome.runtime.sendMessage({type: 'quickSolve', prompt: packed.prompt});
-        if (!response?.ok) throw new Error(response?.error || 'AuraSolve could not answer.');
+        checkResponse(response);
         lines = answerLines(response.data?.reply);
         if (lines.length === 1 && packed.kind === 'dropdown' && packed.menus.length > 1) {
           const parts = lines[0].split(/\s*(?:,|;|\||\/)\s*/).filter(Boolean);
@@ -218,27 +421,134 @@
         }
         if (!lines.length) throw new Error('AuraSolve did not return an answer.');
       }
-      if (apply(packed, lines)) cache.set(packed.key, lines);
+      const applied = await withPreservedSelection(savedSelection, expectedVersion, () => apply(packed, lines));
+      if (applied) cache.set(packed.key, lines);
     };
+    const solveGoogleForm = async (root, savedSelection, expectedVersion) => {
+      const gf = globalThis.__auraGForms;
+      if (!gf) return solve(root, savedSelection, expectedVersion);
+      const extracted = gf.extractGoogleFormQuestion(root);
+      if (!extracted) return;
+
+      let reply = mcCache.get(extracted.fingerprint);
+      if (!reply) {
+        let req = mcInFlight.get(extracted.fingerprint);
+        if (!req) {
+          req = chrome.runtime.sendMessage({
+            type: 'quickSolve',
+            prompt: extracted.prompt,
+            effort: extracted.effort,
+            needsVision: extracted.needsVision,
+            rect: extracted.rect,
+            devicePixelRatio: extracted.devicePixelRatio,
+            fullTab: extracted.fullTab,
+          }).finally(() => { mcInFlight.delete(extracted.fingerprint); });
+          mcInFlight.set(extracted.fingerprint, req);
+        }
+        const response = await req;
+        checkResponse(response);
+        reply = String(response.data?.reply || '').trim();
+        if (!reply) throw new Error('AuraSolve did not return an answer.');
+      }
+
+      await withPreservedSelection(savedSelection, expectedVersion, () => gf.applyGoogleFormReply(extracted, reply));
+      mcCache.set(extracted.fingerprint, reply);
+    };
+    const hostName = typeof location !== 'undefined' ? location.hostname : '';
+    const hostPort = typeof location !== 'undefined' ? location.port : '';
+    const pathName = typeof location !== 'undefined' ? location.pathname || '' : '';
+    const isPearsonHost = /(^|\.)(pearson\.com|pearsoncmg\.com|mypearson\.com|mathxl\.com|mymathlab\.com|pearsonmylabandmastering\.com)$/i.test(hostName);
+    const isCanvasHost = /(^|\.)instructure\.com$/i.test(hostName) || /^canvas\./i.test(hostName) || ((hostName === 'localhost' || hostName === '127.0.0.1') && hostPort === '3000');
+    const isGoogleFormHost = hostName === 'docs.google.com' || ((hostName === 'localhost' || hostName === '127.0.0.1') && /^\/forms(\/|$)/.test(pathName));
+
+    const findCanvasContainer = n => {
+      if (isPearsonHost) return null;
+      const el = n?.nodeType === 1 ? n : n?.parentElement;
+      if (!el) return null;
+      // On Pearson/generic pages, never hijack a generic .question or [data-testid="question"]
+      // that belongs to MyMathLab / app.js.
+      if (!isCanvasHost) {
+        if (el.closest?.('[data-aura-question], div[id*="xl_player_layout"], .eqEditor, .xlFillin')) return null;
+        return el.closest?.('.question_holder, .display_question, [data-automation="quiz_question"]') || null;
+      }
+      return globalThis.__auraCanvasMC?.findQuestionContainer?.(el) || el.closest?.('.question_holder, .display_question') || null;
+    };
+
+    const findFormContainer = n => {
+      if (isPearsonHost) return null;
+      const el = n?.nodeType === 1 ? n : n?.parentElement;
+      if (!el) return null;
+      if (!isGoogleFormHost && !el.closest?.('.Qr7Oae')) return null;
+      return globalThis.__auraGForms?.findFormQuestion?.(el) || (() => {
+        const f = el.closest?.('.Qr7Oae, [role="listitem"]');
+        return f?.querySelector?.('[role="heading"]') ? f : null;
+      })();
+    };
+
     const go = () => {
+      if (!globalThis.__auraHighlight) return;
       const selection = getSelection();
       if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return;
-      const node = selection.anchorNode;
-      const el = node?.nodeType === 1 ? node : node?.parentElement;
-      if (!el || el.closest('input, textarea, select')) return;
-      const holder = el.closest('.question_holder, .display_question');
-      const form = holder ? null : el.closest('.Qr7Oae, [role="listitem"]');
-      const root = holder || (form?.querySelector('[role="heading"]') ? form : null);
-      if (!root || !root.contains(selection.focusNode) || pending.has(root)) return;
+      const current = captureSelection(selection);
+      if (!current || sameSelection(current, lastHandled)) return;
+      const nodeEl = n => (n?.nodeType === 1 ? n : n?.parentElement);
+      const anchorEl = nodeEl(selection.anchorNode);
+      const focusEl = nodeEl(selection.focusNode);
+      if (!anchorEl || (anchorEl.closest('input, textarea, select') && focusEl?.closest?.('input, textarea, select'))) return;
+      const holder = findCanvasContainer(anchorEl) || findCanvasContainer(focusEl);
+      const otherHolder = findCanvasContainer(focusEl);
+      if (holder && (!otherHolder || otherHolder === holder)) {
+        if (pending.has(holder)) return;
+        pending.add(holder);
+        lastHandled = current;
+        const version = selectionVersion;
+        solveCanvasMC(holder, current, version)
+          .catch(error => {
+            lastHandled = null;
+            console.warn('AuraSolve:', error?.message || error);
+          })
+          .finally(() => pending.delete(holder));
+        return;
+      }
+      const root = findFormContainer(anchorEl) || findFormContainer(focusEl);
+      const otherRoot = findFormContainer(focusEl);
+      if (!root || (otherRoot && otherRoot !== root) || pending.has(root)) return;
       pending.add(root);
-      selection.removeAllRanges();
-      solve(root).catch(error => console.warn('AuraSolve:', error?.message || error)).finally(() => pending.delete(root));
+      lastHandled = current;
+      const version = selectionVersion;
+      solveGoogleForm(root, current, version)
+        .catch(error => {
+          lastHandled = null;
+          console.warn('AuraSolve:', error?.message || error);
+        })
+        .finally(() => pending.delete(root));
     };
     document.getElementById('aurasolve-status')?.remove();
+    document.addEventListener('selectionchange', () => {
+      if (restoringSelection) return;
+      selectionVersion++;
+      const selection = getSelection();
+      if (!selection || selection.isCollapsed || selection.rangeCount === 0) lastHandled = null;
+    }, true);
     document.addEventListener('mouseup', go, true);
     document.addEventListener('pointerup', () => setTimeout(go, 0), true);
-    document.addEventListener('keyup', event => { if (event.key === 'Shift' || event.shiftKey) setTimeout(go, 0); }, true);
+    document.addEventListener('keyup', event => {
+      if (Date.now() - (globalThis.__auraLastShortcut || 0) < 400) return;
+      if (String(event.key || '').toLowerCase() === 'x' || event.code === 'KeyX') return;
+      if (event.key === 'Shift' || event.shiftKey) setTimeout(go, 0);
+    }, true);
   }
+  // Canvas and Google Forms run directly in canvas-mc.js + bootstrap.js and
+  // do not need the Pearson app.js module graph.
+  const host = typeof location !== 'undefined' ? location.hostname : '';
+  const port = typeof location !== 'undefined' ? location.port : '';
+  const skipApp =
+    /(^|\.)instructure\.com$/i.test(host) ||
+    /^canvas\./i.test(host) ||
+    host === 'docs.google.com' ||
+    ((host === 'localhost' || host === '127.0.0.1') && port === '3000');
+  if (skipApp) return;
+
   // A tab that outlived an extension reload keeps a dead copy; start a fresh one.
   const alive = () => { try { return Boolean(chrome.runtime?.id) && globalThis.__auraAlive?.() !== false; } catch { return false; } };
   if (globalThis.__auraReady && alive()) return;

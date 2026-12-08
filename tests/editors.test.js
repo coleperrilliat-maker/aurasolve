@@ -21,6 +21,23 @@ test('MathQuill uses its value API and checks retained LaTeX',async()=>{
   assert.deepEqual(await editorBridge({op:'write',key:f.el.dataset.auraEditorKey,adapter:'mathquill',value:'\\frac{1}{2}'}),{filled:true});
   assert.equal(f.value(),'\\frac{1}{2}');assert.deepEqual(f.events,['input','change']);
 });
+test('MathQuill accepts equivalent LaTeX rewritten by MathQuill (\\left/\\right, \\dfrac, \\cdot)',async()=>{
+  let stored='';
+  const el={id:'answer',dataset:{},isConnected:true,disabled:false,readOnly:false,
+    matches:s=>s.includes('.mq-editable-field'),getClientRects:()=>[{}],closest:()=>null,
+    getAttribute:()=>null,removeAttribute:()=>{},dispatchEvent:()=>{}};
+  globalThis.document={hidden:false,querySelectorAll:()=>[el]};
+  globalThis.getComputedStyle=()=>({visibility:'visible'});
+  globalThis.window={MathQuill:{getInterface:()=>()=>({
+    focus(){},
+    latex(v){
+      if(v!==undefined) stored=v.replace(/\(/g,'\\left(').replace(/\)/g,'\\right)').replace(/\\dfrac/g,'\\frac').replace(/\*/g,'\\cdot ');
+      return stored;
+    }
+  })}};
+  editorBridge();
+  assert.deepEqual(await editorBridge({op:'write',key:el.dataset.auraEditorKey,adapter:'mathquill',value:'\\dfrac{1}{2}*(x+1)'}),{filled:true});
+});
 test('unretained values fail and hidden documents cannot write',async()=>{
   const f=fixture('mathquill',false);editorBridge();
   const request={op:'write',key:f.el.dataset.auraEditorKey,adapter:'mathquill',value:'5'};

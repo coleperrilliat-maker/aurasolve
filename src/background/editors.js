@@ -16,7 +16,7 @@ export function editorBridge(request = {op: "discover"}) {
   }
   const dropdownSelector='.xlFillin:not(.disabled), .acctable .inputcell[role="listbox"]:not(.disabled):not(.correct), .acctable table.dijitSelect[role="listbox"]:not(.dijitDisabled):not(.dijitSelectDisabled), .acctable select:not([disabled]), .dijitSelect, [role="listbox"][aria-haspopup], [role="combobox"], [aria-haspopup="listbox"]';
   const arrowSelector='.xlFillinArrow, .dijitArrowButtonInner, .dijitArrowButton, .dijitDownArrowButton, [data-dojo-attach-point*="titleNode"]';
-  const selector = `.mq-editable-field, .mathquill-editable, span.eqEditor.inputField, span.eqEditor[widgetid], .acctable .inputcell[role="textbox"], ${dropdownSelector}`;
+  const selector = `.mq-editable-field, .mathquill-editable, math-field, span.eqEditor.inputField, span.eqEditor[widgetid], .acctable .inputcell[role="textbox"], ${dropdownSelector}`;
   // The open reason list is a Dojo popup under body, not inside .xlFillin.
   // #FL1_menu holds tr[role=option]. tr#FL1_blank is the empty choice.
   // The reason words live on a nested equation label, and the option tr's
@@ -203,10 +203,13 @@ export function editorBridge(request = {op: "discover"}) {
     }
     if (el.matches('.mq-editable-field, .mathquill-editable')) {
       try {
-        const mq = window.MathQuill?.getInterface?.(2)?.(el);
+        const mq = window.MathQuill?.getInterface?.(2)?.(el) || window.MathQuill?.getInterface?.(1)?.(el) || (typeof window.MathQuill === 'function' ? window.MathQuill(el) : null);
         if (mq && typeof mq.latex === 'function' && typeof mq.focus === 'function')
           return {name:'mathquill', read:()=>mq.latex(), write:value=>{mq.focus();mq.latex(value);}};
       } catch {}
+    }
+    if (el.matches?.('math-field') && typeof el.getValue === 'function' && typeof el.setValue === 'function') {
+      return {name:'mathquill', read:()=>String(el.getValue() ?? ''), write:value=>{el.focus?.();el.setValue(value);}};
     }
     try {
       const registry=window.dijit?.registry || window.dijit;
@@ -408,11 +411,22 @@ export function editorBridge(request = {op: "discover"}) {
   try {
   const written=adapter.write(request.value);
   const finish=()=>{
-  const normalize = value => String(value).replace(/\s+/g,'');
+  if (typeof adapter.settled === 'function' && adapter.settled(request.value)?.filled) {
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+    return {filled:true};
+  }
+  const normalize = value => String(value ?? '').replace(/\s+/g,'');
+  const normLatex = value => normalize(value)
+    .replace(/[\u2212\u2013\u2014]/g,'-')
+    .replace(/\\(?:left|right|big|Big|bigg|Bigg|!|,|;|:)/g,'')
+    .replace(/\\(?:dfrac|tfrac)\b/g,'\\frac')
+    .replace(/\\(?:cdot|times)\b/g,'*');
   const shown = normalize(adapter.read());
   const expected = normalize(request.value);
   const label = normalize(adapter.options?.find(option=>normalize(option.value)===expected)?.label || '');
-  if (shown !== expected && !(label && shown === label))
+  const latexMatch = adapter.name === 'mathquill' && normLatex(adapter.read()) === normLatex(request.value);
+  if (!latexMatch && shown !== expected && !(label && shown === label))
     throw new Error('The math editor did not retain the answer. Review it manually.');
   el.dispatchEvent(new Event('input',{bubbles:true}));
   el.dispatchEvent(new Event('change',{bubbles:true}));

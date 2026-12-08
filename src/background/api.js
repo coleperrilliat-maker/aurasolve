@@ -53,6 +53,7 @@ export async function solve(snapshot, mode, settings, signal) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (data.code === 'paywall') accessCache = null;
     const code = response.status;
     throw Object.assign(new Error(
       data.error ||
@@ -71,7 +72,7 @@ export async function solve(snapshot, mode, settings, signal) {
 export async function ask(messages, image, solve, signal, effort) {
   const response = await callApi("/api/v1/ask", {messages, image: image || undefined, solve: Boolean(solve), ...(effort ? {effort} : {})}, signal);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code});
+  if (!response.ok) { if (data.code === 'paywall') accessCache = null; throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code}); }
   if (!data.reply) throw new Error("AuraSolve returned an empty reply.");
   return data.reply;
 }
@@ -79,21 +80,21 @@ export async function ask(messages, image, solve, signal, effort) {
 export async function quizAnswer(questions, signal, {strong = false} = {}) {
   const response = await callApi("/api/v1/quiz", {questions, strong: Boolean(strong)}, signal);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code});
+  if (!response.ok) { if (data.code === 'paywall') accessCache = null; throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code}); }
   return data.answers || [];
 }
 
 export async function formAnswer(question, signal) {
   const response = await callApi("/api/v1/form", question, signal);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code});
+  if (!response.ok) { if (data.code === 'paywall') accessCache = null; throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code}); }
   return data.answer;
 }
 
 async function accountCall(path, body = {}) {
   const response = await callApi(path, body, AbortSignal.timeout(12000));
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || `AuraSolve request failed (${response.status}).`), {code: data.code});
+  if (!response.ok) throw Object.assign(new Error(data.error || `AuraSolve request failed (${response.status}).`), {status: response.status, code: data.code, paid: data.paid});
   return data;
 }
 export async function plans() {
@@ -102,6 +103,9 @@ export async function plans() {
   return response.json();
 }
 let accessCache = null;
+export function clearAccessCache() {
+  accessCache = null;
+}
 export async function account() {
   const session = await storedSession();
   if (!session) { accessCache = null; return {signedIn: false}; }

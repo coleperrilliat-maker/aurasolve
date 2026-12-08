@@ -20,29 +20,27 @@
     <button id="pay-retry" class="btn btn-ghost" type="button" hidden>Try again</button>
     <div class="pay-grid" id="pay-content" hidden>
       <section class="pay-card">
-        <h1 id="pay-title">3 days for $1</h1>
+        <h1 id="pay-title">AuraSolve Pro · $8.99/week</h1>
         <p class="pay-lead" id="pay-account"></p>
-        <p class="pay-lead" id="pay-description">Unlimited solves for 3 days. Then $8.99 a week, cancel anytime.</p>
-        <div id="express-checkout" hidden></div>
-        <p id="pay-or" class="or" hidden>or</p>
-        <div id="payment-element"></div>
-        <button id="pay" class="pay-go" type="button" disabled>Start my $1 trial</button>
+        <p class="pay-lead" id="pay-description">Unlimited solves every day. No trial. Cancel anytime.</p>
+        <ul class="pay-points">
+          <li>Unlimited solves on Canvas, Google Forms, and MyMathLab</li>
+          <li>Instant highlight-to-solve, screenshot fill, and AutoPilot</li>
+          <li>Apple Pay, Google Pay, Link, and cards supported by Stripe</li>
+          <li>Cancel anytime in one click from your account</li>
+        </ul>
+        <button id="pay" class="pay-go" type="button">Upgrade to Pro · $8.99/week</button>
         <button id="pay-logout" class="pay-logout" type="button">Sign out</button>
       </section>
       <aside class="pay-card pay-summary">
         <h2>Your order</h2>
-        <div class="pay-line"><span id="line-label">3-day trial</span><strong id="line-price">$1.00</strong></div>
-        <div class="pay-line"><span>Then weekly</span><strong>$8.99</strong></div>
-        <div class="pay-due"><span>Total due today</span><strong id="due">$1.00</strong></div>
-        <ul class="pay-points">
-          <li>Unlimited solves on quizzes and homework</li>
-          <li>AutoPilot and screenshot fill</li>
-          <li>Cancel anytime from your account</li>
-        </ul>
-        <p class="pay-secure">Secure checkout powered by Stripe</p>
+        <div class="pay-line"><span id="line-label">AuraSolve Pro</span><strong id="line-price">$8.99</strong></div>
+        <div class="pay-line"><span>Billed</span><strong>Every week</strong></div>
+        <div class="pay-due"><span>Total due today</span><strong id="due">$8.99</strong></div>
+        <p class="pay-secure">Hosted securely by Stripe · Your extension unlocks automatically</p>
       </aside>
     </div>
   </main>
-  <script src="pay.js?v=7" type="module"></script>
+  <script src="pay.js?v=9" type="module"></script>
 </body>
 </html>

@@ -23,5 +23,5 @@ export function safeNext(value) {
   if(typeof value!=='string' || !value.startsWith('/') || value.startsWith('//'))return '';
   try{const url=new URL(value,location.origin);return url.origin===location.origin && ['/start','/account','/pay','/install','/metrics'].includes(url.pathname)?url.pathname+url.search:'';}catch{return '';}
 }
-export const startDestination=session=>!session?.signedIn?'/login?next=/start':session.paywall && !session.paid?'/pay':'/account';
+export const startDestination=session=>!session?.signedIn?'/login?next=/start':session.paywall && !session.paid && !(session.freeLeft>0)?'/pay':'/account';
 export async function signOut() {await post('/api/v1/auth/web/logout');pending=null;try{localStorage.setItem('aura-session-change',String(Date.now()));}catch{}}

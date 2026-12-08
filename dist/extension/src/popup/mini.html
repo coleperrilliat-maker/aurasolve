@@ -4,16 +4,20 @@
   <meta charset="utf-8">
   <title>AuraSolve</title>
   <link rel="stylesheet" href="mini.css">
+  <link rel="stylesheet" href="access-gate.css">
 </head>
 <body>
-  <section class="gate" id="gate" hidden>
-    <img src="../../icons/icon-128.png" alt="" width="72" height="72">
-    <h1>AuraSolve</h1>
-    <p>Log in to get started.</p>
-    <button id="gate-login" class="primary" type="button">Log in</button>
-    <p id="gate-note" class="note error" aria-live="polite"></p>
-  </section>
-
+<section class="access-gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-copy">
+  <div class="access-gate-card">
+    <img src="../../icons/icon-128.png" alt="" width="52" height="52">
+    <h1 id="gate-title">Sign in to use AuraSolve</h1><p id="gate-copy">Sign in before using the switch, screenshots, or chat.</p>
+    <button id="gate-login" class="gate-primary" type="button" hidden>Sign in</button>
+    <button id="gate-retry" class="gate-link" type="button" hidden>Try again</button>
+    <button id="gate-signout" class="gate-link" type="button" hidden>Sign out</button>
+    <p id="gate-note" role="status" aria-live="polite"></p>
+  </div>
+</section>
+<div id="access-content">
   <section class="page" data-page="home">
     <header class="top">
       <img src="../../icons/icon-48.png" alt="" width="28" height="28">
@@ -34,24 +38,16 @@
     <button id="home-highlight" class="power" type="button" role="switch" aria-checked="false" aria-label="Solve mode">
       <span class="power-copy">
         <strong>Solve mode</strong>
-        <small class="howto">Turn on, then highlight a question</small>
+        <small class="howto">Reads every question. Highlight a word to fill that one.</small>
         <small id="home-highlight-state">Off · ⌘⇧X</small>
       </span>
       <span class="power-track" aria-hidden="true"><span class="power-knob"></span></span>
     </button>
 
     <div class="tiles">
-      <button id="solve" class="tile" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c.35 2.7 1.15 4.1 3.9 4.7-2.75.6-3.55 2-3.9 4.7-.35-2.7-1.15-4.1-3.9-4.7 2.75-.6 3.55-2 3.9-4.7z"/><path d="M17.6 14.2c.2 1.35.6 2.05 1.95 2.35-1.35.3-1.75 1-1.95 2.35-.2-1.35-.6-2.05-1.95-2.35 1.35-.3 1.75-1 1.95-2.35z"/></svg>
-        <span><strong>Solve this</strong><small>Fills the question on screen</small></span>
-      </button>
       <button id="shot" class="tile" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 7.4 9.3 5.6h5.4l1.1 1.8h2A1.7 1.7 0 0 1 19.5 9.1v7.2a1.7 1.7 0 0 1-1.7 1.7H6.2a1.7 1.7 0 0 1-1.7-1.7V9.1a1.7 1.7 0 0 1 1.7-1.7z"/><circle cx="12" cy="12.4" r="2.5"/></svg>
         <span><strong>Screenshot</strong><small>Drag over any question</small></span>
-      </button>
-      <button class="tile" type="button" data-go="autopilot">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 11.2 20.2 4.2 13.4 20.4 11 13.4z"/></svg>
-        <span><strong>AutoPilot</strong><small>Does every question for you</small></span>
       </button>
       <button class="tile" type="button" data-go="chat">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 16.8 5.2 19.2V7.4A2.2 2.2 0 0 1 7.4 5.2h9.2A2.2 2.2 0 0 1 18.8 7.4v6.1a2.2 2.2 0 0 1-2.2 2.2H8.4z"/></svg>
@@ -70,43 +66,6 @@
         Account
       </button>
     </nav>
-  </section>
-
-  <section class="page" data-page="autopilot" hidden>
-    <header class="bar">
-      <button class="back" type="button" data-back aria-label="Back">‹</button>
-      <h1>AutoPilot</h1>
-    </header>
-    <button id="pilot" class="go" type="button">
-      <span id="pilot-title">Start AutoPilot</span>
-      <small id="pilot-text">Ready on this tab</small>
-    </button>
-    <ol class="steps">
-      <li>Open your assignment in this tab</li>
-      <li>Press Start. It answers and moves on by itself</li>
-      <li>It never submits the whole assignment</li>
-    </ol>
-
-    <div class="panel">
-      <div class="row stacked">
-        <span><strong>Speed</strong><small id="pace-text">Waits a random 20–40s, like a person</small></span>
-        <div class="seg" role="radiogroup" aria-label="Speed">
-          <button type="button" role="radio" data-pace="fast" aria-checked="false">Fast</button>
-          <button type="button" role="radio" data-pace="normal" aria-checked="false">Normal</button>
-          <button type="button" role="radio" data-pace="human" aria-checked="true">Human</button>
-        </div>
-      </div>
-      <label class="row" for="question-limit"><span><strong>Questions</strong></span><select id="question-limit"><option value="0" selected>All unfinished</option><option>1</option><option>5</option><option>10</option><option>20</option></select></label>
-    </div>
-
-    <details class="more">
-      <summary>More options</summary>
-      <div class="panel">
-        <label class="row" id="min-label" for="time-min"><span><strong id="min-title">Wait at least</strong></span><select id="time-min"></select></label>
-        <label class="row" id="max-label" for="time-max"><span><strong>Wait at most</strong></span><select id="time-max"></select></label>
-        <label class="row" for="solve-budget"><span><strong>AI solve limit</strong><small>Stops when it reaches this</small></span><select id="solve-budget"><option>50</option><option selected>200</option><option>500</option></select></label>
-      </div>
-    </details>
   </section>
 
   <section class="page chat-page" data-page="chat" hidden>
@@ -159,14 +118,6 @@
         <span><strong>Solve mode</strong><small id="highlight-state">Off</small></span>
         <button id="highlight-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Solve mode"></button>
       </div>
-      <div class="row">
-        <span><strong>Show buttons</strong><small id="buttons-state">Fill and Screenshot on the question</small></span>
-        <button id="buttons-switch" class="switch" type="button" role="switch" aria-checked="true" aria-label="Show buttons"></button>
-      </div>
-      <div class="row">
-        <span><strong>Hide buttons</strong><small id="ghost-state">Invisible, but still clickable</small></span>
-        <button id="ghost" class="switch" type="button" role="switch" aria-checked="false" aria-label="Hide buttons"></button>
-      </div>
     </div>
     <p class="section">Keyboard</p>
     <div class="panel">
@@ -202,8 +153,8 @@
       </div>
       <div id="plans" class="stack plans" hidden></div>
       <button id="subscribe" class="go" type="button" hidden>
-        <span>Unlock for $0.99</span>
-        <small>Pay on aurasolve.io, same account</small>
+        <span>Upgrade to Pro · $8.99/week</span>
+        <small>Unlimited questions · No trial · Cancel anytime</small>
       </button>
       <button id="manage" class="go ghost" type="button" hidden>
         <span>Manage plan</span>
@@ -213,6 +164,7 @@
     </div>
   </section>
 
+</div>
   <script type="module" src="mini.js"></script>
 </body>
 </html>

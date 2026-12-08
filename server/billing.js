@@ -5,8 +5,8 @@ import crypto from "node:crypto";
 // Nothing about payments is kept on this server, so redeploys lose nothing.
 
 export const PLANS = {
-  weekly: {lookup: "aurasolve_weekly", amount: 899, interval: "week", trialDays: 3, trialFee: {lookup: "aurasolve_trial_fee", amount: 100},
-    title: "Weekly", price: "$1 for 3 days", then: "Then $8.99 a week"},
+  weekly: {lookup: "aurasolve_weekly", amount: 899, interval: "week",
+    title: "Pro", price: "$8.99/week", then: "Unlimited solves · Cancel anytime"},
   monthly: {lookup: "aurasolve_monthly", amount: 999, interval: "month", introCoupon: "aurasolve_first_month", introOff: 500,
     title: "Monthly", price: "$4.99 first month", then: "then $9.99/month"},
   yearly: {lookup: "aurasolve_yearly", amount: 4000, interval: "year",
@@ -19,10 +19,30 @@ const CODE_MINUTES = 10;
 export function paywallEnabled() {
   return Boolean(process.env.STRIPE_SECRET_KEY?.trim());
 }
+export function dayKey(now = Date.now()) {
+  return new Date(now).toISOString().slice(0, 10);
+}
 export function freeSolves() {
   const value = Number(process.env.FREE_SOLVES);
-  // Hard paywall by default: no free solves unless FREE_SOLVES is set.
-  return Number.isInteger(value) && value >= 0 ? value : 0;
+  // Ten free questions every day, unless FREE_SOLVES overrides it.
+  return Number.isInteger(value) && value >= 0 ? value : 10;
+}
+export function freeAllowance({used = 0, day = "", now = Date.now(), total = freeSolves()} = {}) {
+  const today = dayKey(now);
+  const consumed = day === today ? Math.max(0, Number(used) || 0) : 0;
+  const date = new Date(now);
+  const freeResetsAt = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+  return {
+    freeDay: today,
+    freeUsed: consumed,
+    freeTotal: total,
+    freeLeft: Math.max(0, total - consumed),
+    freeResetsAt,
+  };
+}
+export function upgradeMessage(account) {
+  const total = account?.freeTotal || freeSolves();
+  return `You've used your ${total} free questions for today. Upgrade to Pro for $8.99/week for unlimited questions, or come back tomorrow.`;
 }
 
 function secret() {
@@ -217,14 +237,22 @@ function form(params, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
+const STRIPE_API_VERSION = "2026-11-18.endive";
+
 export function createStripe(fetcher = fetch) {
-  const call = async (method, path, params, version = "2024-06-20") => {
+  const call = async (method, path, params, {version = STRIPE_API_VERSION, idempotencyKey} = {}) => {
     const key = process.env.STRIPE_SECRET_KEY?.trim();
     const query = method === "GET" && params ? `?${form(params)}` : "";
+    const headers = {
+      "Authorization": `Bearer ${key}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Stripe-Version": version,
+      ...(idempotencyKey ? {"Idempotency-Key": idempotencyKey} : {}),
+    };
     const response = await fetcher(`https://api.stripe.com/v1${path}${query}`, {
       method,
       signal: AbortSignal.timeout(10000),
-      headers: {"Authorization": `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded", "Stripe-Version": version},
+      headers,
       body: method === "GET" ? undefined : form(params || {}).toString(),
     });
     const data = await response.json().catch(() => ({}));
@@ -261,11 +289,16 @@ export function createStripe(fetcher = fetch) {
     return ids;
   }
 
+  async function customers(email, create = true) {
+    const found = await call("GET", "/customers", {email, limit: 10});
+    if (found.data?.length) return found.data;
+    if (!create) return [];
+    const idempotencyKey = `cust_${crypto.createHash("sha256").update(email).digest("hex").slice(0, 24)}`;
+    return [await call("POST", "/customers", {email, metadata: {free_day: dayKey(), free_used: 0}}, {idempotencyKey})];
+  }
+
   async function customer(email, create = true) {
-    const found = await call("GET", "/customers", {email, limit: 1});
-    if (found.data?.[0]) return found.data[0];
-    if (!create) return null;
-    return call("POST", "/customers", {email, metadata: {free_used: 0}});
+    return (await customers(email, create))[0] || null;
   }
 
   async function subscriptions(customerId) {
@@ -275,50 +308,61 @@ export function createStripe(fetcher = fetch) {
   return {
     call, prices, customer, subscriptions,
     async account(email) {
-      const person = await customer(email);
-      const subs = await subscriptions(person.id);
-      const live = subs.find(sub => PAID.has(sub.status));
-      const used = Number(person.metadata?.free_used) || 0;
+      const people = await customers(email);
+      const lists = await Promise.all(people.map(person => subscriptions(person.id)));
+      let primary = people[0];
+      let live = null;
+      let hadSubscription = false;
+      for (let i = 0; i < people.length; i++) {
+        const subs = lists[i];
+        if (subs.length) hadSubscription = true;
+        const active = subs.find(sub => PAID.has(sub.status));
+        if (active && !live) { live = active; primary = people[i]; }
+      }
+      const today = dayKey();
+      const used = Math.max(0, ...people.map(person => person.metadata?.free_day === today ? Number(person.metadata?.free_used) || 0 : 0));
+      const allowance = freeAllowance({used, day: today});
       const plan = live ? Object.entries(PLANS).find(([, value]) => value.lookup === live.items?.data?.[0]?.price?.lookup_key)?.[0] || "pro" : null;
       return {
-        email, customerId: person.id, paid: Boolean(live), plan, status: live?.status || null,
+        email, customerId: primary.id, paid: Boolean(live), plan, status: live?.status || null,
         renews: live?.current_period_end ? live.current_period_end * 1000 : null,
         cancelAtPeriodEnd: Boolean(live?.cancel_at_period_end),
-        freeUsed: used, freeTotal: freeSolves(), freeLeft: Math.max(0, freeSolves() - used),
-        hadSubscription: subs.length > 0,
+        ...allowance,
+        hadSubscription,
       };
     },
-    async useFree(customerId, used) {
-      await call("POST", `/customers/${customerId}`, {metadata: {free_used: used + 1}});
+    async useFree(customerId, used, count = 1, day = dayKey()) {
+      const metadata = {
+        free_day: day || dayKey(),
+        free_used: Math.max(0, Number(used) || 0) + Math.max(1, Number(count) || 1),
+      };
+      await call("POST", `/customers/${customerId}`, {metadata});
     },
-    async checkout(account, planName, base, mode = "hosted") {
+    async checkoutSession(sessionId) {
+      return call("GET", `/checkout/sessions/${encodeURIComponent(sessionId)}`);
+    },
+    async checkout(account, planName, base) {
       const plan = PLANS[planName];
       if (!plan) throw Object.assign(new Error("Pick a plan."), {status: 400});
       const ids = await prices();
-      // Intro offers are for a first subscription only, so cancelling and
-      // resubscribing doesn't restart the $1 trial.
+      // Users get 10 free questions per day. Pro ($8.99/week) charges up front with no trial.
       const first = !account.hadSubscription;
       const intro = plan.introCoupon && first;
-      const trial = plan.trialDays && first;
-      const embedded = mode === "elements";
       const suffix = Array.from(crypto.randomBytes(8), byte => "abcdefghijklmnopqrstuvwxyz"[byte % 26]).join("");
       const session = await call("POST", "/checkout/sessions", {
         mode: "subscription",
-        ui_mode: embedded ? "elements" : undefined,
         customer: account.customerId,
-        line_items: [{price: ids[planName], quantity: 1}, ...(trial ? [{price: ids[plan.trialFee.lookup], quantity: 1}] : [])],
+        client_reference_id: account.email || undefined,
+        line_items: [{price: ids[planName], quantity: 1}],
         discounts: intro ? [{coupon: plan.introCoupon}] : undefined,
-        success_url: embedded ? undefined : `${base}/account?checkout=complete`,
-        cancel_url: embedded ? undefined : `${base}/account`,
-        return_url: embedded ? `${base}/account?checkout=complete&session_id={CHECKOUT_SESSION_ID}` : undefined,
-        subscription_data: {metadata: {plan: planName}, trial_period_days: trial ? plan.trialDays : undefined},
-        excluded_payment_method_types: embedded ? ["us_bank_account", "cashapp", "klarna", "affirm", "afterpay_clearpay", "amazon_pay"] : undefined,
-        integration_identifier: embedded ? `aurasolve_checkout_${suffix}` : undefined,
-      }, embedded ? "2026-09-30.endive" : "2024-06-20");
-      if (embedded) {
-        if (!session.client_secret) throw Object.assign(new Error("Checkout didn't start. Try again."), {status: 502});
-        return {clientSecret: session.client_secret};
-      }
+        payment_method_collection: "always",
+        customer_update: {address: "auto", name: "auto"},
+        success_url: `${base}/account?checkout=complete&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${base}/pay?canceled=1`,
+        subscription_data: {metadata: {plan: planName}},
+        integration_identifier: `aurasolve_checkout_${suffix}`,
+      });
+      if (!session.url) throw Object.assign(new Error("Checkout didn't start. Try again."), {status: 502});
       return session.url;
     },
     async portal(account, base) {

@@ -168,11 +168,11 @@ function drawHighlight() {
 }
 function drawOverlay() {
   const buttons = overlay.showFill || overlay.showShot;
-  $('buttons-switch').setAttribute('aria-checked', String(buttons));
-  $('buttons-state').textContent = buttons ? 'Fill and Screenshot on the question' : 'Hidden on the page';
-  $('ghost').setAttribute('aria-checked', String(overlay.invisible));
-  $('ghost').disabled = !buttons;
-  $('ghost-state').textContent = overlay.invisible ? 'On · invisible, still clickable' : 'Invisible, but still clickable';
+  $('buttons-switch')?.setAttribute('aria-checked', String(buttons));
+  if ($('buttons-state')) $('buttons-state').textContent = buttons ? 'Fill and Screenshot on the question' : 'Hidden on the page';
+  $('ghost')?.setAttribute('aria-checked', String(overlay.invisible));
+  if ($('ghost')) $('ghost').disabled = !buttons;
+  if ($('ghost-state')) $('ghost-state').textContent = overlay.invisible ? 'On · invisible, still clickable' : 'Invisible, but still clickable';
   drawHighlight();
 }
 chrome.commands?.getAll?.().then(commands => {
@@ -186,29 +186,35 @@ let highlightOn = false;
 drawOverlay();
 if (tab?.id) highlightOn = Boolean((await sendExtension({type: 'highlightStatus', tabId: tab.id}).catch(() => ({on: false}))).on);
 drawOverlay();
-$('buttons-switch').onclick = async () => {
+if ($('buttons-switch')) $('buttons-switch').onclick = async () => {
   const show = !(overlay.showFill || overlay.showShot);
   overlay = await writeOverlay({...overlay, showFill: show, showShot: show});
   drawOverlay();
 };
-$('ghost').onclick = async () => {
+if ($('ghost')) $('ghost').onclick = async () => {
   overlay = await writeOverlay({...overlay, invisible: !overlay.invisible});
   drawOverlay();
 };
-async function toggleHighlight() {
+async function setHighlightOn(on) {
   if (!tab?.id || document.body.classList.contains('access-locked')) return;
-  highlightOn = Boolean((await sendExtension({type: 'setHighlight', tabId: tab.id, on: !highlightOn})).on);
+  highlightOn = Boolean((await sendExtension({type: 'setHighlight', tabId: tab.id, on})).on);
   drawHighlight();
-  say('note', highlightOn ? 'Reading the questions. Highlight a word to fill that one.' : '');
+  say('note', highlightOn ? 'Solve mode is on. Highlight a word in a question to fill it.' : '');
 }
-$('highlight-switch').onclick = toggleHighlight;
-$('home-highlight').onclick = toggleHighlight;
-// Popup focus swallows the extension command, so mirror ⌘⇧X here too.
+async function toggleHighlightShortcut() {
+  if (!tab?.id || document.body.classList.contains('access-locked')) return;
+  highlightOn = Boolean((await sendExtension({type: 'toggleHighlight', tabId: tab.id})).on);
+  drawHighlight();
+  say('note', highlightOn ? 'Solve mode is on. Highlight a word in a question to fill it.' : '');
+}
+$('highlight-switch').onclick = () => setHighlightOn(!highlightOn).catch(error => say('note', error.message, true));
+$('home-highlight').onclick = () => setHighlightOn(!highlightOn).catch(error => say('note', error.message, true));
+// Popup focus can swallow the extension command, so mirror ⌘⇧X through the same deduped worker toggle.
 document.addEventListener('keydown', event => {
   if (!isSolveShortcut(event)) return;
   event.preventDefault();
   event.stopPropagation();
-  toggleHighlight().catch(error=>say('note',error.message,true));
+  toggleHighlightShortcut().catch(error => say('note', error.message, true));
 }, true);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.overlaySettings) {
@@ -223,10 +229,37 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 /* ---------- Profile ---------- */
-const SITE_PAY_URL='https://aurasolve.io/pay';
+let checkoutBusy = false;
 function profileError(message){say('profile-error',message || '',true);}
-function drawHomeAccount(){$('home-account').hidden=true;}
-$('home-account').onclick=()=>chrome.tabs.create({url:SITE_PAY_URL});
+async function startUpgrade(button) {
+  if (checkoutBusy) return;
+  checkoutBusy = true;
+  profileError('');
+  const label = button?.querySelector('span')?.textContent;
+  if (button) button.disabled = true;
+  if (button?.querySelector('span')) button.querySelector('span').textContent = 'Opening checkout…';
+  try {
+    const res = await sendExtension({type: 'startCheckout', plan: 'weekly'});
+    if (res?.paid) await gate.refresh({changed: true});
+  } catch (error) {
+    profileError(error.message);
+  } finally {
+    checkoutBusy = false;
+    if (button) button.disabled = false;
+    if (button?.querySelector('span') && label) button.querySelector('span').textContent = label;
+  }
+}
+function drawHomeAccount() {
+  const state = accountState || {};
+  const showBanner = Boolean(state.signedIn && state.paywall && !state.paid);
+  $('home-account').hidden = !showBanner;
+  if (!showBanner) return;
+  const total = state.freeTotal || 10;
+  const left = Math.max(0, Number(state.freeLeft) || 0);
+  $('home-account-title').textContent = left > 0 ? `${left} of ${total} free left today` : 'Daily limit reached';
+  $('home-account-text').textContent = 'Upgrade to Pro · $8.99/week for unlimited';
+}
+$('home-account').onclick = () => startUpgrade($('home-account'));
 function drawAccount() {
   drawHomeAccount();
   const state = accountState || {};
@@ -234,22 +267,22 @@ function drawAccount() {
   $('signed-out').hidden = signedIn;
   $('signed-in').hidden = !signedIn;
   if (!signedIn) return;
+  const total = state.freeTotal || 10;
+  const left = Math.max(0, Number(state.freeLeft) || 0);
   $('who-title').textContent = state.email || 'Signed in';
   if (state.paywall === false) $('who-detail').textContent = 'Everything is unlocked';
-  else if (state.paid) $('who-detail').textContent = state.plan ? `${state.plan} plan · active` : 'Plan active';
-  else $('who-detail').textContent = 'Not unlocked yet';
-  const needsPlan = Boolean(state.paywall && !state.paid);
+  else if (state.paid) $('who-detail').textContent = state.comped ? 'Pro · active' : state.plan === 'weekly' ? 'Pro · $8.99/week' : state.plan ? `${state.plan} plan · active` : 'Pro · active';
+  else if (left > 0) $('who-detail').textContent = `Free · ${left} of ${total} left today`;
+  else $('who-detail').textContent = 'Daily limit reached · resets tomorrow';
+  const canUpgrade = Boolean(state.paywall && !state.paid);
   $('plans').hidden = true;
-  $('subscribe').hidden = !needsPlan;
-  $('manage').hidden = !state.paid;
+  $('subscribe').hidden = !canUpgrade;
+  $('manage').hidden = !state.paid || Boolean(state.comped);
 }
 function refreshAccount(){return gate.refresh();}
 $('log-in').onclick=()=>gate.login();
 $('sign-out').onclick=async()=>{await signOut();await gate.refresh({changed:true});};
-$('subscribe').onclick = () => {
-  profileError('');
-  chrome.tabs.create({url: SITE_PAY_URL});
-};
+$('subscribe').onclick = () => startUpgrade($('subscribe'));
 $('manage').onclick = async () => {
   profileError('');
   try { chrome.tabs.create({url: await portalUrl()}); }
@@ -259,7 +292,10 @@ $('manage').onclick = async () => {
 
 /* ---------- Site access ---------- */
 const SITE_ORIGINS = (chrome.runtime.getManifest().content_scripts?.[0]?.matches || []).filter(match => match.startsWith('https://'));
-$('site-access').hidden = await chrome.permissions.contains({origins: SITE_ORIGINS}).catch(() => true);
+$('site-access').hidden = !SITE_ORIGINS.length || !chrome.permissions?.contains
+  ? true
+  : await chrome.permissions.contains({origins: SITE_ORIGINS}).catch(() => true);
 $('allow-sites').onclick = async () => {
+  if (!SITE_ORIGINS.length || !chrome.permissions?.request) return;
   if (await chrome.permissions.request({origins: SITE_ORIGINS}).catch(() => false)) $('site-access').hidden = true;
 };
