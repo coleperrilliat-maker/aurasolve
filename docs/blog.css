@@ -96,6 +96,21 @@
 .post-back:hover{color:var(--blue)}
 .post-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
+.post-install{display:flex;align-items:center;gap:14px;margin:24px 0 0;padding:14px 14px 14px 16px;border-radius:18px;background:linear-gradient(160deg,#eef3ff,#f5f3ff);box-shadow:0 0 0 1px var(--line)}
+.post-install img{flex:0 0 auto;width:40px;height:40px;object-fit:contain}
+.post-install p{flex:1;margin:0;color:var(--ink-2);font-size:15px;line-height:1.5}
+.post-install strong{color:var(--ink);font-weight:600}
+.post-install .btn{flex:0 0 auto;height:44px;padding:0 18px;font-size:15px}
+
+.home-blog{padding:0;text-align:center}
+.home-blog h2{margin:0;font-size:clamp(32px,3.2vw,46px);font-weight:600;letter-spacing:-.035em;text-wrap:balance}
+.home-blog h2 em{color:var(--blue)}
+.home-blog .post-grid{padding-bottom:28px;text-align:left}
+.post-grid.is-home.is-1{grid-template-columns:minmax(0,420px);justify-content:center}
+.post-grid.is-home.is-2{grid-template-columns:repeat(2,minmax(0,420px));justify-content:center}
+.home-blog-all{display:inline-flex;align-items:center;gap:6px;margin:0 0 120px;color:var(--blue);font-size:15.5px;font-weight:600}
+.home-blog-all svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
 .post-cta{margin-bottom:96px}
 .related{padding:0}
 .related h2{margin:0;font-size:clamp(28px,2.8vw,38px);font-weight:600;letter-spacing:-.035em;text-align:center}
@@ -122,6 +137,11 @@
   .prose{margin-top:28px;font-size:17px;line-height:1.7}
   .prose blockquote{font-size:17.5px}
   .post-cta{margin-bottom:64px}
+  .post-install{flex-wrap:wrap;margin-top:20px}
+  .post-install p{flex:1 1 calc(100% - 56px);font-size:14.5px}
+  .post-install .btn{flex:1 1 100%}
+  .post-grid.is-home.is-2{grid-template-columns:1fr}
+  .home-blog-all{margin-bottom:72px}
 }
 @media(prefers-reduced-motion:reduce){
   .post-card-link:hover,.post-card-link:hover .post-card-art img{transform:none}

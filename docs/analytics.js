@@ -20,6 +20,17 @@
     send_page_view: true,
   });
 
+  document.addEventListener("click", function (event) {
+    const link = event.target instanceof Element && event.target.closest('a[href*="chromewebstore.google.com"]');
+    if (!link) return;
+    const area = link.closest(".hero, .topbar, .promo-banner, .post-install, .cta, .login-card, footer");
+    gtag("event", "add_to_chrome_click", {
+      link_location: area ? area.className.split(" ")[0] : "page",
+      link_text: link.textContent.trim().slice(0, 60),
+      page_path: location.pathname,
+    });
+  }, true);
+
   window.auraPosthogIdentify = function (email, props) {
     if (!email || !window.gtag) return;
     const clean = String(email).trim().toLowerCase();

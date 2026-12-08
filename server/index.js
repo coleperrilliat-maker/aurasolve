@@ -12,7 +12,8 @@ import {hashPassword, verifyPassword, passwordOk, passwordError, sameText, dummy
 import {googleConfigured, googleStartUrl, googleIdentity} from "./google.js";
 import {setAiUsageRecorder, shutdownPosthog} from "./posthog.js";
 import {createMemoryStatsStore, createPostgresStats, queryPosthogOverview} from "./stats.js";
-import {blogResponse} from "./blog.js";
+import {blogResponse, renderHome, renderSiteNotFound} from "./blog.js";
+import {brotliCompressSync, gzipSync, constants as zlibConstants} from "node:zlib";
 
 const PORT = Number(process.env.PORT) || 8787;
 const MAX_BODY = 8_000_000;
@@ -299,26 +300,65 @@ function sendJson(res, status, payload, headers = {}) {
 }
 
 const HTML_SECURITY_HEADERS = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; media-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://region1.google-analytics.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; media-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 
+const COMPRESSIBLE = /^(?:text\/|application\/(?:xml|rss\+xml|json)|image\/svg\+xml)/;
+const compressedFiles = new Map();
+function pickEncoding(req, type, size) {
+  if (!COMPRESSIBLE.test(type) || size < 1024) return "";
+  const accept = String(req.headers["accept-encoding"] || "");
+  if (/\bbr\b/.test(accept)) return "br";
+  if (/\bgzip\b/.test(accept)) return "gzip";
+  return "";
+}
+function compress(body, encoding) {
+  return encoding === "br" ? brotliCompressSync(body, {params: {[zlibConstants.BROTLI_PARAM_QUALITY]: 5}}) : gzipSync(body, {level: 6});
+}
+// Static files are compressed once per version; rendered pages on every request.
+function compressFile(key, body, encoding) {
+  const cacheKey = `${key}|${encoding}`;
+  const hit = compressedFiles.get(cacheKey);
+  if (hit) return hit;
+  const out = compress(body, encoding);
+  if (compressedFiles.size > 300) compressedFiles.clear();
+  compressedFiles.set(cacheKey, out);
+  return out;
+}
+function withVary(res, value) {
+  const existing = res.getHeader("Vary");
+  return existing ? `${existing}, ${value}` : value;
+}
+const homeFile = nodePath.join(docsRoot, "index.html");
+
 async function sendPublicFile(req, res, file) {
   const info = await stat(file.file);
   const longCache = file.type.startsWith("image/") || file.type === "video/mp4";
-  const cache = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file) ? "no-store" : longCache ? "public, max-age=86400" : "public, max-age=300";
+  const isHome = file.file === homeFile;
+  const cache = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file) ? "no-store" : longCache ? "public, max-age=86400, stale-while-revalidate=604800" : "public, max-age=300";
   const isHtml = file.type.startsWith("text/html");
   const https = requestOrigin(req).startsWith("https://");
+  const lastModified = cache !== "no-store" && !isHome ? new Date(Math.floor(info.mtimeMs / 1000) * 1000) : null;
   const base = {
     "Content-Type": file.type,
     "Cache-Control": cache,
     "Accept-Ranges": "bytes",
+    ...(lastModified ? {"Last-Modified": lastModified.toUTCString()} : {}),
     ...(isHtml ? HTML_SECURITY_HEADERS : {}),
     ...(https ? {"Strict-Transport-Security": "max-age=31536000; includeSubDomains"} : {}),
   };
 
-  if (req.method === "HEAD") {
+  const since = Date.parse(String(req.headers["if-modified-since"] || ""));
+  if (lastModified && !req.headers.range && Number.isFinite(since) && since >= lastModified.getTime()) {
+    res.writeHead(304, {"Cache-Control": cache, "Last-Modified": base["Last-Modified"]});
+    res.end();
+    return;
+  }
+
+  const streamed = file.type === "video/mp4" || info.size > 256_000;
+  if (req.method === "HEAD" && streamed) {
     res.writeHead(200, {...base, "Content-Length": info.size});
     res.end();
     return;
@@ -326,7 +366,7 @@ async function sendPublicFile(req, res, file) {
 
   // Stream large media so browsers can paint the first frame without waiting
   // for the whole file (and honor Range seeks for <video>).
-  if (file.type === "video/mp4" || info.size > 256_000) {
+  if (streamed) {
     const range = String(req.headers.range || "");
     const match = /^bytes=(\d*)-(\d*)$/i.exec(range);
     if (match) {
@@ -352,22 +392,57 @@ async function sendPublicFile(req, res, file) {
     return;
   }
 
-  const body = await readFile(file.file);
+  let body = await readFile(file.file);
+  if (isHome) body = Buffer.from(await renderHome(body.toString("utf8")));
+  const encoding = pickEncoding(req, file.type, body.length);
+  if (encoding) {
+    body = isHome ? compress(body, encoding) : compressFile(`${file.file}|${info.mtimeMs}|${info.size}`, body, encoding);
+    base["Content-Encoding"] = encoding;
+  }
+  if (COMPRESSIBLE.test(file.type)) base["Vary"] = withVary(res, "Accept-Encoding");
   res.writeHead(200, {...base, "Content-Length": body.length});
-  res.end(body);
+  res.end(req.method === "HEAD" ? undefined : body);
 }
 
 function sendBlogPage(req, res, page) {
-  const body = Buffer.from(page.body || "");
+  let body = Buffer.from(page.body || "");
+  const encoding = pickEncoding(req, page.type, body.length);
+  if (encoding) body = compress(body, encoding);
   res.writeHead(page.status, {
     "Content-Type": page.type,
     "Cache-Control": page.status === 200 ? "public, max-age=300" : "no-store",
     "Content-Length": body.length,
+    ...(encoding ? {"Content-Encoding": encoding} : {}),
+    ...(COMPRESSIBLE.test(page.type) ? {"Vary": withVary(res, "Accept-Encoding")} : {}),
     ...(page.location ? {"Location": page.location} : {}),
     ...(page.type.startsWith("text/html") ? HTML_SECURITY_HEADERS : {}),
     ...(requestOrigin(req).startsWith("https://") ? {"Strict-Transport-Security": "max-age=31536000; includeSubDomains"} : {}),
   });
   res.end(req.method === "HEAD" ? undefined : body);
+}
+function sendNotFoundPage(req, res) {
+  sendBlogPage(req, res, {status: 404, type: "text/html; charset=utf-8", body: renderSiteNotFound()});
+}
+
+// Each page has one URL: the bare aurasolve.io host over HTTPS, without .html or a trailing slash.
+const CANONICAL_HOST = /^(?:www\.)?aurasolve\.io$/;
+const CLEAN_PATHS = new Map([
+  ["/index.html", "/"],
+  ["/terms.html", "/terms"], ["/terms/", "/terms"],
+  ["/privacy.html", "/privacy"], ["/privacy/", "/privacy"],
+  ["/install.html", "/install"], ["/install/", "/install"],
+]);
+const MARKETING = /^\/(?:|index\.html|terms|terms\.html|terms\/|privacy|privacy\.html|privacy\/|install|install\.html|install\/|robots\.txt|sitemap\.xml|blog(?:\/.*)?)$/;
+function canonicalRedirect(req, path) {
+  if (!MARKETING.test(path)) return null;
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+  const search = (req.url || "").includes("?") ? (req.url || "").slice((req.url || "").indexOf("?")) : "";
+  const clean = CLEAN_PATHS.get(path);
+  if (CANONICAL_HOST.test(host)) {
+    const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+    if (host !== "aurasolve.io" || proto === "http") return `https://aurasolve.io${clean || req.url || "/"}${clean ? search : ""}`;
+  }
+  return clean ? clean + search : null;
 }
 
 function readBody(req) {
@@ -414,6 +489,12 @@ async function handleRequest(req, res) {
   }
 
   if (req.method === "GET" || req.method === "HEAD") {
+    const moved = canonicalRedirect(req, path);
+    if (moved) {
+      res.writeHead(301, {"Location": moved, "Cache-Control": "public, max-age=3600"});
+      res.end();
+      return;
+    }
     const query = queryOf(req);
     let email = readSession(readCookie(req, "aura_session"));
     if (path === "/account" && query.get("checkout") === "complete") {
@@ -455,7 +536,8 @@ async function handleRequest(req, res) {
       try {
         await sendPublicFile(req, res, asset);
       } catch {
-        sendJson(res, exact ? 500 : 404, {error: exact ? "Landing page unavailable" : "Not found"});
+        if (!exact && asset.type.startsWith("text/html")) sendNotFoundPage(req, res);
+        else sendJson(res, exact ? 500 : 404, {error: exact ? "Landing page unavailable" : "Not found"});
       }
       return;
     }
@@ -1048,6 +1130,7 @@ async function handleRequest(req, res) {
     return;
   }
 
+  if ((req.method === "GET" || req.method === "HEAD") && !path.startsWith("/api/") && !nodePath.extname(path)) { sendNotFoundPage(req, res); return; }
   sendJson(res, 404, {error: "Not found"});
 }
 
