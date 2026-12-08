@@ -30,12 +30,13 @@ test('frontmatter reads quoted strings, booleans, inline lists and dash lists', 
 });
 
 test('posts are validated with messages an author can act on', () => {
-  const ok = buildPost('my-post.md', post(`${basics}\ntags: [Study Tips, study tips]`, '## Hello there\n\nText with [a link](https://example.com).\n\n![Alt](/x.png)'));
+  const ok = buildPost('my-post.md', post(`${basics}\ntags: [Study Tips, study tips]`, '## Hello there\n\nText with [a link](https://example.com).\n\n![Alt](/x.png)\n\n## Follow your school\'s "rules"'));
   assert.equal(ok.url, '/blog/my-post');
   assert.equal(ok.author, 'AuraSolve Team');
   assert.deepEqual(ok.tags, [{name: 'study tips', slug: 'study-tips'}]);
   assert.equal(ok.readingMinutes, 1);
   assert.match(ok.html, /<h2 id="hello-there">Hello there<\/h2>/);
+  assert.match(ok.html, /<h2 id="follow-your-school-s-rules">/, 'escaped quotes are not spelled out in anchors');
   assert.match(ok.html, /<a href="https:\/\/example.com" rel="noopener">a link<\/a>/);
   assert.match(ok.html, /<img src="\/x.png" alt="Alt" loading="lazy" decoding="async">/);
   const long = buildPost('long.md', post(basics, 'word '.repeat(1100)));
@@ -53,6 +54,19 @@ test('posts are validated with messages an author can act on', () => {
   for (const [name, source, message] of bad) assert.throws(() => buildPost(name, source), message);
 });
 
+test('faq reads questions and answers from the visible FAQ section', () => {
+  const body = '## Intro\n\nHi.\n\n## Common questions\n\n### Is it *free*?\nYes. Ten a day, see [pricing](/#pricing).\n\nCancel "anytime".\n\n### Does it submit?\nNo.\n\n## Try it\n\nNot a question.';
+  const ok = buildPost('faq-post.md', post(`${basics}\nfaq: common-questions`, body));
+  assert.deepEqual(ok.faq, [
+    {question: 'Is it free?', answer: 'Yes. Ten a day, see pricing. Cancel "anytime".'},
+    {question: 'Does it submit?', answer: 'No.'},
+  ]);
+  assert.equal(buildPost('plain.md', post(basics)).faq, null);
+  assert.throws(() => buildPost('x.md', post(`${basics}\nfaq: missing-section`, body)), /"faq": no "## " heading with the anchor #missing-section/);
+  assert.throws(() => buildPost('x.md', post(`${basics}\nfaq: intro`, body)), /"faq": no "## " heading/);
+  assert.throws(() => buildPost('x.md', post(`${basics}\nfaq: Not An Anchor`, body)), /"faq" must be the anchor/);
+});
+
 test('blog pages, SEO tags, sitemap and feed are served from the content folder', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'aurasolve-blog-'));
   const previous = process.env.BLOG_CONTENT_DIR;
@@ -62,7 +76,7 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
     await rm(dir, {recursive: true, force: true});
   });
   await writeFile(join(dir, 'first-post.md'), post('title: "First <post> & more"\ndescription: "First description."\ndate: 2026-03-01\nupdated: 2026-03-04\nauthor: Jane Doe\ncover: /blog/images/og-default.png\ncoverAlt: Cover alt\ntags: [Math, Study tips]', '## Intro\n\nHello.'));
-  await writeFile(join(dir, 'second-post.md'), post('title: Second post\ndescription: Second description.\ndate: 2026-02-01\ntags: [Math]'));
+  await writeFile(join(dir, 'second-post.md'), post('title: Second post\nseoTitle: "Second post: short SEO title"\ndescription: Second description.\ndate: 2026-02-01\ntags: [Math]\nfaq: faq', '## FAQ\n\n### Is it free?\nYes.'));
   await writeFile(join(dir, 'unrelated-post.md'), post('title: Unrelated\ndescription: Third description.\ndate: 2026-01-01\ntags: [News]'));
   await writeFile(join(dir, 'sample-post.md'), post('title: Sample\ndescription: Sample description.\ndate: 2026-01-02\nsample: true'));
   await writeFile(join(dir, 'draft-post.md'), post('title: Draft\ndescription: Draft description.\ndate: 2026-01-03\ndraft: true'));
@@ -125,6 +139,15 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   ]) assert.ok(html.includes(tag), tag);
   const related = html.slice(html.indexOf('class="related"'));
   assert.ok(related.indexOf('/blog/second-post') > 0 && related.indexOf('/blog/second-post') < related.indexOf('/blog/sample-post'), 'posts sharing a tag are listed first');
+
+  assert.ok(!ld.some(entry => entry['@type'] === 'FAQPage'), 'no FAQPage without a faq field');
+
+  const second = await (await get('/blog/second-post')).text();
+  assert.ok(second.includes('<title>Second post: short SEO title</title>'), 'seoTitle replaces the <title>');
+  assert.ok(second.includes('<meta property="og:title" content="Second post">'), 'link previews keep the headline');
+  const secondLd = [...second.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(secondLd.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  assert.deepEqual(secondLd[2].mainEntity, [{'@type': 'Question', name: 'Is it free?', acceptedAnswer: {'@type': 'Answer', text: 'Yes.'}}]);
 
   const sample = await (await get('/blog/sample-post')).text();
   assert.match(sample, /<meta name="robots" content="noindex,follow">/);
