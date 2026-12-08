@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {gunzipSync, brotliDecompressSync} from 'node:zlib';
+import {createServer} from '../server/index.js';
+import {imageSize, localImageSize, buildPost} from '../server/blog.js';
+
+async function start(t) {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return (path, headers = {}) => fetch(base + path, {redirect: 'manual', headers});
+}
+const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+
+test('homepage has its SEO title, share tags, valid structured data and the latest blog posts', async t => {
+  const get = await start(t);
+  const html = await (await get('/')).text();
+  const title = 'AuraSolve: AI Homework Helper for Canvas, Google Forms &amp; MyLab';
+  assert.ok(html.includes(`<title>${title}</title>`));
+  assert.ok(html.includes(`<meta property="og:title" content="${title}">`));
+  assert.ok(html.includes(`<meta name="twitter:title" content="${title}">`));
+  assert.ok(html.includes('<meta property="og:image" content="https://aurasolve.io/og-image.jpg">'));
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  for (const img of html.match(/<img\b[^>]*>/g)) assert.match(img, /width="\d+" height="\d+"/, img);
+
+  const graph = jsonLd(html).flatMap(entry => entry['@graph'] || [entry]);
+  const app = graph.find(entry => entry['@type'] === 'SoftwareApplication');
+  assert.ok(graph.some(entry => entry['@type'] === 'Organization'));
+  assert.equal(app.name, 'AuraSolve');
+  assert.match(app.installUrl, /^https:\/\/chromewebstore\.google\.com\/detail\/aurasolve\//);
+  assert.deepEqual(app.offers.map(offer => [offer.name, offer.price, offer.priceCurrency]), [['Free', '0', 'USD'], ['Pro', '8.99', 'USD']]);
+  assert.ok(!('aggregateRating' in app) && !('review' in app), 'no invented ratings');
+
+  assert.doesNotMatch(html, /<!-- blog:latest -->/);
+  assert.match(html, /<section class="home-blog"[\s\S]*href="\/blog\/aurasolve-vs-cheatmate"[\s\S]*href="\/blog">All posts/);
+  const og = await readFile(new URL('../docs/og-image.jpg', import.meta.url));
+  assert.deepEqual(imageSize(og), {width: 1200, height: 630});
+});
+
+test('the CSP lets GA4 send hits and is otherwise unchanged', async t => {
+  const get = await start(t);
+  const csp = (await get('/')).headers.get('content-security-policy');
+  const connect = csp.split(';').map(part => part.trim()).find(part => part.startsWith('connect-src'));
+  for (const host of ['https://*.google-analytics.com', 'https://analytics.google.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com', 'https://stats.g.doubleclick.net', 'https://www.google.com']) assert.ok(connect.split(' ').includes(host), host);
+  assert.match(csp, /default-src 'self'; script-src 'self' https:\/\/www\.googletagmanager\.com; style-src 'self' https:\/\/fonts\.googleapis\.com;/);
+  assert.match(csp, /frame-ancestors 'none'; base-uri 'self'; form-action 'self' https:\/\/checkout\.stripe\.com https:\/\/billing\.stripe\.com$/);
+});
+
+test('marketing pages have one URL each and unknown pages get an HTML 404', async t => {
+  const get = await start(t);
+  for (const [from, to] of [['/index.html', '/'], ['/terms.html', '/terms'], ['/privacy/', '/privacy'], ['/install.html?ref=x', '/install?ref=x']]) {
+    const res = await get(from);
+    assert.equal(res.status, 301, from);
+    assert.equal(res.headers.get('location'), to, from);
+  }
+  const www = await get('/blog?tag=x', {'x-forwarded-host': 'www.aurasolve.io'});
+  assert.equal(www.status, 301);
+  assert.equal(www.headers.get('location'), 'https://aurasolve.io/blog?tag=x');
+  const http = await get('/terms', {'x-forwarded-host': 'aurasolve.io', 'x-forwarded-proto': 'http'});
+  assert.equal(http.headers.get('location'), 'https://aurasolve.io/terms');
+  assert.equal((await get('/login', {'x-forwarded-host': 'www.aurasolve.io'})).status, 200, 'sign-in pages are never redirected');
+  assert.equal((await get('/terms', {'x-forwarded-host': 'aurasolve.io', 'x-forwarded-proto': 'https'})).status, 200);
+
+  for (const path of ['/no-such-page', '/no-such-page.html']) {
+    const res = await get(path);
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get('content-type'), /text\/html/);
+    assert.match(await res.text(), /<meta name="robots" content="noindex,follow">[\s\S]*couldn’t find that page/);
+  }
+  const api = await get('/api/v1/no-such-route');
+  assert.equal(api.status, 404);
+  assert.match(api.headers.get('content-type'), /application\/json/);
+});
+
+function rawGet(get, path, encoding) {
+  return get('/').then(res => new Promise((resolve, reject) => {
+    const url = new URL(path, res.url);
+    http.get(url, {headers: {'accept-encoding': encoding}}, response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({headers: response.headers, body: Buffer.concat(chunks)}));
+    }).on('error', reject);
+  }));
+}
+
+test('text responses are compressed and static files revalidate', async t => {
+  const get = await start(t);
+  const plain = await readFile(new URL('../docs/style.css', import.meta.url), 'utf8');
+  const br = await rawGet(get, '/style.css', 'br');
+  assert.equal(br.headers['content-encoding'], 'br');
+  assert.match(br.headers.vary, /Accept-Encoding/);
+  assert.equal(brotliDecompressSync(br.body).toString(), plain);
+  const identity = await rawGet(get, '/style.css', 'identity');
+  assert.equal(identity.headers['content-encoding'], undefined);
+  assert.equal(identity.body.toString(), plain);
+  const home = await rawGet(get, '/', 'gzip');
+  assert.equal(home.headers['content-encoding'], 'gzip');
+  assert.match(gunzipSync(home.body).toString(), /<section class="home-blog"/);
+  const post = await rawGet(get, '/blog/aurasolve-vs-cheatmate', 'gzip, br');
+  assert.equal(post.headers['content-encoding'], 'br');
+  assert.match(brotliDecompressSync(post.body).toString(), /<h1>AuraSolve vs CheatMate/);
+
+  const modified = (await get('/style.css')).headers.get('last-modified');
+  assert.ok(modified);
+  assert.equal((await get('/style.css', {'if-modified-since': modified})).status, 304);
+  assert.match((await get('/icon.png')).headers.get('cache-control'), /max-age=86400/);
+});
+
+test('blog images carry their size so anchor links land in the right place', async t => {
+  assert.deepEqual(localImageSize('/blog/images/og-default.png'), {width: 1200, height: 630});
+  assert.deepEqual(localImageSize('/logos/mit.webp'), {width: 453, height: 80});
+  assert.deepEqual(localImageSize('/blog/images/aurasolve-vs-cheatmate/pricing-transparency.jpg'), {width: 1280, height: 720});
+  assert.equal(localImageSize('/../package.json'), null);
+  const post = buildPost('sized.md', '---\ntitle: T\ndescription: D\ndate: 2026-01-05\n---\n\n![Alt](/blog/images/og-default.png)\n');
+  assert.match(post.html, /<img src="\/blog\/images\/og-default.png" alt="Alt" width="1200" height="630" loading="lazy" decoding="async">/);
+
+  const get = await start(t);
+  const html = await (await get('/blog/aurasolve-vs-cheatmate')).text();
+  for (const img of html.match(/<img\b[^>]*>/g)) assert.match(img, /width="\d+" height="\d+"/, img);
+  const install = html.indexOf('class="post-install"');
+  assert.ok(install > 0 && install < html.indexOf('class="prose"'), 'install call to action sits above the article');
+  assert.match(html.slice(install, install + 800), /href="https:\/\/chromewebstore\.google\.com\/detail\/aurasolve\/[a-z]+"[^>]*>.*Add to Chrome/s);
+});

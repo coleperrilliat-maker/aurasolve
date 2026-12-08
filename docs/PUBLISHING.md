@@ -103,4 +103,7 @@ Open a pull request with the new `.md` file and its images. Merging to `main` ma
 
 - `docs/sitemap.xml` lists the hand-written pages (home, install, privacy, terms). When `/sitemap.xml` is requested, `server/blog.js` appends `/blog` and every published post with its `lastmod` date. Don't add blog URLs to `docs/sitemap.xml` by hand.
 - `docs/robots.txt` already points crawlers at `https://aurasolve.io/sitemap.xml`. After the first real post goes live, you can resubmit the sitemap in Google Search Console to speed up indexing.
+- The homepage's "From the blog" section shows the three newest published posts (it replaces the `<!-- blog:latest -->` marker in `docs/index.html`), so a new post is linked from the homepage as soon as it goes live.
+- Inline images and covers get `width` and `height` from the image file automatically, so the page doesn't jump while images load and `#anchor` links land in the right place.
+- Every article shows an "Add to Chrome" bar above the article and the install call to action below it; you don't need to add one in the Markdown.
 - Each article page gets its own `<title>`, meta description, canonical URL, Open Graph and Twitter card tags, `BlogPosting` and `BreadcrumbList` JSON-LD (plus `FAQPage` when `faq` is set), and an RSS feed entry at `/blog/feed.xml`.

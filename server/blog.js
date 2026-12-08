@@ -1,6 +1,7 @@
 // Blog pages rendered from Markdown files in content/blog/. Adding a post means
 // adding one file; the index, article page, RSS feed and sitemap pick it up on
 // the next request, with no build step.
+import {readFileSync, statSync} from "node:fs";
 import {access, readdir, readFile, stat} from "node:fs/promises";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
@@ -14,8 +15,8 @@ const DEFAULT_AUTHOR = "AuraSolve Team";
 const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
-const STYLE_VERSION = "74";
-const BLOG_STYLE_VERSION = "1";
+const STYLE_VERSION = "75";
+const BLOG_STYLE_VERSION = "2";
 const WORDS_PER_MINUTE = 220;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIELDS = new Set(["title", "seoTitle", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical", "faq"]);
@@ -92,6 +93,58 @@ function scalar(raw) {
   return value;
 }
 
+// Pixel size of a PNG, JPEG or WebP, read from its header, or null.
+export function imageSize(buffer) {
+  try {
+    if (buffer.length > 24 && buffer.readUInt32BE(0) === 0x89504e47) return {width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20)};
+    if (buffer.length > 30 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") {
+      const chunk = buffer.toString("ascii", 12, 16);
+      if (chunk === "VP8 ") return {width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff};
+      if (chunk === "VP8L") {
+        const bits = buffer.readUInt32LE(21);
+        return {width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1};
+      }
+      if (chunk === "VP8X") return {width: 1 + buffer.readUIntLE(24, 3), height: 1 + buffer.readUIntLE(27, 3)};
+      return null;
+    }
+    if (buffer[0] === 0xff && buffer[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 9 < buffer.length) {
+        if (buffer[offset] !== 0xff) { offset++; continue; }
+        const marker = buffer[offset + 1];
+        if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { offset += 2; continue; }
+        if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+          return {width: buffer.readUInt16BE(offset + 7), height: buffer.readUInt16BE(offset + 5)};
+        }
+        offset += 2 + buffer.readUInt16BE(offset + 2);
+      }
+    }
+  } catch {}
+  return null;
+}
+const sizeCache = new Map();
+// Size of an image stored under docs/, so pages can reserve its space before it loads.
+export function localImageSize(src) {
+  const path = String(src || "").split(/[?#]/)[0];
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("..")) return null;
+  const file = nodePath.join(docsRoot, path);
+  if (!file.startsWith(docsRoot + nodePath.sep)) return null;
+  try {
+    const {mtimeMs} = statSync(file);
+    const cached = sizeCache.get(file);
+    if (cached?.mtimeMs === mtimeMs) return cached.size;
+    const size = imageSize(readFileSync(file));
+    sizeCache.set(file, {mtimeMs, size});
+    return size;
+  } catch {
+    return null;
+  }
+}
+function sizeAttrs(src) {
+  const size = localImageSize(src);
+  return size?.width && size?.height ? ` width="${size.width}" height="${size.height}"` : "";
+}
+
 function renderMarkdown(body) {
   const ids = new Map();
   const marked = new Marked({gfm: true});
@@ -107,7 +160,7 @@ function renderMarkdown(body) {
       },
       image({href, title, text}) {
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-        return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttr} loading="lazy" decoding="async">`;
+        return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttr}${sizeAttrs(href)} loading="lazy" decoding="async">`;
       },
       link({href, title, tokens}) {
         const text = this.parser.parseInline(tokens);
@@ -258,8 +311,9 @@ function jsonLd(value) {
 }
 
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>';
+const CHROME_ICON = '<svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>';
 
-function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], body}) {
+function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", body}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -309,7 +363,7 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
       <a href="/#how">How it works</a>
       <a href="/#features">Features</a>
       <a href="/#pricing">Pricing</a>
-      <a href="/blog" aria-current="page">Blog</a>
+      <a href="/blog"${current === "blog" ? ' aria-current="page"' : ""}>Blog</a>
       <a href="/#faq">FAQ</a>
     </nav>
     <div class="topbar-actions">
@@ -336,7 +390,7 @@ ${body}
   </footer>
 
   <script type="module" src="/nav.js?v=3"></script>
-  <script src="/analytics.js?v=5"></script>
+  <script src="/analytics.js?v=6"></script>
 </body>
 </html>
 `;
@@ -356,8 +410,8 @@ function metaLine(post) {
   return `<time datetime="${post.date}">${formatDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readingMinutes} min read</span>`;
 }
 function coverArt(post, {eager = false, sizes = "(max-width: 720px) 100vw, 420px"} = {}) {
-  if (!post.cover) return `<div class="post-card-art is-placeholder" aria-hidden="true"><img src="/icon.png?v=3" alt=""></div>`;
-  return `<div class="post-card-art"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}" sizes="${sizes}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div>`;
+  if (!post.cover) return `<div class="post-card-art is-placeholder" aria-hidden="true"><img src="/icon.png?v=3" alt="" width="128" height="128"></div>`;
+  return `<div class="post-card-art"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} sizes="${sizes}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div>`;
 }
 function card(post, {featured = false, heading = "h2"} = {}) {
   return `<li class="post-card${featured ? " is-featured" : ""}">
@@ -483,14 +537,19 @@ export function renderPost(post, posts) {
         <h1>${escapeHtml(post.title)}</h1>
         <p class="post-lead">${escapeHtml(post.description)}</p>
         <div class="post-byline">
-          <span class="post-avatar" aria-hidden="true"><img src="/icon.png?v=3" alt=""></span>
+          <span class="post-avatar" aria-hidden="true"><img src="/icon.png?v=3" alt="" width="128" height="128"></span>
           <div>
             <strong>${escapeHtml(post.author)}</strong>
             <p class="post-meta">${metaLine(post)}${post.updated ? `<span aria-hidden="true">·</span><span>Updated <time datetime="${post.updated}">${formatDate(post.updated)}</time></span>` : ""}</p>
           </div>
         </div>
       </header>
-      ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}" fetchpriority="high" decoding="async"></figure>` : ""}
+      <aside class="post-install" aria-label="Get AuraSolve">
+        <img src="/icon.png?v=3" alt="" width="40" height="40">
+        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. 10 free questions every day.</p>
+        <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
+      </aside>
+      ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} fetchpriority="high" decoding="async"></figure>` : ""}
       <div class="prose">
 ${post.html}
       </div>
@@ -534,6 +593,45 @@ function renderNotFound() {
     </div>
   </main>`,
   });
+}
+
+export function renderSiteNotFound() {
+  return layout({
+    title: "Page not found · AuraSolve",
+    description: "This page doesn’t exist. Find AuraSolve, the Chrome extension for Canvas quizzes, Google Forms and Pearson MyLab, on the homepage.",
+    canonical: `${siteUrl()}/`,
+    robots: "noindex,follow",
+    current: "",
+    body: `  <main class="blog">
+    <div class="blog-empty is-missing">
+      <p class="blog-kicker">404</p>
+      <h1>We couldn’t find that page</h1>
+      <p>The link may be old or mistyped. Try the <a href="/">homepage</a> or the <a href="/blog">blog</a>.</p>
+      <a class="btn btn-primary btn-lg" href="/">Go to the homepage${ARROW}</a>
+    </div>
+  </main>`,
+  });
+}
+
+const HOME_MARKER = "<!-- blog:latest -->";
+// The homepage's "From the blog" section: the newest indexable posts as cards.
+export function renderLatestSection(posts, limit = 3) {
+  const latest = posts.filter(post => !post.draft && !post.sample).slice(0, limit);
+  if (!latest.length) return "";
+  return `<section class="home-blog" id="blog" aria-labelledby="home-blog-title">
+      <h2 id="home-blog-title">From the <em>blog</em></h2>
+      <p class="section-lead">Study guides, comparisons, and product updates from the AuraSolve team.</p>
+      <ul class="post-grid is-home${latest.length < 3 ? ` is-${latest.length}` : ""}">
+      ${latest.map(post => card(post, {heading: "h3"})).join("\n      ")}
+      </ul>
+      <a class="home-blog-all" href="/blog">All posts${ARROW}</a>
+    </section>`;
+}
+export async function renderHome(html) {
+  let section = "";
+  try { section = renderLatestSection(await visiblePosts()); }
+  catch { section = ""; }
+  return html.replace(HOME_MARKER, section);
 }
 
 function xmlEscape(value) {
