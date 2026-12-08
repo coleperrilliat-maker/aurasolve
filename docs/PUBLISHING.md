@@ -103,8 +103,4 @@ Open a pull request with the new `.md` file and its images. Merging to `main` ma
 
 - `docs/sitemap.xml` lists the hand-written pages (home, install, privacy, terms). When `/sitemap.xml` is requested, `server/blog.js` appends `/blog` and every published post with its `lastmod` date. Don't add blog URLs to `docs/sitemap.xml` by hand.
 - `docs/robots.txt` already points crawlers at `https://aurasolve.io/sitemap.xml`. After the first real post goes live, you can resubmit the sitemap in Google Search Console to speed up indexing.
-- Each article page gets its own `<title>`, meta description, canonical URL, Open Graph and Twitter card tags, `BlogPosting` and `BreadcrumbList` JSON-LD, and an RSS feed entry at `/blog/feed.xml`.
-
-## Removing the sample post
-
-Delete `content/blog/sample-study-routine-for-online-quizzes.md` and the `docs/blog/images/sample-study-routine-for-online-quizzes/` folder once real articles are published.
+- Each article page gets its own `<title>`, meta description, canonical URL, Open Graph and Twitter card tags, `BlogPosting` and `BreadcrumbList` JSON-LD (plus `FAQPage` when `faq` is set), and an RSS feed entry at `/blog/feed.xml`.
