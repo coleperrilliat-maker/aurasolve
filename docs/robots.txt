@@ -6,5 +6,7 @@ Disallow: /account
 Disallow: /login
 Disallow: /pay
 Disallow: /metrics
+Disallow: /start
+Disallow: /billing/
 
 Sitemap: https://aurasolve.io/sitemap.xml

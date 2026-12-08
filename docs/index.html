@@ -3,19 +3,94 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AuraSolve is a Chrome extension for online exams, quizzes, and homework. Highlight a question — it fills it in and explains the steps.">
+  <title>AuraSolve: AI Homework Helper for Canvas, Google Forms &amp; MyLab</title>
+  <meta name="description" content="Chrome extension that fills in answers and shows the steps on Canvas quizzes, Google Forms, and Pearson MyLab. 10 free questions a day, no card required.">
   <meta name="theme-color" content="#ffffff">
   <meta name="google-site-verification" content="PF2U-lb_AVZw0AeCRFZhFCzGyx69MgpuhYIflzc0D4E" />
   <link rel="canonical" href="https://aurasolve.io/">
-  <title>AuraSolve</title>
+  <link rel="alternate" type="application/rss+xml" title="AuraSolve Blog" href="https://aurasolve.io/blog/feed.xml">
+  <meta property="og:site_name" content="AuraSolve">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AuraSolve: AI Homework Helper for Canvas, Google Forms &amp; MyLab">
+  <meta property="og:description" content="Chrome extension that fills in answers and shows the steps on Canvas quizzes, Google Forms, and Pearson MyLab. 10 free questions a day, no card required.">
+  <meta property="og:url" content="https://aurasolve.io/">
+  <meta property="og:image" content="https://aurasolve.io/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AuraSolve, an AI homework helper Chrome extension for Canvas, Google Forms and MyLab, filling in a Google Forms quiz">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AuraSolve: AI Homework Helper for Canvas, Google Forms &amp; MyLab">
+  <meta name="twitter:description" content="Chrome extension that fills in answers and shows the steps on Canvas quizzes, Google Forms, and Pearson MyLab. 10 free questions a day, no card required.">
+  <meta name="twitter:image" content="https://aurasolve.io/og-image.jpg">
+  <meta name="twitter:image:alt" content="AuraSolve, an AI homework helper Chrome extension for Canvas, Google Forms and MyLab, filling in a Google Forms quiz">
   <link rel="icon" type="image/png" href="icon.png?v=3">
   <link rel="apple-touch-icon" href="icon.png?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=74">
+  <link rel="stylesheet" href="style.css?v=75">
+  <link rel="stylesheet" href="blog.css?v=2">
   <link rel="preload" as="image" href="demos/posters/forms.jpg">
   <link rel="preload" as="video" href="demos/forms.mp4" type="video/mp4">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://aurasolve.io/#organization",
+        "name": "AuraSolve",
+        "url": "https://aurasolve.io/",
+        "logo": {"@type": "ImageObject", "url": "https://aurasolve.io/app-icon.png"}
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://aurasolve.io/#website",
+        "name": "AuraSolve",
+        "url": "https://aurasolve.io/",
+        "publisher": {"@id": "https://aurasolve.io/#organization"}
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://aurasolve.io/#app",
+        "name": "AuraSolve",
+        "description": "A Chrome extension that reads the question on your homework page, fills supported answer fields, and shows short step-by-step explanations. It works on Canvas classic quizzes, Google Forms, and Pearson MyLab.",
+        "applicationCategory": "EducationalApplication",
+        "applicationSubCategory": "Browser extension",
+        "operatingSystem": "Windows, macOS",
+        "browserRequirements": "Requires Google Chrome",
+        "url": "https://aurasolve.io/",
+        "installUrl": "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm",
+        "downloadUrl": "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm",
+        "image": "https://aurasolve.io/og-image.jpg",
+        "publisher": {"@id": "https://aurasolve.io/#organization"},
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Free",
+            "description": "10 free questions every day, no card required.",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          {
+            "@type": "Offer",
+            "name": "Pro",
+            "description": "Unlimited solves. Cancel anytime.",
+            "price": "8.99",
+            "priceCurrency": "USD",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "8.99",
+              "priceCurrency": "USD",
+              "referenceQuantity": {"@type": "QuantitativeValue", "value": 1, "unitCode": "WEE"}
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <div class="promo-banner" id="promo-banner" role="region" aria-label="Limited-time free offer">
@@ -30,7 +105,7 @@
 
   <header class="topbar">
     <div class="topbar-left">
-      <a class="brand" href="#" aria-label="AuraSolve home">
+      <a class="brand" href="/" aria-label="AuraSolve home">
         <img src="icon.png?v=3" alt="" width="28" height="28">
         <span>AuraSolve</span>
       </a>
@@ -57,7 +132,7 @@
     <section class="hero">
       <div class="hero-copy">
         <span class="chip proof">
-          <span class="avatars" aria-hidden="true"><img src="avatars/1.jpg" alt=""><img src="avatars/2.jpg" alt=""><img src="avatars/3.jpg" alt=""></span>
+          <span class="avatars" aria-hidden="true"><img src="avatars/1.jpg" alt="" width="96" height="96"><img src="avatars/2.jpg" alt="" width="96" height="96"><img src="avatars/3.jpg" alt="" width="96" height="96"></span>
           Trusted by over 12,000 students
           <svg class="verified" viewBox="0 0 24 24" aria-label="Verified"><path d="M12 1.8l2.4 1.9 3-.4 1.1 2.9 2.9 1.1-.4 3 1.9 2.4-1.9 2.4.4 3-2.9 1.1-1.1 2.9-3-.4L12 22.2l-2.4-1.9-3 .4-1.1-2.9-2.9-1.1.4-3L1.1 12l1.9-2.4-.4-3 2.9-1.1 1.1-2.9 3 .4z"/><path class="tick" d="M8 12.3l2.6 2.6L16.2 9.4"/></svg>
         </span>
@@ -68,11 +143,12 @@
             <span data-start-label>Get started</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>
           </a>
-          <a class="btn btn-ghost btn-lg" href="#how">
-            <svg class="play-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-            See how it works
+          <a class="btn btn-ghost btn-lg btn-chrome" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+            Add to Chrome
           </a>
         </div>
+        <p class="hero-note">10 free questions every day · No card required · <a href="#how">See how it works</a></p>
         <ul class="facts">
           <li><strong>1 click</strong><span>Fill answers</span></li>
           <li><strong>Every step</strong><span>Explained</span></li>
@@ -81,14 +157,14 @@
       </div>
       <figure class="demo" id="demo">
         <div class="demo-apps" role="tablist" aria-label="Choose a demo">
-          <button class="app-btn is-on" type="button" role="tab" data-demo="forms" aria-selected="true" aria-label="Google Forms" style="--ring:#7b3ff2">
-            <img src="apps/forms.png" alt="">
+          <button class="app-btn is-on" type="button" role="tab" data-demo="forms" aria-selected="true" aria-label="Google Forms">
+            <img src="apps/forms.webp" alt="" width="96" height="108">
           </button>
-          <button class="app-btn" type="button" role="tab" data-demo="canvas" aria-selected="false" aria-label="Canvas" style="--ring:#e1242a">
-            <img src="apps/canvas.png" alt="">
+          <button class="app-btn" type="button" role="tab" data-demo="canvas" aria-selected="false" aria-label="Canvas">
+            <img src="apps/canvas.webp" alt="" width="96" height="96">
           </button>
-          <button class="app-btn" type="button" role="tab" data-demo="pearson" aria-selected="false" aria-label="Pearson" style="--ring:#0099d8">
-            <img src="apps/pearson.png" alt="">
+          <button class="app-btn" type="button" role="tab" data-demo="pearson" aria-selected="false" aria-label="Pearson">
+            <img src="apps/pearson.webp" alt="" width="96" height="50">
           </button>
         </div>
         <div class="demo-frame">
@@ -101,28 +177,28 @@
       <p>Trusted by students at top schools</p>
       <div class="logo-spin">
         <div class="logo-track">
-          <span class="logo-mark"><img src="logos/mit.png" alt="MIT" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/harvard.png" alt="Harvard University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/stanford.png" alt="Stanford University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/princeton.png" alt="Princeton University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/yale.png" alt="Yale University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/caltech.png" alt="Caltech" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/penn.png" alt="University of Pennsylvania" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/duke.png" alt="Duke University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/johns-hopkins.png" alt="Johns Hopkins University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/northwestern.png" alt="Northwestern University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/uchicago.png" alt="University of Chicago" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/columbia.png" alt="Columbia University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/dartmouth.png" alt="Dartmouth College" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/carnegie-mellon.png" alt="Carnegie Mellon University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/cornell.png" alt="Cornell University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/brown.png" alt="Brown University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/rice.png" alt="Rice University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/vanderbilt.png" alt="Vanderbilt University" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/washu.png" alt="Washington University in St. Louis" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/berkeley.png" alt="UC Berkeley" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/ucla.png" alt="UCLA" loading="lazy" decoding="async"></span>
-          <span class="logo-mark"><img src="logos/notre-dame.png" alt="University of Notre Dame" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/mit.webp" alt="MIT" width="453" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/harvard.webp" alt="Harvard University" width="307" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/stanford.webp" alt="Stanford University" width="255" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/princeton.webp" alt="Princeton University" width="279" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/yale.webp" alt="Yale University" width="310" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/caltech.webp" alt="Caltech" width="290" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/penn.webp" alt="University of Pennsylvania" width="287" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/duke.webp" alt="Duke University" width="184" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/johns-hopkins.webp" alt="Johns Hopkins University" width="360" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/northwestern.webp" alt="Northwestern University" width="269" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/uchicago.webp" alt="University of Chicago" width="275" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/columbia.webp" alt="Columbia University" width="469" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/dartmouth.webp" alt="Dartmouth College" width="409" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/carnegie-mellon.webp" alt="Carnegie Mellon University" width="252" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/cornell.webp" alt="Cornell University" width="296" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/brown.webp" alt="Brown University" width="173" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/rice.webp" alt="Rice University" width="286" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/vanderbilt.webp" alt="Vanderbilt University" width="342" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/washu.webp" alt="Washington University in St. Louis" width="333" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/berkeley.webp" alt="UC Berkeley" width="267" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/ucla.webp" alt="UCLA" width="515" height="80" loading="lazy" decoding="async"></span>
+          <span class="logo-mark"><img src="logos/notre-dame.webp" alt="University of Notre Dame" width="295" height="80" loading="lazy" decoding="async"></span>
         </div>
       </div>
     </section>
@@ -145,7 +221,7 @@
         </li>
         <li class="step">
           <div class="step-art" aria-hidden="true">
-            <img class="step-shot" src="steps/fill-answers.png?v=1" alt="">
+            <img class="step-shot" src="steps/fill-answers.webp?v=1" alt="" width="768" height="432" loading="lazy" decoding="async">
           </div>
           <span class="step-num">Step 2</span>
           <h3>Highlight the question</h3>
@@ -157,7 +233,7 @@
               <span class="sk w70"></span><span class="sk w45"></span>
               <div class="mini-input"><span>x =</span><b>17</b></div>
             </div>
-            <span class="mock-fill"><img src="icon.png?v=3" alt="">Filled</span>
+            <span class="mock-fill"><img src="icon.png?v=3" alt="" width="128" height="128">Filled</span>
           </div>
           <span class="step-num">Step 3</span>
           <h3>Get the fill + steps</h3>
@@ -176,7 +252,7 @@
               <span class="sk w70"></span><span class="sk w45"></span>
               <div class="mini-input"><span>x =</span><b>17</b></div>
             </div>
-            <span class="mock-fill"><img src="icon.png?v=3" alt="">Fill answers</span>
+            <span class="mock-fill"><img src="icon.png?v=3" alt="" width="128" height="128">Fill answers</span>
           </div>
           <span class="step-num">Solve mode</span>
           <h3>Highlight. Get the answer.</h3>
@@ -229,7 +305,7 @@
       <ul class="review-grid">
         <li class="review">
           <div class="review-head">
-            <img class="review-avatar" src="avatars/alexander.jpg?v=3" alt="">
+            <img class="review-avatar" src="avatars/alexander.jpg?v=3" alt="" width="192" height="192" loading="lazy" decoding="async">
             <div class="review-who">
               <strong>Alexander Whitmore</strong>
               <span>Harvard University</span>
@@ -239,7 +315,7 @@
         </li>
         <li class="review">
           <div class="review-head">
-            <img class="review-avatar" src="avatars/nathaniel.jpg?v=1" alt="">
+            <img class="review-avatar" src="avatars/nathaniel.jpg?v=1" alt="" width="192" height="192" loading="lazy" decoding="async">
             <div class="review-who">
               <strong>Nathaniel Sterling</strong>
               <span>Cornell University</span>
@@ -249,7 +325,7 @@
         </li>
         <li class="review">
           <div class="review-head">
-            <img class="review-avatar" src="avatars/theodore.jpg?v=1" alt="">
+            <img class="review-avatar" src="avatars/theodore.jpg?v=1" alt="" width="192" height="192" loading="lazy" decoding="async">
             <div class="review-who">
               <strong>Theodore Bennett</strong>
               <span>Columbia University</span>
@@ -259,7 +335,7 @@
         </li>
         <li class="review">
           <div class="review-head">
-            <img class="review-avatar" src="avatars/william.jpg?v=1" alt="">
+            <img class="review-avatar" src="avatars/william.jpg?v=1" alt="" width="192" height="192" loading="lazy" decoding="async">
             <div class="review-who">
               <strong>William Harrington</strong>
               <span>Princeton University</span>
@@ -277,8 +353,10 @@
         <strong class="price-big">Free · 10/day</strong>
         <span class="price-renew">Pro $8.99/week · unlimited</span>
       </div>
-      <p class="price-fine">10 free questions every day with no card required. Pro is $8.99/week (USD), no trial, cancel anytime. See the <a href="terms.html">Terms</a> for details.</p>
+      <p class="price-fine">10 free questions every day with no card required. Pro is $8.99/week (USD), no trial, cancel anytime. See the <a href="/terms">Terms</a> for details.</p>
     </section>
+
+    <!-- blog:latest -->
 
     <section class="faq" id="faq">
       <h2>Questions, <em>answered</em></h2>
@@ -348,14 +426,14 @@
       <a href="#how">How it works</a>
       <a href="/blog">Blog</a>
       <a href="#faq">FAQ</a>
-      <a href="terms.html">Terms</a>
-      <a href="privacy.html">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
     </nav>
     <span>© 2026 AuraSolve. Not affiliated with Pearson.</span>
   </footer>
 
   <script type="module" src="nav.js?v=3"></script>
   <script src="script.js?v=9"></script>
-  <script src="analytics.js?v=5"></script>
+  <script src="analytics.js?v=6"></script>
 </body>
 </html>
