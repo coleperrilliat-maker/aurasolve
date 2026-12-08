@@ -354,10 +354,7 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
         <img src="/icon.png?v=3" alt="" width="28" height="28">
         <span>AuraSolve</span>
       </a>
-      <a class="nav-extension" href="${CHROME_STORE}" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
-        Extension
-      </a>
+      <a class="nav-extension" href="${CHROME_STORE}" target="_blank" rel="noopener">Extension</a>
     </div>
     <nav class="nav-center" aria-label="Sections">
       <a href="/#how">How it works</a>
@@ -546,7 +543,7 @@ export function renderPost(post, posts) {
       </header>
       <aside class="post-install" aria-label="Get AuraSolve">
         <img src="/icon.png?v=3" alt="" width="40" height="40">
-        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. 10 free questions every day.</p>
+        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Start free, no card required.</p>
         <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
       </aside>
       ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} fetchpriority="high" decoding="async"></figure>` : ""}
@@ -561,7 +558,7 @@ ${post.html}
 
     <section class="cta post-cta">
       <h2>Get unstuck on tonight’s <em>homework</em></h2>
-      <p class="section-lead">AuraSolve fills supported answers right on the page and shows the steps. 10 free questions every day.</p>
+      <p class="section-lead">AuraSolve fills supported answers right on the page and shows the steps. Start free, no card required.</p>
       <div class="actions">
         <a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>${ARROW}</a>
         <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener">Add to Chrome</a>

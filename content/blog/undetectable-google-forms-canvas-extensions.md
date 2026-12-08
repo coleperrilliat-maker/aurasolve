@@ -1,7 +1,7 @@
 ---
 title: "Is There an Undetectable Google Forms Extension or Undetectable Canvas Extension? (2026)"
 seoTitle: "Is an Undetectable Google Forms Extension Real? (2026)"
-description: "Want an undetectable Google Forms extension or undetectable Canvas extension? Get answers and step-by-step explanations on the page, 10 free questions a day."
+description: "Want an undetectable Google Forms extension or undetectable Canvas extension? Get answers and step-by-step explanations on the page. Start free, no card required."
 date: 2026-12-08
 updated: 2026-12-08
 author: AuraSolve Team
@@ -15,7 +15,7 @@ faq: frequently-asked-questions
 
 ## The short answer
 
-Searching for an **undetectable Google Forms extension** or **undetectable Canvas extension**? Here's what you should really be looking for: a study tool that works right on the quiz page, explains every answer, shows you its price and **lets you start free**. That's [AuraSolve](https://aurasolve.io/): **10 free questions a day, no card needed**.
+Searching for an **undetectable Google Forms extension** or **undetectable Canvas extension**? Here's what you should really be looking for: a study tool that works right on the quiz page, explains every answer, shows you its price and **lets you start free**. That's [AuraSolve](https://aurasolve.io/): **start free, no card needed**.
 
 No tool can honestly promise you it can't be detected. What a school records depends on its settings, and Google Forms locked mode disables some extensions while LockDown Browser blocks other applications. We don't make that promise. We give you a better tool for practice.
 
@@ -26,7 +26,7 @@ No tool can honestly promise you it can't be detected. What a school records dep
 - **Off until you ask.** One shortcut, Cmd+Shift+X (Mac) or Ctrl+Shift+X (Windows), turns on Solve mode.
 - **No API key.** Sign in once and go.
 - **Never presses the final Submit.** That's always your call.
-- **Free every day.** 10 questions a day, no card. Pro is $8.99 a week for unlimited solves, cancel anytime.
+- **Start free.** No card required. Pro is $8.99 a week for unlimited solves, cancel anytime.
 
 See [features](https://aurasolve.io/#features) and [how it works](https://aurasolve.io/#how), or check [pricing](https://aurasolve.io/#pricing).
 
@@ -72,7 +72,7 @@ AuraSolve is made for practice and learning. Follow your school's and instructor
 ## Frequently asked questions
 
 ### Is there an undetectable Google Forms extension?
-No tool can honestly promise it. Google's locked mode disables some extensions and emails teachers if a student exits the quiz or opens another tab. What you can count on with AuraSolve: answers and step-by-step explanations right on the page, and 10 free questions a day.
+No tool can honestly promise it. Google's locked mode disables some extensions and emails teachers if a student exits the quiz or opens another tab. What you can count on with AuraSolve: answers and step-by-step explanations right on the page.
 
 ### Is there an undetectable Canvas extension?
 No tool can honestly promise it. Canvas can log quiz events when an instructor turns on quiz logs, and LockDown Browser blocks other software. AuraSolve works right on Canvas classic quiz pages, explains each answer, and is off until you ask.
@@ -84,11 +84,11 @@ Google's help pages document no extension detection for a normal Forms quiz. In 
 In Classic Quizzes with quiz logs on, opening another tab or application can produce "Stopped viewing the Canvas quiz-taking page" and "Resumed" entries, according to UW-IT.
 
 ### Is there a free AuraSolve plan?
-Yes. You get 10 free questions every day with no card required. Pro is $8.99 a week for unlimited solves, cancel anytime.
+Yes. You can start free with no card required. Pro is $8.99 a week for unlimited solves, cancel anytime.
 
 ### Do extensions work in Google Forms locked mode?
 Google says some extensions and keyboard shortcuts are disabled in locked mode. AuraSolve does not run in locked mode.
 
 ## Start free today
 
-[Add AuraSolve to Chrome](https://aurasolve.io/install) and get **10 free questions every day**, no card needed. Highlight a question, get the answer, and read the steps.
+[Add AuraSolve to Chrome](https://aurasolve.io/install) and **start free**, no card needed. Highlight a question, get the answer, and read the steps.

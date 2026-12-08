@@ -35,12 +35,12 @@ function paint(state) {
   }else title.textContent=awaitingCheckout?'Confirming your payment':'Upgrade to Pro';
   title.setAttribute('data-ready',String(ready));
   $('account-detail').textContent=onFree
-    ? `Free plan · ${left} of ${total} questions left today. Upgrade to Pro ($8.99/week) for unlimited solves.`
+    ? 'Your account is ready. Use the same account in the extension. Upgrade to Pro ($8.99/week) for unlimited solves.'
     : ready
       ? 'Your account is ready. Use the same account in the extension.'
       : awaitingCheckout
         ? 'Your payment is still processing. Check again in a moment.'
-        : `You've used your ${total} free questions for today. Upgrade to Pro for $8.99/week for unlimited questions, or come back tomorrow.`;
+        : 'Upgrade to Pro for $8.99/week for unlimited questions.';
   const primary=$('account-primary');
   primary.textContent=ready?'Add to Chrome':'Upgrade to Pro · $8.99/week';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
   if(ready){primary.target='_blank';primary.rel='noopener';}else{primary.removeAttribute('target');primary.removeAttribute('rel');}
