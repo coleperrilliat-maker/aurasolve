@@ -26,39 +26,19 @@ em{font-style:normal}
   position:relative;
   z-index:20;
   width:100%;
-  min-height:42px;
-  padding:9px 44px;
+  min-height:40px;
+  padding:8px 42px;
   display:flex;
   align-items:center;
   justify-content:center;
-  overflow:hidden;
-  background:linear-gradient(180deg,#5d8bff 0%,#3b6cff 52%,#2952d9 100%);
-  border-bottom:1px solid #2145bf;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.45),
-    inset 0 -2px 0 rgba(16,35,112,.38),
-    0 6px 20px rgba(41,82,217,.32),
-    0 1px 3px rgba(15,18,34,.16);
-  color:#fff;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  color:var(--ink);
   font-size:13.5px;
   font-weight:500;
   line-height:1.4;
-  text-shadow:0 1px 2px rgba(16,35,112,.32);
-  animation:promo-in .4s cubic-bezier(.2,.8,.2,1) both;
-}
-.promo-banner::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  width:55%;
-  background:linear-gradient(108deg,transparent 18%,rgba(255,255,255,.08) 38%,rgba(255,255,255,.36) 50%,rgba(255,255,255,.08) 62%,transparent 82%);
-  transform:translateX(-140%);
-  animation:promo-shimmer 4s cubic-bezier(.4,0,.2,1) infinite;
-  pointer-events:none;
 }
 .promo-banner-inner{
-  position:relative;
-  z-index:1;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -66,36 +46,31 @@ em{font-style:normal}
   gap:6px 8px;
   text-align:center;
 }
-.promo-emoji{font-size:14px;line-height:1;filter:drop-shadow(0 1px 2px rgba(16,35,112,.35))}
-.promo-text{color:#fff}
+.promo-emoji{font-size:14px;line-height:1}
+.promo-text{color:var(--ink)}
 .promo-timer{
   display:inline-block;
-  margin-left:3px;
-  padding:2px 8px;
-  border-radius:7px;
-  background:rgba(12,26,86,.32);
-  border:1px solid rgba(255,255,255,.24);
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.22);
-  color:#fff;
+  margin-left:2px;
+  padding:1px 7px;
+  border-radius:6px;
+  background:rgba(59,108,255,.1);
+  color:var(--blue);
   font-weight:700;
   font-variant-numeric:tabular-nums;
-  letter-spacing:.02em;
 }
-.promo-dot{color:rgba(255,255,255,.55);font-weight:700}
+.promo-dot{color:var(--ink-3);font-weight:700}
 .promo-link{
-  color:#fff;
-  font-weight:700;
+  color:var(--blue);
+  font-weight:600;
   text-decoration:underline;
   text-underline-offset:3px;
-  text-decoration-thickness:1.75px;
-  text-decoration-color:rgba(255,255,255,.88);
+  text-decoration-thickness:1.5px;
   white-space:nowrap;
-  transition:opacity .15s,text-decoration-color .15s;
+  transition:color .15s;
 }
-.promo-link:hover{opacity:.9;text-decoration-color:#fff}
+.promo-link:hover{color:#274ee0}
 .promo-close{
   position:absolute;
-  z-index:1;
   right:12px;
   top:50%;
   transform:translateY(-50%);
@@ -104,28 +79,17 @@ em{font-style:normal}
   border:0;
   border-radius:8px;
   background:transparent;
-  color:rgba(255,255,255,.78);
+  color:var(--ink-3);
   font:500 18px/1 Inter,system-ui,sans-serif;
   cursor:pointer;
   display:grid;
   place-items:center;
   transition:color .15s,background .15s;
 }
-.promo-close:hover{color:#fff;background:rgba(255,255,255,.16)}
-@keyframes promo-in{
-  from{opacity:0;transform:translateY(-100%)}
-  to{opacity:1;transform:translateY(0)}
-}
-@keyframes promo-shimmer{
-  0%{transform:translateX(-140%)}
-  45%,100%{transform:translateX(320%)}
-}
+.promo-close:hover{color:var(--ink);background:rgba(15,18,34,.05)}
 @media (max-width:720px){
   .promo-banner{padding:8px 36px 8px 14px;font-size:12.5px}
   .promo-dot{display:none}
-}
-@media (prefers-reduced-motion:reduce){
-  .promo-banner,.promo-banner::before{animation:none}
 }
 
 .topbar{
