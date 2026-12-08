@@ -3,15 +3,18 @@ import {BUILD_VERSION} from '../shared/version.js';
 import {sendExtension} from '../shared/messaging.js';
 import {normalizeOverlay, readOverlay, writeOverlay} from '../shared/overlay.js';
 import {isSolveShortcut} from '../shared/shortcut.js';
+import {formatCountdown, resetAtMs} from '../shared/reset-timer.js';
 import {signOut, portalUrl} from '../background/api.js';
 
 const $ = id => document.getElementById(id);
 $('version').textContent = `v${BUILD_VERSION}`;
 const mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 let keys = mac ? '⌘⇧X' : 'Ctrl+Shift+X';
+const TUTORIAL_KEY = 'auraTutorialDone';
 
 let accountState=null;
-const gate=createAccessGate({onChange:state=>{accountState=state;drawAccount();}});
+let homeResetTimer = 0;
+const gate=createAccessGate({onChange:state=>{accountState=state;drawAccount();maybeShowTutorial();}});
 const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
 const say = (id, text, error = false) => {
   const node = $(id);
@@ -19,6 +22,87 @@ const say = (id, text, error = false) => {
   node.classList.toggle('error', error);
   node.hidden = id === 'profile-error' ? !text : false;
 };
+
+function syncShortcutLabels() {
+  if ($('home-kbd')) $('home-kbd').textContent = keys;
+  if ($('tutorial-kbd')) $('tutorial-kbd').textContent = keys;
+}
+
+/* ---------- First-run tutorial ---------- */
+const tutorialSteps = () => ([
+  {
+    title: 'Welcome to AuraSolve',
+    copy: 'Open your homework page, then use Solve mode, Screenshot, or Chat. Takes about 20 seconds to learn.',
+    keys: false,
+  },
+  {
+    title: 'Turn on Solve mode',
+    copy: 'Flip the switch on the home screen. Highlight any word in a question and AuraSolve fills that answer.',
+    keys: true,
+  },
+  {
+    title: 'Remember the shortcut',
+    copy: `Press ${keys} anytime in Chrome to turn Solve mode on or off — no need to open this popup.`,
+    keys: true,
+  },
+  {
+    title: 'Screenshot any page',
+    copy: 'Tap Screenshot, drag over the question, and AuraSolve solves what’s in the box — works on sites without Fill buttons.',
+    keys: false,
+  },
+  {
+    title: 'You’re ready',
+    copy: 'Use Chat when you want a step-by-step explanation. Replay this tour anytime from Settings.',
+    keys: false,
+  },
+]);
+let tutorialIndex = 0;
+let tutorialForced = false;
+function paintTutorial() {
+  const steps = tutorialSteps();
+  const step = steps[tutorialIndex] || steps[0];
+  $('tutorial-title').textContent = step.title;
+  $('tutorial-copy').textContent = step.copy;
+  $('tutorial-keys').hidden = !step.keys;
+  $('tutorial-next').textContent = tutorialIndex >= steps.length - 1 ? 'Got it' : 'Next';
+  $('tutorial-skip').hidden = tutorialIndex >= steps.length - 1;
+  const dots = $('tutorial-dots');
+  dots.replaceChildren(...steps.map((_, i) => {
+    const dot = document.createElement('span');
+    if (i === tutorialIndex) dot.className = 'on';
+    return dot;
+  }));
+}
+async function finishTutorial() {
+  $('tutorial').hidden = true;
+  tutorialForced = false;
+  try { await chrome.storage.local.set({[TUTORIAL_KEY]: true}); } catch {}
+}
+async function openTutorial({force = false} = {}) {
+  tutorialForced = force;
+  tutorialIndex = 0;
+  paintTutorial();
+  $('tutorial').hidden = false;
+  show('home');
+}
+async function maybeShowTutorial() {
+  if (!$('tutorial') || !$('tutorial').hidden) return;
+  if (document.body.classList.contains('access-locked')) return;
+  if (!accountState?.signedIn) return;
+  try {
+    const stored = await chrome.storage.local.get(TUTORIAL_KEY);
+    if (stored[TUTORIAL_KEY]) return;
+  } catch { return; }
+  openTutorial();
+}
+$('tutorial-next').onclick = () => {
+  if (tutorialIndex >= tutorialSteps().length - 1) finishTutorial();
+  else { tutorialIndex += 1; paintTutorial(); }
+};
+$('tutorial-skip').onclick = () => finishTutorial();
+$('replay-tutorial').onclick = () => openTutorial({force: true});
+$('settings-tutorial').onclick = () => openTutorial({force: true});
+syncShortcutLabels();
 
 function show(view) {
   document.querySelectorAll('[data-page]').forEach(page => { page.hidden = page.dataset.page !== view; });
@@ -178,7 +262,8 @@ function drawOverlay() {
 chrome.commands?.getAll?.().then(commands => {
   const shortcut = commands.find(command => command.name === 'activate-aurasolve')?.shortcut;
   $('shortcut-text').textContent = shortcut ? `${shortcut} · tap to change` : 'Not set · tap to set one';
-  keys = shortcut || 'no shortcut set';
+  keys = shortcut || (mac ? '⌘⇧X' : 'Ctrl+Shift+X');
+  syncShortcutLabels();
   drawHighlight();
 }).catch(() => {});
 $('shortcut').onclick = () => chrome.tabs.create({url: 'chrome://extensions/shortcuts'});
@@ -249,14 +334,27 @@ async function startUpgrade(button) {
     if (button?.querySelector('span') && label) button.querySelector('span').textContent = label;
   }
 }
+function drawHomeReset(state) {
+  clearInterval(homeResetTimer);
+  homeResetTimer = 0;
+  const limited = Boolean(state?.signedIn && state.paywall && !state.paid && !(state.freeLeft > 0));
+  $('home-reset').hidden = !limited;
+  if (!limited) return;
+  const tick = () => {
+    const left = resetAtMs(state) - Date.now();
+    $('home-reset-time').textContent = left <= 0 ? '00:00:00' : formatCountdown(left);
+  };
+  tick();
+  homeResetTimer = setInterval(tick, 1000);
+}
 function drawHomeAccount() {
   const state = accountState || {};
   const showBanner = Boolean(state.signedIn && state.paywall && !state.paid);
   $('home-account').hidden = !showBanner;
+  drawHomeReset(state);
   if (!showBanner) return;
-  const total = state.freeTotal || 10;
   const left = Math.max(0, Number(state.freeLeft) || 0);
-  $('home-account-title').textContent = left > 0 ? `${left} of ${total} free left today` : 'Daily limit reached';
+  $('home-account-title').textContent = left > 0 ? 'Free plan active' : 'Daily limit reached';
   $('home-account-text').textContent = 'Upgrade to Pro · $8.99/week for unlimited';
 }
 $('home-account').onclick = () => startUpgrade($('home-account'));
@@ -267,13 +365,12 @@ function drawAccount() {
   $('signed-out').hidden = signedIn;
   $('signed-in').hidden = !signedIn;
   if (!signedIn) return;
-  const total = state.freeTotal || 10;
   const left = Math.max(0, Number(state.freeLeft) || 0);
   $('who-title').textContent = state.email || 'Signed in';
   if (state.paywall === false) $('who-detail').textContent = 'Everything is unlocked';
   else if (state.paid) $('who-detail').textContent = state.comped ? 'Pro · active' : state.plan === 'weekly' ? 'Pro · $8.99/week' : state.plan ? `${state.plan} plan · active` : 'Pro · active';
-  else if (left > 0) $('who-detail').textContent = `Free · ${left} of ${total} left today`;
-  else $('who-detail').textContent = 'Daily limit reached · resets tomorrow';
+  else if (left > 0) $('who-detail').textContent = 'Free plan · active';
+  else $('who-detail').textContent = 'Daily limit reached';
   const canUpgrade = Boolean(state.paywall && !state.paid);
   $('plans').hidden = true;
   $('subscribe').hidden = !canUpgrade;

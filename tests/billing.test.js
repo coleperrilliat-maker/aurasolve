@@ -13,7 +13,7 @@ test('free allowance gives 10 questions every day and resets the next day', () =
   assert.equal(freeAllowance({used: 9, day: dayKey(day1), now: day1, total: 10}).freeLeft, 1);
   const usedUp = freeAllowance({used: 10, day: dayKey(day1), now: day1, total: 10});
   assert.equal(usedUp.freeLeft, 0);
-  assert.match(upgradeMessage(usedUp), /10 free questions for today/);
+  assert.match(upgradeMessage(usedUp), /free limit/i);
   assert.match(upgradeMessage(usedUp), /\$8\.99\/week/);
   const nextDay = freeAllowance({used: 10, day: dayKey(day1), now: day2, total: 10});
   assert.equal(nextDay.freeUsed, 0);

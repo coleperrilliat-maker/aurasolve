@@ -6,11 +6,21 @@ import {sendExtension} from '../shared/messaging.js';
 import {signOut, portalUrl} from '../background/api.js';
 import {DEFAULT_OVERLAY, OVERLAY_COLORS, OVERLAY_ZONES, normalizeOverlay, readOverlay, writeOverlay} from '../shared/overlay.js';
 import {upgradeMessage} from '../shared/access.js';
+import {formatCountdown, resetAtMs} from '../shared/reset-timer.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
 $('version').textContent = `AuraSolve ${BUILD_VERSION}`;
+const mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+if ($('home-shortcut')?.querySelector('kbd')) {
+  $('home-shortcut').querySelector('kbd').textContent = mac ? '⌘⇧X' : 'Ctrl+Shift+X';
+}
+chrome.commands?.getAll?.().then(commands => {
+  const shortcut = commands.find(command => command.name === 'activate-aurasolve')?.shortcut;
+  const label = shortcut || (mac ? '⌘⇧X' : 'Ctrl+Shift+X');
+  if ($('home-shortcut')?.querySelector('kbd')) $('home-shortcut').querySelector('kbd').textContent = label;
+}).catch(() => {});
 
 let pilotTabId = null, token = 0, busy = false, runLog = [];
 let chat = [], attachedImage = null;
@@ -551,19 +561,35 @@ $('save-inspection').onclick = () => {
 };
 
 /* ---------- Account and plans ---------- */
-const PAYWALL = /Choose a plan|Sign in to use AuraSolve|pick a plan|paused until you upgrade|Upgrade to Pro|free questions for today|Daily limit/i;
+const PAYWALL = /Choose a plan|Sign in to use AuraSolve|pick a plan|paused until you upgrade|Upgrade to Pro|free questions for today|Daily limit|free limit/i;
 let accountState = null;
+let planResetTimer = 0;
 const accountError = message => { $('account-error').textContent = message || ''; $('account-error').hidden = !message; };
+function drawPlanReset(state) {
+  clearInterval(planResetTimer);
+  planResetTimer = 0;
+  const limited = Boolean(state?.signedIn && state.paywall && !state.paid && !(state.freeLeft > 0));
+  const box = $('plan-reset');
+  if (!box) return;
+  box.hidden = !limited;
+  if (!limited) return;
+  const tick = () => {
+    const left = resetAtMs(state) - Date.now();
+    $('plan-reset-time').textContent = left <= 0 ? '00:00:00' : formatCountdown(left);
+  };
+  tick();
+  planResetTimer = setInterval(tick, 1000);
+}
 function drawAccount() {
   const state = accountState || {};
   const signedIn = Boolean(state.signedIn);
-  const total = state.freeTotal || 10;
   const left = Math.max(0, Number(state.freeLeft) || 0);
   $('sign-out').hidden = !signedIn;
   $('account-open-note').hidden = state.paywall !== false;
   $('plan-status').hidden = !signedIn;
   $('plans').hidden = !signedIn || !state.paywall || Boolean(state.paid);
   $('manage-plan').hidden = !state.paid || Boolean(state.comped);
+  drawPlanReset(state);
   if (!signedIn) return;
   const date = state.renews ? new Date(state.renews).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}) : '';
   if (!state.paywall) { $('plan-title').textContent = state.email; $('plan-detail').textContent = 'Everything is unlocked right now.'; return; }
@@ -571,8 +597,8 @@ function drawAccount() {
     $('plan-title').textContent = state.comped ? 'AuraSolve Pro' : `AuraSolve ${state.plan === 'weekly' ? 'Pro' : state.plan ? state.plan[0].toUpperCase() + state.plan.slice(1) : 'Pro'}`;
     $('plan-detail').textContent = state.comped ? `${state.email} · Active` : `${state.email} · ${state.cancelAtPeriodEnd ? `Ends ${date}` : state.status === 'past_due' ? 'Payment failed: update your card in Manage subscription' : `Renews ${date}`}`;
   } else if (left > 0) {
-    $('plan-title').textContent = `Free plan · ${left} of ${total} left today`;
-    $('plan-detail').textContent = 'Resets daily · Upgrade to Pro ($8.99/week) for unlimited';
+    $('plan-title').textContent = 'Free plan';
+    $('plan-detail').textContent = 'Upgrade to Pro ($8.99/week) for unlimited solves';
   } else {
     $('plan-title').textContent = 'Daily limit reached';
     $('plan-detail').textContent = upgradeMessage(state);

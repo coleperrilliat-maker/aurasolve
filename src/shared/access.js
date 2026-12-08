@@ -3,9 +3,8 @@ export function accessState(account) {
   if(!account.signedIn)return 'signin';
   return account.paywall && !account.paid && !(account.freeLeft>0)?'plan':'ready';
 }
-export function upgradeMessage(account) {
-  const total = account?.freeTotal || 10;
-  return `You've used your ${total} free questions for today. Upgrade to Pro for $8.99/week for unlimited questions, or come back tomorrow.`;
+export function upgradeMessage(_account) {
+  return "You've hit today's free limit. Upgrade to Pro for $8.99/week for unlimited questions, or wait for the reset below.";
 }
 export function accessError(account) {
   const state=accessState(account);

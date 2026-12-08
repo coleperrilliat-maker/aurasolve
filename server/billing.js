@@ -43,9 +43,8 @@ export function freeAllowance({used = 0, day = "", now = Date.now(), total = fre
     freeResetsAt,
   };
 }
-export function upgradeMessage(account) {
-  const total = account?.freeTotal || freeSolves();
-  return `You've used your ${total} free questions for today. Upgrade to Pro for $8.99/week for unlimited questions, or come back tomorrow.`;
+export function upgradeMessage(_account) {
+  return "You've hit today's free limit. Upgrade to Pro for $8.99/week for unlimited questions, or wait for the daily reset.";
 }
 
 function secret() {

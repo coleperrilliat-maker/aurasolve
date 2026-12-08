@@ -1,23 +1,31 @@
 import {account,signOut} from '../background/api.js';
 import {sendExtension} from '../shared/messaging.js';
 import {accessState,upgradeMessage} from '../shared/access.js';
+import {startResetCountdown} from '../shared/reset-timer.js';
 export function createAccessGate({onChange=()=>{}}={}) {
   const $=id=>document.getElementById(id),content=$('access-content');
-  let state=null,revision=0,pending=null,loginPending=false,checkoutPending=false;
+  let state=null,revision=0,pending=null,loginPending=false,checkoutPending=false,stopTimer=null;
   function paint(kind,message='',info=false) {
     const locked=kind==='signin'||kind==='plan'||kind==='error';
     document.body.classList.toggle('access-locked',locked);content.inert=locked;
     if(locked)content.setAttribute('aria-hidden','true');else content.removeAttribute('aria-hidden');
     $('gate').hidden=!locked;
     $('gate-title').textContent=({signin:'Sign in to use AuraSolve',plan:'Upgrade to Pro',error:'Unable to connect'})[kind] || '';
-    $('gate-copy').textContent=kind==='signin'?'Sign in to get 10 free questions every day.':kind==='plan'?upgradeMessage(state):'Your tools stay locked until your account can be checked.';
+    $('gate-copy').textContent=kind==='signin'?'Sign in to start solving homework in Chrome.':kind==='plan'?upgradeMessage(state):'Your tools stay locked until your account can be checked.';
     $('gate-login').hidden=!['signin','plan'].includes(kind);$('gate-login').disabled=loginPending || checkoutPending;
-    $('gate-login').textContent=kind==='plan'?(checkoutPending?'Opening checkout…':'Upgrade'):loginPending?'Continue in your browser':'Sign in';
+    $('gate-login').textContent=kind==='plan'?(checkoutPending?'Opening checkout…':'Upgrade to Pro'):loginPending?'Continue in your browser':'Sign in';
     $('gate-retry').hidden=!(kind==='error' || kind==='plan' || loginPending);
     $('gate-retry').textContent=loginPending?'Open sign-in again':kind==='plan'?'Already upgraded? Refresh':'Try again';
     $('gate-signout').hidden=kind!=='plan';
     $('gate-note').classList?.toggle?.('info',Boolean(info));
     $('gate-note').textContent=message;
+    stopTimer?.();
+    stopTimer=null;
+    const timer=$('gate-timer');
+    if(timer){
+      if(kind==='plan') stopTimer=startResetCountdown(timer,state,{prefix:'Free resets in'});
+      else{timer.hidden=true;timer.textContent='';}
+    }
     onChange(kind==='ready' || kind==='plan' || kind==='signin'?state:null);
   }
   async function refresh({changed=false}={}) {
