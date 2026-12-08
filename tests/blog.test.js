@@ -30,12 +30,13 @@ test('frontmatter reads quoted strings, booleans, inline lists and dash lists', 
 });
 
 test('posts are validated with messages an author can act on', () => {
-  const ok = buildPost('my-post.md', post(`${basics}\ntags: [Study Tips, study tips]`, '## Hello there\n\nText with [a link](https://example.com).\n\n![Alt](/x.png)'));
+  const ok = buildPost('my-post.md', post(`${basics}\ntags: [Study Tips, study tips]`, '## Hello there\n\nText with [a link](https://example.com).\n\n![Alt](/x.png)\n\n## Follow your school\'s "rules"'));
   assert.equal(ok.url, '/blog/my-post');
   assert.equal(ok.author, 'AuraSolve Team');
   assert.deepEqual(ok.tags, [{name: 'study tips', slug: 'study-tips'}]);
   assert.equal(ok.readingMinutes, 1);
   assert.match(ok.html, /<h2 id="hello-there">Hello there<\/h2>/);
+  assert.match(ok.html, /<h2 id="follow-your-school-s-rules">/, 'escaped quotes are not spelled out in anchors');
   assert.match(ok.html, /<a href="https:\/\/example.com" rel="noopener">a link<\/a>/);
   assert.match(ok.html, /<img src="\/x.png" alt="Alt" loading="lazy" decoding="async">/);
   const long = buildPost('long.md', post(basics, 'word '.repeat(1100)));

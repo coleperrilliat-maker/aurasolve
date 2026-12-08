@@ -99,7 +99,7 @@ function renderMarkdown(body) {
     renderer: {
       heading({tokens, depth}) {
         const html = this.parser.parseInline(tokens);
-        const base = slugify(html.replace(/<[^>]+>/g, "")) || "section";
+        const base = slugify(plainText(html)) || "section";
         const count = ids.get(base) || 0;
         ids.set(base, count + 1);
         const id = count ? `${base}-${count}` : base;
