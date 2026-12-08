@@ -1,0 +1,95 @@
+# Publishing a blog article
+
+The blog lives at [aurasolve.io/blog](https://aurasolve.io/blog). Every article is one Markdown file. There is no build step: when the file is merged to `main`, Railway redeploys and the article, the blog index, the RSS feed, and `sitemap.xml` all include it.
+
+## 1. Create the file
+
+Copy `content/blog/_template.md` to `content/blog/<slug>.md`.
+
+- The file name becomes the URL: `content/blog/finals-week-plan.md` is published at `https://aurasolve.io/blog/finals-week-plan`.
+- Use lowercase letters, numbers, and hyphens only. Don't rename a file after it's published, or the old URL stops working.
+- Files whose names start with `_` (like the template) are never published.
+
+## 2. Fill in the frontmatter
+
+The block between the `---` lines at the top of the file:
+
+```yaml
+---
+title: "How to plan finals week"
+description: "A day-by-day plan for finals week, from the first review session to the last exam."
+date: 2027-01-12
+updated: 2027-01-20
+author: Jane Doe
+cover: /blog/images/finals-week-plan/cover.png
+coverAlt: "A weekly planner with exam dates circled"
+tags: [Study tips, Finals]
+draft: false
+---
+```
+
+| Field | Required | What it does |
+| --- | --- | --- |
+| `title` | Yes | Headline on the page, the card, the browser tab, and link previews. Aim for under 60 characters. Wrap it in quotes if it contains a colon. |
+| `description` | Yes | Card excerpt, Google snippet (`meta description`), and social preview text. Aim for 120–160 characters. |
+| `date` | Yes | Publish date, `YYYY-MM-DD`. A future date keeps the post hidden until that day (UTC), so you can schedule posts. |
+| `updated` | No | Last meaningful edit, `YYYY-MM-DD`. Shown as "Updated …" and used for `dateModified` and the sitemap `lastmod`. |
+| `author` | No | Defaults to `AuraSolve Team`. A person's name is marked up as a `Person` in structured data. |
+| `cover` | No | Cover image path (see below). Without one, the card shows the AuraSolve mark and link previews use the default blog image. |
+| `coverAlt` | If `cover` is set | Describes the cover for screen readers. |
+| `tags` | No | `[Tag one, Tag two]`. Tags appear as filters on the blog index and drive the "Keep reading" related posts. |
+| `draft` | No | `true` hides the post everywhere in production. |
+| `sample` | No | `true` shows a "Sample post" notice and badge, adds `noindex`, and keeps the post out of the sitemap and RSS feed. Only for placeholders. |
+| `canonical` | No | Full `https://` URL, only if the article was first published elsewhere. It's then left out of the sitemap. |
+
+Unknown fields, missing required fields, bad dates, and missing cover files are all rejected by the tests (step 5), so a typo can't quietly hide a post. In production, an invalid post is skipped and logged instead of taking the site down.
+
+## 3. Write the article
+
+Below the frontmatter, write normal Markdown (GitHub-flavored): `##` and `###` headings, **bold**, *italic*, links, bullet and numbered lists, `> quotes`, tables, and code.
+
+- Don't add a `#` heading. The page already shows `title` as the main heading, so start sections at `##`.
+- Headings get anchor IDs automatically, so `## Make a plan` can be linked as `/blog/<slug>#make-a-plan`.
+- Reading time is calculated from the word count (about 220 words per minute).
+
+## 4. Add images
+
+Put images in `docs/blog/images/<slug>/` and reference them with a path that starts at the site root:
+
+```markdown
+![A filled-in study planner](/blog/images/finals-week-plan/planner.png)
+```
+
+- **Cover:** 1200 × 630 px PNG, JPG, or WebP (the size social networks expect). The same image is used for Open Graph, Twitter cards, and the `BlogPosting` structured data.
+- **Inline images:** up to 1600 px wide is plenty. Keep files under about 300 KB; compress PNG screenshots or use WebP/JPG for photos.
+- Always write alt text describing what the image shows.
+- Images must be stored in the repo. The site's Content-Security-Policy blocks images loaded from other domains.
+
+## 5. Preview and test locally
+
+```bash
+npm install
+npm run test:blog          # validates every post in content/blog plus the blog routes
+npm start                  # then open http://localhost:8787/blog
+```
+
+- New and edited files show up on the next page refresh; you don't need to restart the server.
+- To preview drafts and future-dated posts, start the server with `BLOG_DRAFTS=1 npm start`. Never set this on Railway.
+- Check `http://localhost:8787/sitemap.xml` to see the URLs that search engines get. Drafts, future posts, and sample posts are left out.
+- Run the full suite with `npm test` before opening the pull request.
+
+To check link previews after deploying, paste the article URL into [opengraph.xyz](https://www.opengraph.xyz/) or the [Rich Results Test](https://search.google.com/test/rich-results).
+
+## 6. Publish
+
+Open a pull request with the new `.md` file and its images. Merging to `main` makes Railway redeploy; the article is live as soon as the deploy finishes.
+
+## How the sitemap and SEO tags work
+
+- `docs/sitemap.xml` lists the hand-written pages (home, install, privacy, terms). When `/sitemap.xml` is requested, `server/blog.js` appends `/blog` and every published post with its `lastmod` date. Don't add blog URLs to `docs/sitemap.xml` by hand.
+- `docs/robots.txt` already points crawlers at `https://aurasolve.io/sitemap.xml`. After the first real post goes live, you can resubmit the sitemap in Google Search Console to speed up indexing.
+- Each article page gets its own `<title>`, meta description, canonical URL, Open Graph and Twitter card tags, `BlogPosting` and `BreadcrumbList` JSON-LD, and an RSS feed entry at `/blog/feed.xml`.
+
+## Removing the sample post
+
+Delete `content/blog/sample-study-routine-for-online-quizzes.md` and the `docs/blog/images/sample-study-routine-for-online-quizzes/` folder once real articles are published.

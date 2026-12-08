@@ -114,6 +114,9 @@ Open `http://localhost:4318`. There are five questions: a text answer, a radio c
 manifest.json                  Chrome entry points and permissions
 server/index.js                Railway HTTP API
 server/openai.js               OpenAI Responses API (server-side only)
+server/blog.js                 Blog pages, RSS feed, and sitemap from content/blog/
+content/blog/                  Blog articles as Markdown (see docs/PUBLISHING.md)
+docs/                          Website pages and assets served by server/index.js
 src/background/worker.js       Request routing, consent, cancellation, plans
 src/background/api.js          Extension → Railway client
 src/content/detection.js       Question, field, feedback, and button detection
