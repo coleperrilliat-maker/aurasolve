@@ -31,6 +31,7 @@ draft: false
 | Field | Required | What it does |
 | --- | --- | --- |
 | `title` | Yes | Headline on the page, the card, the browser tab, and link previews. Aim for under 60 characters. Wrap it in quotes if it contains a colon. |
+| `seoTitle` | No | Replaces the browser tab and Google title when `title` is too long for search results (it's used as-is, without the " · AuraSolve Blog" suffix). Keep it under 60 characters. The page heading and link previews still use `title`. |
 | `description` | Yes | Card excerpt, Google snippet (`meta description`), and social preview text. Aim for 120–160 characters. |
 | `date` | Yes | Publish date, `YYYY-MM-DD`. A future date keeps the post hidden until that day (UTC), so you can schedule posts. |
 | `updated` | No | Last meaningful edit, `YYYY-MM-DD`. Shown as "Updated …" and used for `dateModified` and the sitemap `lastmod`. |
@@ -41,6 +42,7 @@ draft: false
 | `draft` | No | `true` hides the post everywhere in production. |
 | `sample` | No | `true` shows a "Sample post" notice and badge, adds `noindex`, and keeps the post out of the sitemap and RSS feed. Only for placeholders. |
 | `canonical` | No | Full `https://` URL, only if the article was first published elsewhere. It's then left out of the sitemap. |
+| `faq` | No | Anchor of the article's FAQ section, like `frequently-asked-questions`. Adds `FAQPage` structured data built from that section (see below). |
 
 Unknown fields, missing required fields, bad dates, and missing cover files are all rejected by the tests (step 5), so a typo can't quietly hide a post. In production, an invalid post is skipped and logged instead of taking the site down.
 
@@ -51,6 +53,19 @@ Below the frontmatter, write normal Markdown (GitHub-flavored): `##` and `###` h
 - Don't add a `#` heading. The page already shows `title` as the main heading, so start sections at `##`.
 - Headings get anchor IDs automatically, so `## Make a plan` can be linked as `/blog/<slug>#make-a-plan`.
 - Reading time is calculated from the word count (about 220 words per minute).
+
+### FAQ sections
+
+To mark up an FAQ, write it as a `##` section with one `###` heading per question and the answer below it, then set `faq` to the section's anchor:
+
+```markdown
+## Frequently asked questions
+
+### Is there a free plan?
+Yes. You get 10 free questions every day.
+```
+
+With `faq: frequently-asked-questions`, the page gets `FAQPage` JSON-LD whose questions and answers are read from that visible section, so the structured data can't drift from what readers see. Don't paste FAQ JSON-LD into the article by hand.
 
 ## 4. Add images
 

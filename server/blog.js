@@ -18,7 +18,7 @@ const STYLE_VERSION = "69";
 const BLOG_STYLE_VERSION = "1";
 const WORDS_PER_MINUTE = 220;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FIELDS = new Set(["title", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical"]);
+const FIELDS = new Set(["title", "seoTitle", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical", "faq"]);
 
 export function siteUrl() {
   return (process.env.SITE_URL || "https://aurasolve.io").replace(/\/$/, "");
@@ -120,6 +120,35 @@ function renderMarkdown(body) {
   return marked.parse(body);
 }
 
+function plainText(html) {
+  return html.replace(/<\/?(?:p|li|ul|ol|h\d|blockquote|table|tr|td|th|pre|br|hr|div)\b[^>]*>/gi, " ").replace(/<[^>]+>/g, "")
+    .replace(/&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos|nbsp));/gi, (_, dec, hex, name) => dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " "}[name.toLowerCase()])
+    .replace(/\s+/g, " ").trim();
+}
+
+// FAQ structured data is read from the visible article, so it always matches
+// what readers see: each `###` heading under the `##` section whose anchor is
+// `anchor` is a question, and the text below it, up to the next heading, is the answer.
+function extractFaq(body, anchor) {
+  const marked = new Marked({gfm: true});
+  const tokens = marked.lexer(body);
+  const headingText = token => plainText(marked.parseInline(token.text));
+  const start = tokens.findIndex(token => token.type === "heading" && token.depth === 2 && slugify(headingText(token)) === anchor);
+  if (start < 0) return null;
+  const faq = [];
+  for (let i = start + 1; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.type !== "heading") continue;
+    if (token.depth <= 2) break;
+    if (token.depth !== 3) continue;
+    const answer = [];
+    for (let j = i + 1; j < tokens.length && tokens[j].type !== "heading"; j++) answer.push(tokens[j]);
+    answer.links = tokens.links;
+    faq.push({question: headingText(token), answer: plainText(marked.parser(answer))});
+  }
+  return faq.length && faq.every(entry => entry.question && entry.answer) ? faq : null;
+}
+
 function countWords(markdown) {
   return markdown.replace(/<[^>]+>/g, " ").replace(/[#>*_`[\]()!|-]/g, " ").split(/\s+/).filter(Boolean).length;
 }
@@ -139,13 +168,20 @@ export function buildPost(fileName, source) {
   if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.some(tag => typeof tag !== "string" || !slugify(tag)))) errors.push('"tags" must be a list of words, like [study tips, math]');
   for (const key of ["draft", "sample"]) if (data[key] !== undefined && typeof data[key] !== "boolean") errors.push(`"${key}" must be true or false`);
   if (data.canonical !== undefined && (typeof data.canonical !== "string" || !/^https:\/\/\S+$/.test(data.canonical))) errors.push('"canonical" must be a full https:// URL');
+  if (data.seoTitle !== undefined && (typeof data.seoTitle !== "string" || !data.seoTitle.trim())) errors.push('"seoTitle" must be text');
   if (!body.trim()) errors.push("the post has no body text");
+  let faq = null;
+  if (data.faq !== undefined) {
+    if (typeof data.faq !== "string" || !SLUG.test(data.faq)) errors.push('"faq" must be the anchor of the FAQ section, like frequently-asked-questions');
+    else if (!(faq = extractFaq(body, data.faq))) errors.push(`"faq": no "## " heading with the anchor #${data.faq} followed by "### " questions with answers`);
+  }
   if (errors.length) throw new Error(`${fileName}: ${errors.join("; ")}`);
   const tags = [...new Map((data.tags || []).map(tag => [slugify(tag), {name: tag, slug: slugify(tag)}])).values()];
   return {
     slug,
     url: `/blog/${slug}`,
     title: data.title.trim(),
+    seoTitle: data.seoTitle?.trim() || null,
     description: data.description.trim(),
     date: data.date,
     updated: data.updated && data.updated > data.date ? data.updated : null,
@@ -156,6 +192,7 @@ export function buildPost(fileName, source) {
     draft: data.draft === true,
     sample: data.sample === true,
     canonical: data.canonical || null,
+    faq,
     readingMinutes: Math.max(1, Math.round(countWords(body) / WORDS_PER_MINUTE)),
     html: renderMarkdown(body),
   };
@@ -416,12 +453,17 @@ export function renderPost(post, posts) {
         {"@type": "ListItem", position: 3, name: post.title, item: canonical},
       ],
     },
+    ...(post.faq ? [{
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: post.faq.map(entry => ({"@type": "Question", name: entry.question, acceptedAnswer: {"@type": "Answer", text: entry.answer}})),
+    }] : []),
   ];
   const notice = post.sample
     ? `<aside class="post-notice" role="note"><strong>Sample post.</strong> This placeholder shows how articles look. It is hidden from search engines and the sitemap. Delete <code>content/blog/${post.slug}.md</code> once real articles are published.</aside>`
     : post.draft ? `<aside class="post-notice is-draft" role="note"><strong>Draft.</strong> Only visible in local preview. Remove <code>draft: true</code> to publish.</aside>` : "";
   return layout({
-    title: `${post.title} · ${BLOG_TITLE}`,
+    title: post.seoTitle || `${post.title} · ${BLOG_TITLE}`,
     socialTitle: post.title,
     description: post.description,
     canonical,
