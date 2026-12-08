@@ -89,9 +89,16 @@ if (promoBanner) {
   const closed = (() => {
     try { return sessionStorage.getItem(CLOSED_KEY) === "1"; } catch { return false; }
   })();
+  const syncPromoHeight = () => {
+    const h = promoBanner.hidden ? 0 : Math.ceil(promoBanner.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--promo-h", `${h}px`);
+  };
   if (closed) {
     promoBanner.hidden = true;
+    syncPromoHeight();
   } else {
+    syncPromoHeight();
+    window.addEventListener("resize", syncPromoHeight, {passive: true});
     const readDeadline = () => {
       try {
         const saved = Number(localStorage.getItem(DEADLINE_KEY));
@@ -122,6 +129,7 @@ if (promoBanner) {
       promoClose.addEventListener("click", () => {
         clearInterval(tick);
         promoBanner.hidden = true;
+        syncPromoHeight();
         try { sessionStorage.setItem(CLOSED_KEY, "1"); } catch {}
       });
     }
