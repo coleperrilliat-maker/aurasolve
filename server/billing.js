@@ -12,6 +12,9 @@ export const PLANS = {
   yearly: {lookup: "aurasolve_yearly", amount: 4000, interval: "year",
     title: "Yearly", price: "$40.00/year", then: "about $0.11 a day"},
 };
+// Customer-facing Checkout code → 100% off forever (total due $0, no card required).
+export const FREE_COUPON_ID = "aurasolve_free";
+export const FREE_PROMO_CODE = "AURAFREE";
 const PAID = new Set(["active", "trialing", "past_due"]);
 const SESSION_DAYS = 90;
 const CODE_MINUTES = 10;
@@ -285,6 +288,25 @@ export function createStripe(fetcher = fetch) {
         await call("POST", "/coupons", {id: plan.introCoupon, amount_off: plan.introOff, currency: "usd", duration: "once", name: `AuraSolve ${plan.title} intro`});
       }
     }
+    // 100% off forever coupon + customer-facing AURAFREE promo for Checkout.
+    try { await call("GET", `/coupons/${FREE_COUPON_ID}`); }
+    catch (error) {
+      if (error.status !== 404) throw error;
+      await call("POST", "/coupons", {
+        id: FREE_COUPON_ID,
+        percent_off: 100,
+        duration: "forever",
+        name: "AuraSolve free Pro",
+      });
+    }
+    const promos = await call("GET", "/promotion_codes", {code: FREE_PROMO_CODE, active: true, limit: 1});
+    if (!promos.data?.length) {
+      await call("POST", "/promotion_codes", {
+        code: FREE_PROMO_CODE,
+        active: true,
+        promotion: {type: "coupon", coupon: FREE_COUPON_ID},
+      });
+    }
     catalog = ids;
     return ids;
   }
@@ -354,8 +376,11 @@ export function createStripe(fetcher = fetch) {
         customer: account.customerId,
         client_reference_id: account.email || undefined,
         line_items: [{price: ids[planName], quantity: 1}],
+        // Stripe forbids discounts + allow_promotion_codes together.
         discounts: intro ? [{coupon: plan.introCoupon}] : undefined,
-        payment_method_collection: "always",
+        allow_promotion_codes: intro ? undefined : true,
+        // Lets AURAFREE (100% off) complete with $0 and no card.
+        payment_method_collection: "if_required",
         customer_update: {address: "auto", name: "auto"},
         success_url: `${base}/account?checkout=complete&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${base}/pay?canceled=1`,

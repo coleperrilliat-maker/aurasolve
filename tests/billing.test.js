@@ -100,11 +100,14 @@ test('checkout charges the weekly price up front and keeps the monthly intro on 
     if (pathname === '/v1/prices') return json({id: `price_${body.get('lookup_key')}`});
     if (pathname.startsWith('/v1/coupons/')) return {ok: false, status: 404, json: async () => ({error: {message: 'No such coupon'}})};
     if (pathname === '/v1/coupons') return json({id: body.get('id')});
+    if (pathname === '/v1/promotion_codes' && options.method === 'GET') return json({data: [{id: 'promo_1', code: 'AURAFREE'}]});
     if (pathname === '/v1/checkout/sessions') {
       assert.equal(options.headers['Stripe-Version'], '2026-11-18.endive');
       assert.equal(body.get('ui_mode'), null);
       assert.equal(body.get('payment_method_types[0]'), null);
-      assert.equal(body.get('payment_method_collection'), 'always');
+      assert.equal(body.get('payment_method_collection'), 'if_required');
+      if (body.get('discounts[0][coupon]')) assert.equal(body.get('allow_promotion_codes'), null);
+      else assert.equal(body.get('allow_promotion_codes'), 'true');
       assert.match(body.get('success_url'), /\/account\?checkout=complete&session_id=\{CHECKOUT_SESSION_ID\}$/);
       assert.match(body.get('cancel_url'), /\/pay\?canceled=1$/);
       assert.match(body.get('integration_identifier'), /^aurasolve_checkout_[a-z]{8}$/);
