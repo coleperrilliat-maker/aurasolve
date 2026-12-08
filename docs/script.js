@@ -78,3 +78,52 @@ if (logoTrack) {
     return copy;
   }));
 }
+
+const promoBanner = document.getElementById("promo-banner");
+const promoTimer = document.getElementById("promo-timer");
+const promoClose = document.getElementById("promo-close");
+if (promoBanner) {
+  const CLOSED_KEY = "aura_promo_closed";
+  const DEADLINE_KEY = "aura_promo_deadline_ms";
+  const WINDOW_MS = (5 * 3600 + 47 * 60 + 19) * 1000;
+  const closed = (() => {
+    try { return sessionStorage.getItem(CLOSED_KEY) === "1"; } catch { return false; }
+  })();
+  if (closed) {
+    promoBanner.hidden = true;
+  } else {
+    const readDeadline = () => {
+      try {
+        const saved = Number(localStorage.getItem(DEADLINE_KEY));
+        if (Number.isFinite(saved) && saved > Date.now() + 1000) return saved;
+        const fresh = Date.now() + WINDOW_MS;
+        localStorage.setItem(DEADLINE_KEY, String(fresh));
+        return fresh;
+      } catch {
+        return Date.now() + WINDOW_MS;
+      }
+    };
+    let deadline = readDeadline();
+    const renderTime = () => {
+      let left = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+      if (left <= 0) {
+        deadline = Date.now() + WINDOW_MS;
+        try { localStorage.setItem(DEADLINE_KEY, String(deadline)); } catch {}
+        left = Math.floor(WINDOW_MS / 1000);
+      }
+      const h = String(Math.floor(left / 3600)).padStart(2, "0");
+      const m = String(Math.floor((left % 3600) / 60)).padStart(2, "0");
+      const s = String(left % 60).padStart(2, "0");
+      if (promoTimer) promoTimer.textContent = `${h}:${m}:${s}`;
+    };
+    renderTime();
+    const tick = setInterval(renderTime, 1000);
+    if (promoClose) {
+      promoClose.addEventListener("click", () => {
+        clearInterval(tick);
+        promoBanner.hidden = true;
+        try { sessionStorage.setItem(CLOSED_KEY, "1"); } catch {}
+      });
+    }
+  }
+}

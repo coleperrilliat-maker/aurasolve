@@ -13,11 +13,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=69">
+  <link rel="stylesheet" href="style.css?v=71">
   <link rel="preload" as="image" href="demos/posters/forms.jpg">
   <link rel="preload" as="video" href="demos/forms.mp4" type="video/mp4">
 </head>
 <body>
+  <div class="promo-banner" id="promo-banner" role="region" aria-label="Limited-time free offer">
+    <div class="promo-banner-inner">
+      <span class="promo-emoji" aria-hidden="true">🚀</span>
+      <span class="promo-text">Limited offer — Download now, only free for <time class="promo-timer" id="promo-timer" aria-live="off">05:47:19</time></span>
+      <span class="promo-dot" aria-hidden="true">·</span>
+      <a class="promo-link" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener">Download free version here</a>
+    </div>
+    <button class="promo-close" id="promo-close" type="button" aria-label="Dismiss announcement">×</button>
+  </div>
+
   <header class="topbar">
     <a class="brand" href="#" aria-label="AuraSolve home">
       <img src="icon.png?v=3" alt="" width="28" height="28">
@@ -341,7 +351,7 @@
   </footer>
 
   <script type="module" src="nav.js?v=3"></script>
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=8"></script>
   <script src="analytics.js?v=5"></script>
 </body>
 </html>
