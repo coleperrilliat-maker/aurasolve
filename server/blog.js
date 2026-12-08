@@ -14,7 +14,7 @@ const DEFAULT_AUTHOR = "AuraSolve Team";
 const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
-const STYLE_VERSION = "69";
+const STYLE_VERSION = "74";
 const BLOG_STYLE_VERSION = "1";
 const WORDS_PER_MINUTE = 220;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -295,10 +295,16 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="blog-body">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="AuraSolve home">
-      <img src="/icon.png?v=3" alt="" width="28" height="28">
-      <span>AuraSolve</span>
-    </a>
+    <div class="topbar-left">
+      <a class="brand" href="/" aria-label="AuraSolve home">
+        <img src="/icon.png?v=3" alt="" width="28" height="28">
+        <span>AuraSolve</span>
+      </a>
+      <a class="nav-extension" href="${CHROME_STORE}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+        Extension
+      </a>
+    </div>
     <nav class="nav-center" aria-label="Sections">
       <a href="/#how">How it works</a>
       <a href="/#features">Features</a>
@@ -307,10 +313,6 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
       <a href="/#faq">FAQ</a>
     </nav>
     <div class="topbar-actions">
-      <a class="nav-extension" href="${CHROME_STORE}" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
-        Extension
-      </a>
       <button class="nav-signin" id="nav-account" type="button" hidden>Sign in</button>
       <a class="btn btn-primary btn-sm" href="/start" data-start>Get started</a>
     </div>
