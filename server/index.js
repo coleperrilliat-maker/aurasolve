@@ -12,6 +12,7 @@ import {hashPassword, verifyPassword, passwordOk, passwordError, sameText, dummy
 import {googleConfigured, googleStartUrl, googleIdentity} from "./google.js";
 import {setAiUsageRecorder, shutdownPosthog} from "./posthog.js";
 import {createMemoryStatsStore, createPostgresStats, queryPosthogOverview} from "./stats.js";
+import {blogResponse} from "./blog.js";
 
 const PORT = Number(process.env.PORT) || 8787;
 const MAX_BODY = 8_000_000;
@@ -356,6 +357,19 @@ async function sendPublicFile(req, res, file) {
   res.end(body);
 }
 
+function sendBlogPage(req, res, page) {
+  const body = Buffer.from(page.body || "");
+  res.writeHead(page.status, {
+    "Content-Type": page.type,
+    "Cache-Control": page.status === 200 ? "public, max-age=300" : "no-store",
+    "Content-Length": body.length,
+    ...(page.location ? {"Location": page.location} : {}),
+    ...(page.type.startsWith("text/html") ? HTML_SECURITY_HEADERS : {}),
+    ...(requestOrigin(req).startsWith("https://") ? {"Strict-Transport-Security": "max-age=31536000; includeSubDomains"} : {}),
+  });
+  res.end(req.method === "HEAD" ? undefined : body);
+}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -433,6 +447,8 @@ async function handleRequest(req, res) {
         redirect(res,safeReturnPath(query.get('next')) || '/start');return;
       }
     }
+    const blog = await blogResponse(path, query);
+    if (blog) { sendBlogPage(req, res, blog); return; }
     const exact = publicFiles.get(path);
     const asset = exact || resolveDocsAsset(path);
     if (asset) {

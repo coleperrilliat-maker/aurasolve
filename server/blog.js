@@ -1,0 +1,547 @@
+// Blog pages rendered from Markdown files in content/blog/. Adding a post means
+// adding one file; the index, article page, RSS feed and sitemap pick it up on
+// the next request, with no build step.
+import {access, readdir, readFile, stat} from "node:fs/promises";
+import nodePath from "node:path";
+import {fileURLToPath} from "node:url";
+import {Marked} from "marked";
+
+const docsRoot = nodePath.resolve(fileURLToPath(new URL("../docs/", import.meta.url)));
+const defaultContentDir = nodePath.resolve(fileURLToPath(new URL("../content/blog/", import.meta.url)));
+const BLOG_TITLE = "AuraSolve Blog";
+const BLOG_DESCRIPTION = "Study guides, homework tips, and product updates from the AuraSolve team.";
+const DEFAULT_AUTHOR = "AuraSolve Team";
+const DEFAULT_IMAGE = "/blog/images/og-default.png";
+const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
+const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
+const STYLE_VERSION = "69";
+const BLOG_STYLE_VERSION = "1";
+const WORDS_PER_MINUTE = 220;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const FIELDS = new Set(["title", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical"]);
+
+export function siteUrl() {
+  return (process.env.SITE_URL || "https://aurasolve.io").replace(/\/$/, "");
+}
+function contentDir() {
+  return process.env.BLOG_CONTENT_DIR ? nodePath.resolve(process.env.BLOG_CONTENT_DIR) : defaultContentDir;
+}
+// Local preview only: shows drafts and future-dated posts.
+function previewDrafts() {
+  return process.env.BLOG_DRAFTS === "1";
+}
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[ch]);
+}
+function absolute(path) {
+  return /^https?:\/\//.test(path) ? path : siteUrl() + path;
+}
+export function slugify(value) {
+  return String(value).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+export function formatDate(value) {
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", {year: "numeric", month: "long", day: "numeric", timeZone: "UTC"});
+}
+
+// Reads the small YAML subset the post template uses: `key: value`, quoted
+// strings, true/false, and lists as `[a, b]` or as `- item` lines.
+export function parseFrontmatter(source) {
+  const match = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/.exec(source);
+  if (!match) throw new Error("must start with a frontmatter block between --- lines");
+  const data = {};
+  let listKey = null;
+  for (const line of match[1].split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    const item = /^\s*-\s+(.*)$/.exec(line);
+    if (item) {
+      if (!listKey) throw new Error(`list item "${line.trim()}" has no key above it`);
+      data[listKey].push(scalar(item[1]));
+      continue;
+    }
+    const pair = /^([A-Za-z][\w-]*):(?:\s+(.*))?$/.exec(line.trimEnd());
+    if (!pair) throw new Error(`can't read frontmatter line "${line.trim()}"`);
+    const [, key, raw = ""] = pair;
+    const value = raw.trim();
+    if (!value) {
+      data[key] = [];
+      listKey = key;
+      continue;
+    }
+    listKey = null;
+    data[key] = value.startsWith("[") && value.endsWith("]")
+      ? value.slice(1, -1).split(",").map(scalar).filter(entry => entry !== "")
+      : scalar(value);
+  }
+  return {data, body: match[2]};
+}
+function scalar(raw) {
+  const value = raw.trim();
+  if (/^"(.*)"$/.test(value)) return value.slice(1, -1).replace(/\\"/g, '"');
+  if (/^'(.*)'$/.test(value)) return value.slice(1, -1).replace(/''/g, "'");
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return value;
+}
+
+function renderMarkdown(body) {
+  const ids = new Map();
+  const marked = new Marked({gfm: true});
+  marked.use({
+    renderer: {
+      heading({tokens, depth}) {
+        const html = this.parser.parseInline(tokens);
+        const base = slugify(html.replace(/<[^>]+>/g, "")) || "section";
+        const count = ids.get(base) || 0;
+        ids.set(base, count + 1);
+        const id = count ? `${base}-${count}` : base;
+        return `<h${depth} id="${id}">${html}</h${depth}>\n`;
+      },
+      image({href, title, text}) {
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+        return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttr} loading="lazy" decoding="async">`;
+      },
+      link({href, title, tokens}) {
+        const text = this.parser.parseInline(tokens);
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+        const external = /^https?:\/\//.test(href) && !href.startsWith(siteUrl());
+        return `<a href="${escapeHtml(href)}"${titleAttr}${external ? ' rel="noopener"' : ""}>${text}</a>`;
+      },
+    },
+  });
+  return marked.parse(body);
+}
+
+function countWords(markdown) {
+  return markdown.replace(/<[^>]+>/g, " ").replace(/[#>*_`[\]()!|-]/g, " ").split(/\s+/).filter(Boolean).length;
+}
+
+export function buildPost(fileName, source) {
+  const slug = fileName.replace(/\.md$/, "");
+  const {data, body} = parseFrontmatter(source);
+  const errors = [];
+  if (!SLUG.test(slug)) errors.push("file name must be lowercase words joined by hyphens, like study-tips.md");
+  for (const key of Object.keys(data)) if (!FIELDS.has(key)) errors.push(`unknown field "${key}"`);
+  for (const key of ["title", "description", "date"]) if (typeof data[key] !== "string" || !data[key].trim()) errors.push(`"${key}" is required`);
+  if (typeof data.date === "string" && data.date && !validDate(data.date)) errors.push('"date" must be a real date written YYYY-MM-DD');
+  if (data.updated !== undefined && !validDate(data.updated)) errors.push('"updated" must be a real date written YYYY-MM-DD');
+  if (data.author !== undefined && (typeof data.author !== "string" || !data.author.trim())) errors.push('"author" must be text');
+  if (data.cover !== undefined && (typeof data.cover !== "string" || !/^\/[\w./-]+\.(?:png|jpe?g|webp)$/i.test(data.cover) || data.cover.includes(".."))) errors.push('"cover" must be a site path like /blog/images/study-tips/cover.png (PNG, JPG or WebP)');
+  if (data.cover !== undefined && (typeof data.coverAlt !== "string" || !data.coverAlt.trim())) errors.push('"coverAlt" is required when "cover" is set');
+  if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.some(tag => typeof tag !== "string" || !slugify(tag)))) errors.push('"tags" must be a list of words, like [study tips, math]');
+  for (const key of ["draft", "sample"]) if (data[key] !== undefined && typeof data[key] !== "boolean") errors.push(`"${key}" must be true or false`);
+  if (data.canonical !== undefined && (typeof data.canonical !== "string" || !/^https:\/\/\S+$/.test(data.canonical))) errors.push('"canonical" must be a full https:// URL');
+  if (!body.trim()) errors.push("the post has no body text");
+  if (errors.length) throw new Error(`${fileName}: ${errors.join("; ")}`);
+  const tags = [...new Map((data.tags || []).map(tag => [slugify(tag), {name: tag, slug: slugify(tag)}])).values()];
+  return {
+    slug,
+    url: `/blog/${slug}`,
+    title: data.title.trim(),
+    description: data.description.trim(),
+    date: data.date,
+    updated: data.updated && data.updated > data.date ? data.updated : null,
+    author: data.author?.trim() || DEFAULT_AUTHOR,
+    cover: data.cover || null,
+    coverAlt: data.coverAlt?.trim() || "",
+    tags,
+    draft: data.draft === true,
+    sample: data.sample === true,
+    canonical: data.canonical || null,
+    readingMinutes: Math.max(1, Math.round(countWords(body) / WORDS_PER_MINUTE)),
+    html: renderMarkdown(body),
+  };
+}
+
+let cache = {key: "", result: null};
+// Every post in the content folder, newest first, plus any files that failed
+// validation. Re-reads only when a file in the folder changes.
+export async function loadAllPosts(dir = contentDir()) {
+  let names = [];
+  try {
+    names = (await readdir(dir)).filter(name => name.endsWith(".md") && !name.startsWith("_")).sort();
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const stats = await Promise.all(names.map(name => stat(nodePath.join(dir, name))));
+  const key = `${dir}|${names.map((name, i) => `${name}:${stats[i].mtimeMs}:${stats[i].size}`).join(",")}`;
+  if (cache.key === key) return cache.result;
+  const posts = [];
+  const errors = [];
+  for (const name of names) {
+    try {
+      const post = buildPost(name, await readFile(nodePath.join(dir, name), "utf8"));
+      if (post.cover) {
+        try { await access(nodePath.join(docsRoot, post.cover)); }
+        catch { throw new Error(`${name}: cover image ${post.cover} was not found in docs/`); }
+      }
+      posts.push(post);
+    } catch (error) {
+      errors.push(error.message.startsWith(name) ? error.message : `${name}: ${error.message}`);
+    }
+  }
+  posts.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+  if (errors.length) console.error(`Blog: skipped ${errors.length} post(s) that need fixing. ${errors.join(" | ")}`);
+  cache = {key, result: {posts, errors}};
+  return cache.result;
+}
+
+// Posts readers can open: no drafts, nothing dated in the future.
+export async function visiblePosts() {
+  const {posts} = await loadAllPosts();
+  if (previewDrafts()) return posts;
+  const now = today();
+  return posts.filter(post => !post.draft && post.date <= now);
+}
+// Posts search engines should index: visible, not samples, not cross-posts.
+function indexable(post) {
+  return !post.draft && !post.sample && !post.canonical;
+}
+
+function relatedPosts(post, posts, limit = 3) {
+  const tags = new Set(post.tags.map(tag => tag.slug));
+  return posts
+    .filter(other => other.slug !== post.slug)
+    .map(other => ({other, shared: other.tags.filter(tag => tags.has(tag.slug)).length}))
+    .sort((a, b) => b.shared - a.shared || b.other.date.localeCompare(a.other.date))
+    .slice(0, limit)
+    .map(entry => entry.other);
+}
+
+function jsonLd(value) {
+  return `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, "\\u003c")}</script>`;
+}
+
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>';
+
+function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], body}) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}">
+  <meta name="robots" content="${robots}">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="${escapeHtml(canonical)}">
+  <link rel="alternate" type="application/rss+xml" title="${BLOG_TITLE}" href="${siteUrl()}/blog/feed.xml">
+  <meta property="og:site_name" content="AuraSolve">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="${type}">
+  <meta property="og:title" content="${escapeHtml(socialTitle)}">
+  <meta property="og:description" content="${escapeHtml(description)}">
+  <meta property="og:url" content="${escapeHtml(canonical)}">
+  <meta property="og:image" content="${escapeHtml(absolute(image))}">
+  <meta property="og:image:alt" content="${escapeHtml(imageAlt)}">
+${meta}  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(socialTitle)}">
+  <meta name="twitter:description" content="${escapeHtml(description)}">
+  <meta name="twitter:image" content="${escapeHtml(absolute(image))}">
+  <meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}">
+  <link rel="icon" type="image/png" href="/icon.png?v=3">
+  <link rel="apple-touch-icon" href="/icon.png?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=${STYLE_VERSION}">
+  <link rel="stylesheet" href="/blog.css?v=${BLOG_STYLE_VERSION}">
+  ${structured.map(jsonLd).join("\n  ")}
+</head>
+<body class="blog-body">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AuraSolve home">
+      <img src="/icon.png?v=3" alt="" width="28" height="28">
+      <span>AuraSolve</span>
+    </a>
+    <nav class="nav-center" aria-label="Sections">
+      <a href="/#how">How it works</a>
+      <a href="/#features">Features</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/blog" aria-current="page">Blog</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+    <div class="topbar-actions">
+      <a class="nav-extension" href="${CHROME_STORE}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+        Extension
+      </a>
+      <button class="nav-signin" id="nav-account" type="button" hidden>Sign in</button>
+      <a class="btn btn-primary btn-sm" href="/start" data-start>Get started</a>
+    </div>
+  </header>
+
+${body}
+
+  <footer class="footer">
+    <div class="footer-left">
+      <span class="brand brand-sm"><img src="/icon.png?v=3" alt="" width="20" height="20">AuraSolve</span>
+      <span>Chrome extension for quizzes and homework.</span>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/#how">How it works</a>
+      <a href="/blog">Blog</a>
+      <a href="/#faq">FAQ</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
+    <span>© ${new Date().getUTCFullYear()} AuraSolve. Not affiliated with Pearson.</span>
+  </footer>
+
+  <script type="module" src="/nav.js?v=3"></script>
+  <script src="/analytics.js?v=5"></script>
+</body>
+</html>
+`;
+}
+
+function badges(post) {
+  return [
+    post.sample ? '<span class="post-badge is-sample">Sample post</span>' : "",
+    post.draft ? '<span class="post-badge is-draft">Draft</span>' : "",
+  ].join("");
+}
+function tagList(post, className = "post-tags") {
+  if (!post.tags.length) return "";
+  return `<ul class="${className}" aria-label="Tags">${post.tags.map(tag => `<li><a href="/blog?tag=${tag.slug}">${escapeHtml(tag.name)}</a></li>`).join("")}</ul>`;
+}
+function metaLine(post) {
+  return `<time datetime="${post.date}">${formatDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readingMinutes} min read</span>`;
+}
+function coverArt(post, {eager = false, sizes = "(max-width: 720px) 100vw, 420px"} = {}) {
+  if (!post.cover) return `<div class="post-card-art is-placeholder" aria-hidden="true"><img src="/icon.png?v=3" alt=""></div>`;
+  return `<div class="post-card-art"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}" sizes="${sizes}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div>`;
+}
+function card(post, {featured = false, heading = "h2"} = {}) {
+  return `<li class="post-card${featured ? " is-featured" : ""}">
+        <a class="post-card-link" href="${post.url}">
+          ${coverArt(post, {eager: featured, sizes: featured ? "(max-width: 960px) 100vw, 640px" : undefined})}
+          <div class="post-card-body">
+            <div class="post-card-top">${badges(post)}${post.tags.slice(0, 2).map(tag => `<span class="post-card-tag">${escapeHtml(tag.name)}</span>`).join("")}</div>
+            <${heading} class="post-card-title">${escapeHtml(post.title)}</${heading}>
+            <p class="post-card-excerpt">${escapeHtml(post.description)}</p>
+            <p class="post-meta">${metaLine(post)}</p>
+          </div>
+        </a>
+      </li>`;
+}
+
+export function renderIndex(posts, {tag = ""} = {}) {
+  const tags = [...new Map(posts.flatMap(post => post.tags).map(entry => [entry.slug, entry])).values()].sort((a, b) => a.name.localeCompare(b.name));
+  const active = tags.find(entry => entry.slug === tag);
+  const shown = active ? posts.filter(post => post.tags.some(entry => entry.slug === tag)) : posts;
+  const canonical = `${siteUrl()}/blog`;
+  const filters = tags.length ? `<nav class="blog-tags" aria-label="Filter by tag">
+        <a href="/blog"${active ? "" : ' aria-current="page"'}>All posts</a>
+        ${tags.map(entry => `<a href="/blog?tag=${entry.slug}"${active?.slug === entry.slug ? ' aria-current="page"' : ""}>${escapeHtml(entry.name)}</a>`).join("\n        ")}
+      </nav>` : "";
+  const [first, ...rest] = shown;
+  const list = shown.length
+    ? `<ul class="post-grid">
+      ${card(first, {featured: !active})}
+      ${rest.map(post => card(post)).join("\n      ")}
+    </ul>`
+    : `<div class="blog-empty">
+      <h2>${active ? "No posts with this tag yet" : "First articles are on the way"}</h2>
+      <p>${active ? '<a href="/blog">See all posts</a>' : "Check back soon for study guides and product updates."}</p>
+    </div>`;
+  const structured = [{
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: BLOG_TITLE,
+    description: BLOG_DESCRIPTION,
+    url: canonical,
+    publisher: {"@type": "Organization", name: "AuraSolve", url: siteUrl(), logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+    blogPost: posts.filter(indexable).slice(0, 20).map(post => ({"@type": "BlogPosting", headline: post.title, url: siteUrl() + post.url, datePublished: post.date})),
+  }];
+  return layout({
+    title: active ? `${active.name} · ${BLOG_TITLE}` : BLOG_TITLE,
+    description: BLOG_DESCRIPTION,
+    canonical,
+    robots: active ? "noindex,follow" : "index,follow",
+    structured,
+    body: `  <main class="blog">
+    <header class="blog-head">
+      <p class="blog-kicker">AuraSolve Blog</p>
+      <h1>${active ? `Posts about <em>${escapeHtml(active.name)}</em>` : "Study smarter, <em>not longer</em>"}</h1>
+      <p class="section-lead">${BLOG_DESCRIPTION}</p>
+      ${filters}
+    </header>
+    ${list}
+  </main>`,
+  });
+}
+
+export function renderPost(post, posts) {
+  const canonical = post.canonical || siteUrl() + post.url;
+  const image = post.cover || DEFAULT_IMAGE;
+  const imageAlt = post.cover ? post.coverAlt : DEFAULT_IMAGE_ALT;
+  const related = relatedPosts(post, posts);
+  const modified = post.updated || post.date;
+  const meta = [
+    `<meta property="article:published_time" content="${post.date}">`,
+    `<meta property="article:modified_time" content="${modified}">`,
+    `<meta property="article:author" content="${escapeHtml(post.author)}">`,
+    ...post.tags.map(tag => `<meta property="article:tag" content="${escapeHtml(tag.name)}">`),
+  ].map(line => `  ${line}\n`).join("");
+  const structured = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      mainEntityOfPage: {"@type": "WebPage", "@id": canonical},
+      headline: post.title,
+      description: post.description,
+      image: [absolute(image)],
+      datePublished: post.date,
+      dateModified: modified,
+      author: {"@type": post.author === DEFAULT_AUTHOR ? "Organization" : "Person", name: post.author},
+      publisher: {"@type": "Organization", name: "AuraSolve", url: siteUrl(), logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+      ...(post.tags.length ? {keywords: post.tags.map(tag => tag.name).join(", ")} : {}),
+      url: canonical,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {"@type": "ListItem", position: 1, name: "Home", item: `${siteUrl()}/`},
+        {"@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl()}/blog`},
+        {"@type": "ListItem", position: 3, name: post.title, item: canonical},
+      ],
+    },
+  ];
+  const notice = post.sample
+    ? `<aside class="post-notice" role="note"><strong>Sample post.</strong> This placeholder shows how articles look. It is hidden from search engines and the sitemap. Delete <code>content/blog/${post.slug}.md</code> once real articles are published.</aside>`
+    : post.draft ? `<aside class="post-notice is-draft" role="note"><strong>Draft.</strong> Only visible in local preview. Remove <code>draft: true</code> to publish.</aside>` : "";
+  return layout({
+    title: `${post.title} · ${BLOG_TITLE}`,
+    socialTitle: post.title,
+    description: post.description,
+    canonical,
+    robots: post.draft || post.sample ? "noindex,follow" : "index,follow,max-image-preview:large",
+    type: "article",
+    image,
+    imageAlt,
+    meta,
+    structured,
+    body: `  <main class="blog">
+    <article class="post">
+      <nav class="post-crumbs" aria-label="Breadcrumb"><a href="/blog">Blog</a>${post.tags[0] ? `<span aria-hidden="true">/</span><a href="/blog?tag=${post.tags[0].slug}">${escapeHtml(post.tags[0].name)}</a>` : ""}</nav>
+      ${notice}
+      <header class="post-head">
+        <h1>${escapeHtml(post.title)}</h1>
+        <p class="post-lead">${escapeHtml(post.description)}</p>
+        <div class="post-byline">
+          <span class="post-avatar" aria-hidden="true"><img src="/icon.png?v=3" alt=""></span>
+          <div>
+            <strong>${escapeHtml(post.author)}</strong>
+            <p class="post-meta">${metaLine(post)}${post.updated ? `<span aria-hidden="true">·</span><span>Updated <time datetime="${post.updated}">${formatDate(post.updated)}</time></span>` : ""}</p>
+          </div>
+        </div>
+      </header>
+      ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}" fetchpriority="high" decoding="async"></figure>` : ""}
+      <div class="prose">
+${post.html}
+      </div>
+      <footer class="post-foot">
+        ${tagList(post)}
+        <a class="post-back" href="/blog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 5-5m-5 5 5 5"/></svg>All posts</a>
+      </footer>
+    </article>
+
+    <section class="cta post-cta">
+      <h2>Get unstuck on tonight’s <em>homework</em></h2>
+      <p class="section-lead">AuraSolve fills supported answers right on the page and shows the steps. 10 free questions every day.</p>
+      <div class="actions">
+        <a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>${ARROW}</a>
+        <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener">Add to Chrome</a>
+      </div>
+    </section>
+${related.length ? `
+    <section class="related" aria-labelledby="related-title">
+      <h2 id="related-title">Keep <em>reading</em></h2>
+      <ul class="post-grid is-related">
+      ${related.map(other => card(other, {heading: "h3"})).join("\n      ")}
+      </ul>
+    </section>` : ""}
+  </main>`,
+  });
+}
+
+function renderNotFound() {
+  return layout({
+    title: `Post not found · ${BLOG_TITLE}`,
+    description: BLOG_DESCRIPTION,
+    canonical: `${siteUrl()}/blog`,
+    robots: "noindex,follow",
+    body: `  <main class="blog">
+    <div class="blog-empty is-missing">
+      <p class="blog-kicker">404</p>
+      <h1>We couldn’t find that post</h1>
+      <p>It may have moved or been unpublished.</p>
+      <a class="btn btn-primary btn-lg" href="/blog">Browse the blog${ARROW}</a>
+    </div>
+  </main>`,
+  });
+}
+
+function xmlEscape(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"})[ch]);
+}
+
+// docs/sitemap.xml lists the hand-written pages; blog URLs are appended here.
+export async function renderSitemap(posts) {
+  const base = await readFile(nodePath.join(docsRoot, "sitemap.xml"), "utf8");
+  if (!base.includes("</urlset>")) throw new Error("docs/sitemap.xml is missing </urlset>");
+  const listed = posts.filter(indexable);
+  const entry = (path, lastmod, priority) => `  <url>\n    <loc>${xmlEscape(siteUrl() + path)}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ""}    <priority>${priority}</priority>\n  </url>\n`;
+  const newest = listed.map(post => post.updated || post.date).sort().at(-1);
+  const extra = entry("/blog", newest, "0.7") + listed.map(post => entry(post.url, post.updated || post.date, "0.6")).join("");
+  return base.replace("</urlset>", `${extra}</urlset>`);
+}
+
+export function renderFeed(posts) {
+  const items = posts.filter(indexable).slice(0, 30).map(post => `    <item>
+      <title>${xmlEscape(post.title)}</title>
+      <link>${siteUrl()}${post.url}</link>
+      <guid isPermaLink="true">${siteUrl()}${post.url}</guid>
+      <pubDate>${new Date(`${post.date}T12:00:00Z`).toUTCString()}</pubDate>
+      <description>${xmlEscape(post.description)}</description>
+${post.tags.map(tag => `      <category>${xmlEscape(tag.name)}</category>\n`).join("")}    </item>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${BLOG_TITLE}</title>
+    <link>${siteUrl()}/blog</link>
+    <description>${xmlEscape(BLOG_DESCRIPTION)}</description>
+    <language>en-us</language>
+    <atom:link href="${siteUrl()}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+${items}
+  </channel>
+</rss>
+`;
+}
+
+const HTML = "text/html; charset=utf-8";
+// Returns {status, type, body, location?} for blog routes and /sitemap.xml, or
+// null so the caller falls through to its static files (blog images included).
+export async function blogResponse(path, query = new URLSearchParams()) {
+  if (path === "/sitemap.xml") return {status: 200, type: "application/xml; charset=utf-8", body: await renderSitemap(await visiblePosts())};
+  if (path === "/blog/feed.xml") return {status: 200, type: "application/rss+xml; charset=utf-8", body: renderFeed(await visiblePosts())};
+  if (path === "/blog/" || path === "/blog/index.html") return {status: 301, location: "/blog", type: HTML, body: ""};
+  if (path === "/blog") return {status: 200, type: HTML, body: renderIndex(await visiblePosts(), {tag: slugify(query.get("tag") || "")})};
+  const match = /^\/blog\/([^/.]+)(\/?)$/.exec(path);
+  if (!match) return null;
+  const posts = await visiblePosts();
+  const post = posts.find(entry => entry.slug === match[1]);
+  if (!post) return {status: 404, type: HTML, body: renderNotFound()};
+  if (match[2]) return {status: 301, location: post.url, type: HTML, body: ""};
+  return {status: 200, type: HTML, body: renderPost(post, posts)};
+}

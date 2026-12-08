@@ -1,0 +1,168 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {parseFrontmatter, buildPost, loadAllPosts} from '../server/blog.js';
+import {createServer} from '../server/index.js';
+
+const post = (fields, body = 'Some body text for the post.') => `---\n${fields}\n---\n\n${body}\n`;
+const basics = 'title: "A title"\ndescription: A description.\ndate: 2026-01-05';
+
+test('every post in content/blog is valid, so a typo fails the test run instead of hiding a post', async () => {
+  const {posts, errors} = await loadAllPosts(fileURLToPath(new URL('../content/blog/', import.meta.url)));
+  assert.deepEqual(errors, []);
+  assert.ok(posts.length >= 1);
+  assert.ok(posts.every(entry => !entry.slug.startsWith('_')), 'files starting with _ are never published');
+});
+
+test('frontmatter reads quoted strings, booleans, inline lists and dash lists', () => {
+  const {data, body} = parseFrontmatter('---\ntitle: "Colon: inside quotes"\nalt: \'It\'\'s fine\'\ndraft: true\ntags: [Math, Study tips]\nmore:\n  - One\n  - "Two"\n# comment\n---\nBody\n');
+  assert.equal(data.title, 'Colon: inside quotes');
+  assert.equal(data.alt, "It's fine");
+  assert.equal(data.draft, true);
+  assert.deepEqual(data.tags, ['Math', 'Study tips']);
+  assert.deepEqual(data.more, ['One', 'Two']);
+  assert.equal(body, 'Body\n');
+  assert.throws(() => parseFrontmatter('no frontmatter'), /frontmatter/);
+});
+
+test('posts are validated with messages an author can act on', () => {
+  const ok = buildPost('my-post.md', post(`${basics}\ntags: [Study Tips, study tips]`, '## Hello there\n\nText with [a link](https://example.com).\n\n![Alt](/x.png)'));
+  assert.equal(ok.url, '/blog/my-post');
+  assert.equal(ok.author, 'AuraSolve Team');
+  assert.deepEqual(ok.tags, [{name: 'study tips', slug: 'study-tips'}]);
+  assert.equal(ok.readingMinutes, 1);
+  assert.match(ok.html, /<h2 id="hello-there">Hello there<\/h2>/);
+  assert.match(ok.html, /<a href="https:\/\/example.com" rel="noopener">a link<\/a>/);
+  assert.match(ok.html, /<img src="\/x.png" alt="Alt" loading="lazy" decoding="async">/);
+  const long = buildPost('long.md', post(basics, 'word '.repeat(1100)));
+  assert.equal(long.readingMinutes, 5);
+  const bad = [
+    ['Bad_Name.md', post(basics), /file name/],
+    ['x.md', post('description: d\ndate: 2026-01-05'), /"title" is required/],
+    ['x.md', post('title: t\ndescription: d\ndate: 2026-02-30'), /"date" must be a real date/],
+    ['x.md', post(`${basics}\ndescripton: typo`), /unknown field "descripton"/],
+    ['x.md', post(`${basics}\ncover: /blog/images/x/cover.png`), /"coverAlt" is required/],
+    ['x.md', post(`${basics}\ncover: https://elsewhere.com/a.png\ncoverAlt: a`), /"cover" must be a site path/],
+    ['x.md', post(`${basics}\ndraft: yes`), /"draft" must be true or false/],
+    ['x.md', post(basics, ''), /no body text/],
+  ];
+  for (const [name, source, message] of bad) assert.throws(() => buildPost(name, source), message);
+});
+
+test('blog pages, SEO tags, sitemap and feed are served from the content folder', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'aurasolve-blog-'));
+  const previous = process.env.BLOG_CONTENT_DIR;
+  process.env.BLOG_CONTENT_DIR = dir;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.BLOG_CONTENT_DIR; else process.env.BLOG_CONTENT_DIR = previous;
+    await rm(dir, {recursive: true, force: true});
+  });
+  await writeFile(join(dir, 'first-post.md'), post('title: "First <post> & more"\ndescription: "First description."\ndate: 2026-03-01\nupdated: 2026-03-04\nauthor: Jane Doe\ncover: /blog/images/og-default.png\ncoverAlt: Cover alt\ntags: [Math, Study tips]', '## Intro\n\nHello.'));
+  await writeFile(join(dir, 'second-post.md'), post('title: Second post\ndescription: Second description.\ndate: 2026-02-01\ntags: [Math]'));
+  await writeFile(join(dir, 'unrelated-post.md'), post('title: Unrelated\ndescription: Third description.\ndate: 2026-01-01\ntags: [News]'));
+  await writeFile(join(dir, 'sample-post.md'), post('title: Sample\ndescription: Sample description.\ndate: 2026-01-02\nsample: true'));
+  await writeFile(join(dir, 'draft-post.md'), post('title: Draft\ndescription: Draft description.\ndate: 2026-01-03\ndraft: true'));
+  await writeFile(join(dir, 'future-post.md'), post('title: Future\ndescription: Future description.\ndate: 2999-01-01'));
+  await writeFile(join(dir, 'broken-post.md'), post('description: missing title\ndate: 2026-01-01'));
+  await writeFile(join(dir, '_template.md'), post(basics));
+
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const silence = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = silence; });
+
+  const index = await get('/blog');
+  assert.equal(index.status, 200);
+  assert.match(index.headers.get('content-security-policy'), /default-src 'self'/);
+  const indexHtml = await index.text();
+  assert.match(indexHtml, /<link rel="canonical" href="https:\/\/aurasolve.io\/blog">/);
+  for (const slug of ['first-post', 'second-post', 'unrelated-post', 'sample-post']) assert.match(indexHtml, new RegExp(`href="/blog/${slug}"`));
+  for (const slug of ['draft-post', 'future-post', 'broken-post', '_template']) assert.doesNotMatch(indexHtml, new RegExp(`/blog/${slug}"`));
+  assert.match(indexHtml, /First &lt;post&gt; &amp; more/);
+  assert.doesNotMatch(indexHtml, /First <post>/);
+  assert.match(indexHtml, /Sample post<\/span>/);
+  assert.match(indexHtml, /<time datetime="2026-03-01">March 1, 2026<\/time>/);
+
+  const filtered = await (await get('/blog?tag=study-tips')).text();
+  assert.match(filtered, /href="\/blog\/first-post"/);
+  assert.doesNotMatch(filtered, /href="\/blog\/second-post"/);
+  assert.match(filtered, /<meta name="robots" content="noindex,follow">/);
+
+  const article = await get('/blog/first-post');
+  assert.equal(article.status, 200);
+  const html = await article.text();
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  const posting = ld.find(entry => entry['@type'] === 'BlogPosting');
+  assert.equal(posting.headline, 'First <post> & more');
+  assert.equal(posting.datePublished, '2026-03-01');
+  assert.equal(posting.dateModified, '2026-03-04');
+  assert.deepEqual(posting.author, {'@type': 'Person', name: 'Jane Doe'});
+  assert.deepEqual(posting.image, ['https://aurasolve.io/blog/images/og-default.png']);
+  assert.ok(ld.some(entry => entry['@type'] === 'BreadcrumbList'));
+  assert.doesNotMatch(html, /<\/script>.*<post>/, 'JSON-LD escapes < so it cannot close the script tag');
+  for (const tag of [
+    '<title>First &lt;post&gt; &amp; more · AuraSolve Blog</title>',
+    '<meta name="description" content="First description.">',
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+    '<link rel="canonical" href="https://aurasolve.io/blog/first-post">',
+    '<meta property="og:type" content="article">',
+    '<meta property="og:title" content="First &lt;post&gt; &amp; more">',
+    '<meta property="og:url" content="https://aurasolve.io/blog/first-post">',
+    '<meta property="og:image" content="https://aurasolve.io/blog/images/og-default.png">',
+    '<meta property="article:published_time" content="2026-03-01">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:image" content="https://aurasolve.io/blog/images/og-default.png">',
+    '<h2 id="intro">Intro</h2>',
+    '1 min read',
+  ]) assert.ok(html.includes(tag), tag);
+  const related = html.slice(html.indexOf('class="related"'));
+  assert.ok(related.indexOf('/blog/second-post') > 0 && related.indexOf('/blog/second-post') < related.indexOf('/blog/sample-post'), 'posts sharing a tag are listed first');
+
+  const sample = await (await get('/blog/sample-post')).text();
+  assert.match(sample, /<meta name="robots" content="noindex,follow">/);
+  assert.match(sample, /class="post-notice"/);
+  assert.match(sample, /<meta property="og:image" content="https:\/\/aurasolve.io\/blog\/images\/og-default.png">/);
+
+  assert.equal((await get('/blog/draft-post')).status, 404);
+  assert.equal((await get('/blog/future-post')).status, 404);
+  assert.equal((await get('/blog/missing')).status, 404);
+  const slash = await get('/blog/first-post/');
+  assert.equal(slash.status, 301);
+  assert.equal(slash.headers.get('location'), '/blog/first-post');
+  assert.equal((await get('/blog/')).headers.get('location'), '/blog');
+  const image = await get('/blog/images/og-default.png');
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/png');
+
+  const sitemap = await get('/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers.get('content-type'), /application\/xml/);
+  const xml = await sitemap.text();
+  assert.match(xml, /<loc>https:\/\/aurasolve.io\/terms<\/loc>/, 'hand-written pages are kept');
+  assert.match(xml, /<loc>https:\/\/aurasolve.io\/blog<\/loc>\n    <lastmod>2026-03-04<\/lastmod>/);
+  assert.match(xml, /<loc>https:\/\/aurasolve.io\/blog\/first-post<\/loc>\n    <lastmod>2026-03-04<\/lastmod>/);
+  assert.match(xml, /<loc>https:\/\/aurasolve.io\/blog\/second-post<\/loc>\n    <lastmod>2026-02-01<\/lastmod>/);
+  for (const slug of ['sample-post', 'draft-post', 'future-post']) assert.doesNotMatch(xml, new RegExp(`/blog/${slug}<`));
+  assert.equal(xml.match(/<urlset/g).length, 1);
+
+  const robots = await (await get('/robots.txt')).text();
+  assert.match(robots, /^Sitemap: https:\/\/aurasolve.io\/sitemap.xml$/m);
+
+  const feed = await get('/blog/feed.xml');
+  assert.match(feed.headers.get('content-type'), /application\/rss\+xml/);
+  const rss = await feed.text();
+  assert.match(rss, /<title>First &lt;post&gt; &amp; more<\/title>/);
+  assert.doesNotMatch(rss, /sample-post/);
+
+  const head = await fetch(base + '/blog/first-post', {method: 'HEAD'});
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+});
