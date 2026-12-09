@@ -14,9 +14,9 @@
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
   const letterOf = index => String.fromCharCode(65 + index);
-  const BLANK_OPTION = /^(?:select|choose|selecciona|elige|\[\s*(?:select|choose)\s*\]|--\s*(?:select|choose)\s*--|-+)$/i;
+  const BLANK_OPTION = /^(?:select|choose|selecciona|elige|no option selected|select an option|\[\s*(?:select|choose)\s*\]|--\s*(?:select|choose)\s*--|-+)$/i;
   const CHROME_BUTTON = /^(?:next activity|previous activity|submit|save|save draft|check|check answers?|reset|try again|video|info|assignment list|return to dashboard|return to homepage|tech support chat|textbook|skip to main content|close|cancel|ok|continue|play|pause|mute|unmute|fullscreen|captions?|subtitles?|transcript|audio|help|settings|account|chat)$/i;
-  const CONTEXT_ACTIVITY_HINT = /\b(lectura|leer|reading|art[ií]culo|texto|pasaje|passage|adelante|fotonovela|flash cultura|panorama|en pantalla|videoblog|cortometraje|escucha|listening|di[aá]logo|cultura|comprensi[oó]n|historia|episodio)\b/i;
+  const CONTEXT_ACTIVITY_HINT = /\b(lectura|leer|reading|art[ií]culo|texto|pasaje|passage|adelante|fotonovela|flash cultura|panorama|en pantalla|videoblog|cortometraje|escucha|escuchar|listen|listening|audio|di[aá]logo|cultura|comprensi[oó]n|historia|episodio)\b/i;
   const GRAMMAR_DRILL_HINT = /\b(grammar tutorial|present tense|preterite|imperfect|future tense|conditional|subjunctive|ser and estar|tener and venir|saber and conocer|por and para|pronouns?|adjectives?|articles?|conjugat|forms? of the verbs?|correct form of the verb)\b/i;
 
   function isVisible(el) {
@@ -193,11 +193,77 @@
 
   const CHROME_LINE = /^(?:return to dashboard|return to homepage|assignment list|info|grammar tutorial|textbook|tech support chat|skip to main content|chat|questions|next activity|previous activity|submit|save|save draft|reset|\d+\s+attempts?\s+left|due\b.*|viewed on\b.*|\d+\s*-\s*\d+)$/i;
 
+  function findComboMenus(scope) {
+    if (!scope?.querySelectorAll) return [];
+    return [...scope.querySelectorAll('[role="combobox"], [aria-haspopup="listbox"]')].filter(el => {
+      if (!isVisible(el) || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+      if (el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
+      return true;
+    });
+  }
+
+  function findListboxForCombo(combo) {
+    const id = combo?.getAttribute?.('aria-controls') || combo?.getAttribute?.('aria-owns') || '';
+    if (id) {
+      const linked = document.getElementById(id);
+      if (linked && isVisible(linked)) return linked;
+    }
+    const visibleBoxes = [...document.querySelectorAll('[role="listbox"]')].filter(isVisible);
+    return visibleBoxes[visibleBoxes.length - 1] || null;
+  }
+
+  function readListboxOptions(listbox) {
+    if (!listbox) return [];
+    const optEls = [...listbox.querySelectorAll('[role="option"]')].filter(isVisible);
+    const items = [];
+    for (const el of optEls) {
+      const label = clean(el.innerText || el.textContent || el.getAttribute('aria-label') || '');
+      if (!label || BLANK_OPTION.test(label)) continue;
+      items.push({el, label});
+    }
+    return items;
+  }
+
+  async function peekComboOptions(combo) {
+    if (Array.isArray(combo?.__auraOptions) && combo.__auraOptions.length) {
+      return combo.__auraOptions;
+    }
+    // Check if linked listbox is already present in DOM (even if hidden).
+    const linkedId = combo?.getAttribute?.('aria-controls') || combo?.getAttribute?.('aria-owns') || '';
+    if (linkedId) {
+      const linked = document.getElementById(linkedId);
+      if (linked) {
+        const labels = [...linked.querySelectorAll('[role="option"]')]
+          .map(el => clean(el.textContent || el.getAttribute('aria-label') || ''))
+          .filter(t => t && !BLANK_OPTION.test(t));
+        if (labels.length) {
+          combo.__auraOptions = labels;
+          return labels;
+        }
+      }
+    }
+    // Open briefly to read lazy-rendered React listbox options, then close.
+    clickElement(combo);
+    await sleep(45);
+    const box = findListboxForCombo(combo);
+    const opts = readListboxOptions(box).map(o => o.label);
+    if (box) {
+      try { combo.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true})); } catch {}
+      await sleep(20);
+      if (isVisible(box)) clickElement(combo);
+      await sleep(20);
+    }
+    if (opts.length) combo.__auraOptions = opts;
+    return opts;
+  }
+
   function firstInteractiveControl(scope) {
     if (!scope?.querySelectorAll) return null;
     const blanks = findBlanks(scope);
+    const combos = findComboMenus(scope);
     const controls = [
       ...blanks,
+      ...combos,
       ...[...scope.querySelectorAll('input, textarea, select, [contenteditable="true"], [role="radio"], [role="checkbox"]')].filter(el => {
         if (el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
         const type = String(el.type || '').toLowerCase();
@@ -387,6 +453,7 @@
   function hasInteractiveControls(el) {
     if (!el?.querySelectorAll) return false;
     if (findBlanks(el).length > 0) return true;
+    if (findComboMenus(el).length > 0) return true;
     const choiceControls = [...el.querySelectorAll('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]')].filter(isChoiceControlUsable);
     if (choiceControls.length >= 2) return true;
     if ([...el.querySelectorAll('select')].some(s => isVisible(s) && [...s.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value))))) return true;
@@ -580,6 +647,38 @@
         fingerprint: `vhl:dd:${promptText}\n${parts.join('\n')}`,
         prompt,
         menus,
+        webSearch: ctx.isVideoContext,
+        searchQuery: buildSearchQuery(ctx, promptText),
+        effort: 'none',
+      };
+    }
+
+    // 3b. Custom ARIA combobox dropdowns (VHL React dropdown / matching / cierto-falso activities).
+    const combos = findComboMenus(root);
+    if (combos.length) {
+      const promptText = extractPromptText(root, combos);
+      const optionLists = combos.map(c => (Array.isArray(c.__auraOptions) ? c.__auraOptions : []));
+      const parts = combos.map((combo, i) => {
+        const opts = optionLists[i];
+        const row = combo.closest('[aria-label^="question " i], tr, li, .matching-row, .question-row, .item') || root;
+        const rowText = clean(extractPromptText(row, combos)) || `Dropdown ${i + 1}`;
+        const optText = opts.length
+          ? opts.map((o, j) => `${letterOf(j)}) ${o}`).join('  ')
+          : '(select the best matching option)';
+        return `${i + 1}. ${rowText} -> ${optText}`;
+      });
+      const instruction = combos.length === 1
+        ? 'Reply with ONLY the exact option text or letter of the correct choice (e.g. A or cierto). Nothing else.'
+        : `Reply with ONLY one option text or letter per line, in order for items 1 to ${combos.length}. Nothing else.`;
+      const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nDropdowns:\n${parts.join('\n')}`;
+      return {
+        kind: 'combobox',
+        fingerprint: `vhl:cb:${promptText}\n${parts.join('\n')}`,
+        prompt,
+        promptText,
+        combos,
+        optionLists,
+        labels: optionLists[0] || [],
         webSearch: ctx.isVideoContext,
         searchQuery: buildSearchQuery(ctx, promptText),
         effort: 'none',
@@ -817,6 +916,39 @@
       return ok > 0;
     }
 
+    if (extracted.kind === 'combobox') {
+      let ok = 0;
+      let answers = lines;
+      if (answers.length === 1 && extracted.combos.length > 1) {
+        const parts = answers[0].split(/\s*(?:,|;|\||\/)\s*/).filter(Boolean);
+        if (parts.length === extracted.combos.length) answers = parts;
+      }
+      for (let i = 0; i < extracted.combos.length; i++) {
+        const combo = extracted.combos[i];
+        const rawAns = answers[i] || '';
+        if (!rawAns) continue;
+        clickElement(combo);
+        await sleep(60);
+        const box = findListboxForCombo(combo);
+        const opts = readListboxOptions(box);
+        if (!opts.length) {
+          try { combo.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true})); } catch {}
+          continue;
+        }
+        const labels = opts.map(o => o.label);
+        const idx = matchLabelIndex(labels, rawAns);
+        if (idx >= 0) {
+          clickElement(opts[idx].el);
+          await sleep(45);
+          ok++;
+        } else {
+          try { combo.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true})); } catch {}
+          await sleep(25);
+        }
+      }
+      return ok > 0;
+    }
+
     if (extracted.kind === 'text') {
       let wrote = 0;
       extracted.fields.forEach((field, i) => {
@@ -942,6 +1074,7 @@
     if (extracted.kind === 'radio') return `Item ${num} (single-choice radio):\n${body}`;
     if (extracted.kind === 'checkbox') return `Item ${num} (multi-select checkbox):\n${body}`;
     if (extracted.kind === 'dropdown') return `Item ${num} (dropdown, ${extracted.menus.length} menu${extracted.menus.length === 1 ? '' : 's'}):\n${body}`;
+    if (extracted.kind === 'combobox') return `Item ${num} (dropdown, ${extracted.combos.length} menu${extracted.combos.length === 1 ? '' : 's'}):\n${body}`;
     if (extracted.kind === 'text') return `Item ${num} (fill-in text, ${extracted.fields.length} blank${extracted.fields.length === 1 ? '' : 's'}):\n${body}`;
     if (extracted.kind === 'buttons') return `Item ${num} (choice buttons):\n${body}`;
     return `Item ${num}:\n${body}`;
@@ -961,6 +1094,12 @@
       return extracted.menus.length > 0 && extracted.menus.every(menu => {
         const opt = menu.options?.[menu.selectedIndex];
         const label = clean(opt?.text || opt?.value || '');
+        return Boolean(label) && !BLANK_OPTION.test(label);
+      });
+    }
+    if (extracted.kind === 'combobox') {
+      return extracted.combos.length > 0 && extracted.combos.every(combo => {
+        const label = clean(combo.innerText || combo.textContent || combo.getAttribute('value') || '');
         return Boolean(label) && !BLANK_OPTION.test(label);
       });
     }
@@ -1019,9 +1158,12 @@
     ].join('\n');
 
     const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}${sections}`;
-    const sampleChoices = items.slice(0, 3).flatMap(it => (it.labels || []).slice(0, 1)).filter(Boolean);
-    const dirSnippet = clean(ctx.sharedContext || '').split('\n')[0]?.slice(0, 90) || '';
-    const pageSearchQuery = clean(`${ctx.activityTitle} ${dirSnippet} ${sampleChoices.join(' ')}`).slice(0, 220) || items[0]?.searchQuery || buildSearchQuery(ctx, sections.slice(0, 120));
+    const sampleStems = items.slice(0, 4).map(it => clean(it.promptText || '')).filter(t => t.length >= 12);
+    const sampleChoices = items.slice(0, 3).flatMap(it => (it.labels || []).slice(0, 1)).filter(t => t.length >= 10);
+    const dirSnippet = clean(ctx.sharedContext || '').split('\n')[0]?.slice(0, 80) || '';
+    const pageSearchQuery = sampleStems.length >= 2
+      ? clean(sampleStems.slice(0, 3).join(' ')).slice(0, 220)
+      : clean(`${ctx.activityTitle} ${dirSnippet} ${sampleChoices.join(' ')}`).slice(0, 220) || items[0]?.searchQuery || buildSearchQuery(ctx, sections.slice(0, 120));
     return {
       items,
       fingerprint: `vhl:page:${items.map(it => it.fingerprint).join('||')}`,
@@ -1075,8 +1217,9 @@
       const multiCount =
         item.kind === 'wordbank' ? item.blanks.length
           : item.kind === 'dropdown' ? item.menus.length
-            : item.kind === 'text' ? item.fields.length
-              : 1;
+            : item.kind === 'combobox' ? item.combos.length
+              : item.kind === 'text' ? item.fields.length
+                : 1;
       let itemReply = rawAns;
       if (multiCount > 1) {
         if (rawAns.includes('|')) {
@@ -1095,9 +1238,20 @@
     return appliedCount > 0;
   }
 
+  async function prepareVhlComboboxes(scope) {
+    const roots = Array.isArray(scope) ? scope : [scope || document.body];
+    const combos = roots.flatMap(r => findComboMenus(r));
+    const unique = [...new Set(combos)].slice(0, MAX_PAGE_ITEMS * 2);
+    for (const combo of unique) {
+      if (Array.isArray(combo.__auraOptions) && combo.__auraOptions.length) continue;
+      await peekComboOptions(combo);
+    }
+  }
+
   globalThis.__auraVhl = {
     findVhlQuestionContainer,
     findAllVhlQuestionContainers,
+    prepareVhlComboboxes,
     extractVhlQuestion,
     extractVhlPage,
     applyVhlReply,

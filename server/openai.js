@@ -360,23 +360,31 @@ async function fetchWebSnippets(query, signal) {
     [`https://www.bing.com/search?q=${encodeURIComponent(cleanQuery)}`, parseBing],
   ];
 
-  // Race all search backends in parallel with a tight 2.5s budget so web search
-  // never stalls answers (finishes in ~300-600ms on the fastest unblocked backend).
-  try {
-    const result = await Promise.any(backends.map(async ([url, parse]) => {
-      const timeout = AbortSignal.timeout(2500);
-      const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
-      const res = await fetch(url, {method: "GET", signal: combined, headers});
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const html = await res.text();
-      const lines = parse(html);
-      if (!lines.length) throw new Error("empty");
-      return lines.join("\n").slice(0, 4000);
-    }));
-    return result || "";
-  } catch {
-    return "";
+  // Query all search backends in parallel with a tight 1.8s cap, then prefer
+  // full-length DuckDuckGo snippets over shorter Bing snippets.
+  const settled = await Promise.allSettled(backends.map(async ([url, parse]) => {
+    const timeout = AbortSignal.timeout(1800);
+    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    const res = await fetch(url, {method: "GET", signal: combined, headers});
+    if (!res.ok) return [];
+    const html = await res.text();
+    return parse(html);
+  }));
+
+  const merged = [];
+  const seen = new Set();
+  for (const entry of settled) {
+    if (entry.status !== "fulfilled" || !Array.isArray(entry.value)) continue;
+    for (const line of entry.value) {
+      const key = line.slice(0, 60).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(line);
+      if (merged.length >= 10) break;
+    }
+    if (merged.length >= 10) break;
   }
+  return merged.join("\n").slice(0, 4200);
 }
 
 export async function askOpenAI({messages, image, solve, effort, webSearch, searchQuery}, signal) {

@@ -504,6 +504,9 @@
     const solveVhl = async (root, savedSelection, expectedVersion) => {
       const vhl = globalThis.__auraVhl;
       if (!vhl) return solve(root, savedSelection, expectedVersion);
+      if (vhl.prepareVhlComboboxes) {
+        await withPreservedSelection(savedSelection, expectedVersion, () => vhl.prepareVhlComboboxes(root));
+      }
       const extracted = vhl.extractVhlQuestion(root);
       if (!extracted) return;
 
@@ -534,12 +537,15 @@
       if (!isVhlHost || vhlPagePending) return;
       const vhl = globalThis.__auraVhl;
       if (!vhl?.extractVhlPage) return;
-      const extracted = vhl.extractVhlPage();
-      if (!extracted) return;
       const savedSelection = captureSelection(getSelection());
       const expectedVersion = selectionVersion;
       vhlPagePending = true;
       try {
+        if (vhl.prepareVhlComboboxes) {
+          await withPreservedSelection(savedSelection, expectedVersion, () => vhl.prepareVhlComboboxes(vhl.findAllVhlQuestionContainers?.() || document.body));
+        }
+        const extracted = vhl.extractVhlPage();
+        if (!extracted) return;
         let reply = mcCache.get(extracted.fingerprint);
         if (!reply) {
           const prompt = await withVhlReading(extracted);
