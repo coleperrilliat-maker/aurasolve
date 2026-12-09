@@ -25,16 +25,19 @@
     globalThis.__auraShortcutWatch = true;
     window.addEventListener('keydown', event => {
       if (!event || event.repeat || event.altKey || event.isComposing) return;
-      if (!(event.metaKey || event.ctrlKey) || !event.shiftKey) return;
+      if (!(event.metaKey || event.ctrlKey)) return;
       const key = String(event.key || '').toLowerCase();
       if (key === 'a' || event.code === 'KeyA') {
-        if (/(^|\.)vhlcentral\.com$/i.test(location.hostname) && globalThis.__auraSolveVhlPage) {
+        const target = event.target;
+        const inField = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+        if (!inField && globalThis.__auraHighlight && /(^|\.)vhlcentral\.com$/i.test(location.hostname) && globalThis.__auraSolveVhlPage) {
           event.preventDefault();
           event.stopPropagation();
           globalThis.__auraSolveVhlPage();
         }
         return;
       }
+      if (!event.shiftKey) return;
       if (key !== 'x' && event.code !== 'KeyX') return;
       event.preventDefault();
       event.stopPropagation();
@@ -589,7 +592,14 @@
       const focusEl = nodeEl(selection.focusNode);
       if (!anchorEl || (anchorEl.closest('input, textarea, select') && focusEl?.closest?.('input, textarea, select'))) return;
       if (isVhlHost) {
-        const vhlRoot = findVhlContainer(anchorEl) || findVhlContainer(focusEl);
+        const anchorRoot = findVhlContainer(anchorEl);
+        const focusRoot = findVhlContainer(focusEl);
+        if (anchorRoot && focusRoot && anchorRoot !== focusRoot) {
+          lastHandled = current;
+          solveVhlPage();
+          return;
+        }
+        const vhlRoot = anchorRoot || focusRoot;
         if (!vhlRoot || pending.has(vhlRoot)) return;
         pending.add(vhlRoot);
         lastHandled = current;

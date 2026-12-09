@@ -173,19 +173,111 @@
     return m[1].replace(/v(\d+)$/i, ' $1').replace(/[-_]+/g, ' ').trim();
   }
 
+  const CHROME_LINE = /^(?:return to dashboard|return to homepage|assignment list|info|grammar tutorial|textbook|tech support chat|skip to main content|chat|questions|next activity|previous activity|submit|save|save draft|reset|\d+\s+attempts?\s+left|due\b.*|viewed on\b.*|\d+\s*-\s*\d+)$/i;
+
+  function extractSharedDirectionsAndBank(root) {
+    // Capture visible directions, shared word bank / answer box, and any Modelo/passage
+    // that appear in the activity header area ABOVE the first question item.
+    const h1 = document.querySelector('h1, .activity-title, [data-testid*="activity-title"]');
+    const activityRoot =
+      h1?.closest?.('.activity-content, .activity, main, [role="main"]') ||
+      document.querySelector('.activity-content, .activity, main, [role="main"]') ||
+      document.body;
+    if (!activityRoot) return '';
+
+    const firstQuestion =
+      findAllVhlQuestionContainers()[0] ||
+      root ||
+      null;
+
+    const lines = [];
+    const seen = new Set();
+    const pushLine = text => {
+      const t = clean(text);
+      if (!t || t.length > 1500) return;
+      if (CHROME_LINE.test(t) || CHROME_BUTTON.test(t)) return;
+      if (seen.has(t)) return;
+      seen.add(t);
+      lines.push(t);
+    };
+
+    // Walk DOM inside activityRoot, stopping as soon as we reach the first question item
+    // or any element that contains interactive question controls.
+    let stopped = false;
+    const walk = node => {
+      if (stopped || !node) return;
+      if (node.nodeType === 1) {
+        if (firstQuestion && (node === firstQuestion || node.contains(firstQuestion))) {
+          if (node === firstQuestion) { stopped = true; return; }
+          // Descend into ancestors of firstQuestion until we reach firstQuestion.
+          for (const child of node.childNodes) {
+            if (stopped) break;
+            walk(child);
+          }
+          return;
+        }
+        const tag = node.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'NAV' || tag === 'HEADER' || tag === 'FOOTER') return;
+        if (node.closest?.('nav, header, footer, [aria-label="Account navigation"]')) return;
+        if (isElementHiddenForText(node)) return;
+        if (h1 && (node === h1 || h1.contains(node))) return;
+        if (hasInteractiveControls(node)) { stopped = true; return; }
+
+        // If this node is a table/list/word-bank grid of short phrases, join its cells cleanly with " | ".
+        if (tag === 'TABLE' || tag === 'UL' || tag === 'OL') {
+          const cells = [...node.querySelectorAll('td, th, li')]
+            .filter(el => !isElementHiddenForText(el))
+            .map(el => clean(el.innerText || el.textContent || ''))
+            .filter(t => t && !CHROME_LINE.test(t) && !CHROME_BUTTON.test(t));
+          if (cells.length >= 2) {
+            pushLine(cells.join(' | '));
+            return;
+          }
+        }
+
+        // Leaf block/text element
+        const hasBlockChild = [...node.children].some(c =>
+          ['DIV', 'P', 'UL', 'OL', 'TABLE', 'SECTION', 'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'LI', 'TR'].includes(c.tagName)
+        );
+        if (!hasBlockChild) {
+          pushLine(node.innerText || node.textContent || '');
+          return;
+        }
+        for (const child of node.childNodes) {
+          if (stopped) break;
+          walk(child);
+        }
+      } else if (node.nodeType === 3) {
+        pushLine(node.textContent || '');
+      }
+    };
+    walk(activityRoot);
+
+    // Also check explicit word-bank / directions containers if anything was missed.
+    for (const sel of ['.word-bank', '.wordbank', '.c-word-bank', '.word-list', '.wordlist', '.answer-bank', '.directions', '.instructions', '.activity-directions', '.modelo', '.model']) {
+      for (const el of activityRoot.querySelectorAll(sel)) {
+        if (isElementHiddenForText(el) || (firstQuestion && firstQuestion.contains(el))) continue;
+        pushLine(el.innerText || el.textContent || '');
+      }
+    }
+
+    return lines.join('\n').slice(0, 2200);
+  }
+
   function pageContext(root) {
     const h1 = clean(document.querySelector('h1, .activity-title, [data-testid*="activity-title"]')?.innerText || '');
     const h2 = clean(root?.closest?.('section, main, [role="dialog"], .activity, .quick-check')?.querySelector('h2, h3')?.innerText || '');
     const docTitle = clean(document.title || '').replace(/^VHL Central\s*\|\s*Activities\s*-\s*/i, '');
     const activityTitle = h1 || docTitle;
     const book = detectBookName();
+    const sharedContext = extractSharedDirectionsAndBank(root);
     const hasMediaEl = Boolean(
       document.querySelector('video, audio, iframe[src*="vimeo" i], iframe[src*="brightcove" i], iframe[src*="kaltura" i], iframe[src*="jwplayer" i], .video-js, .vjs-tech')
     );
-    const fullHeader = `${activityTitle} ${h2} ${clean(root?.innerText || '').slice(0, 300)} ${clean(document.body?.innerText || '').slice(0, 500)}`;
+    const fullHeader = `${activityTitle} ${h2} ${sharedContext} ${clean(root?.innerText || '').slice(0, 300)}`;
     const isGrammarDrill = GRAMMAR_DRILL_HINT.test(fullHeader) && !CONTEXT_ACTIVITY_HINT.test(fullHeader);
     const isVideoContext = !isGrammarDrill && (CONTEXT_ACTIVITY_HINT.test(fullHeader) || hasMediaEl);
-    return {activityTitle, subHeading: h2, book, isVideoContext};
+    return {activityTitle, subHeading: h2, book, sharedContext, isVideoContext};
   }
 
   function isElementHiddenForText(el) {
@@ -290,15 +382,18 @@
     return null;
   }
 
-  function buildContextHeader(ctx) {
+  function buildContextHeader(ctx, {includeSharedContext = true} = {}) {
     const bits = [];
     if (ctx.book) bits.push(`Textbook: ${ctx.book}`);
     if (ctx.activityTitle) bits.push(`Activity: ${ctx.activityTitle}`);
     if (ctx.subHeading && ctx.subHeading !== ctx.activityTitle) bits.push(`Section: ${ctx.subHeading}`);
-    if (ctx.isVideoContext) {
-      bits.push('Note: This is a VHL Central reading/video/context activity. Look at the online web search answers provided below to verify the exact VHL Central answers for this reading/activity, and use them together with the question text.');
+    if (includeSharedContext && ctx.sharedContext) {
+      bits.push(`Directions & Word Bank / Answer List (if a list or word bank is shown here, choose the EXACT matching answer from it):\n${ctx.sharedContext}`);
     }
-    return bits.join('\n');
+    if (ctx.isVideoContext) {
+      bits.push('Note: This is a VHL Central reading/video/context activity. Look at the online web search answers provided below to verify the exact VHL Central answers for this reading/activity, and use them together with the directions, word bank, and question text.');
+    }
+    return bits.join('\n\n');
   }
 
   function buildSearchQuery(ctx, questionText, options = []) {
@@ -307,10 +402,10 @@
     return clean(`VHL Central ${ctx.book} ${ctx.activityTitle} ${qSnippet} ${optSnippet} Quizlet answers`).slice(0, 220);
   }
 
-  function extractVhlQuestion(root) {
+  function extractVhlQuestion(root, options = {}) {
     if (!root) return null;
-    const ctx = pageContext(root);
-    const header = buildContextHeader(ctx);
+    const ctx = options.ctx || pageContext(root);
+    const header = buildContextHeader(ctx, {includeSharedContext: options.includeSharedContext !== false});
 
     // 1. Word bank / click-to-place blanks (Quick Check, interactive video popups, click-matching).
     const blanks = findBlanks(root);
@@ -405,9 +500,10 @@
     });
     if (fields.length) {
       const promptText = extractPromptText(root);
+      const bankNote = ctx.sharedContext ? ' If a Word Bank / Answer List is provided above, you MUST choose the EXACT matching word/phrase from that list.' : '';
       const instruction = fields.length === 1
-        ? 'Reply with ONLY the exact Spanish/English text to type into [BLANK] (include proper Spanish accents like á, é, í, ó, ú, ñ, ü when required). No quotes, no explanation.'
-        : `Reply with ONLY the exact text to type into each [BLANK], one per line in order (${fields.length} lines total). Include proper Spanish accents (á, é, í, ó, ú, ñ, ü). No numbering, no quotes, no explanation.`;
+        ? `Reply with ONLY the exact Spanish/English text to type into [BLANK] (include proper Spanish accents like á, é, í, ó, ú, ñ, ü when required).${bankNote} No quotes, no explanation.`
+        : `Reply with ONLY the exact text to type into each [BLANK], one per line in order (${fields.length} lines total). Include proper Spanish accents (á, é, í, ó, ú, ñ, ü).${bankNote} No numbering, no quotes, no explanation.`;
       const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nBlanks: ${fields.length}`;
       return {
         kind: 'text',
@@ -675,24 +771,57 @@
     return `Item ${num}:\n${body}`;
   }
 
+  const MAX_PAGE_ITEMS = 15;
+
+  function isItemFilled(extracted) {
+    if (!extracted) return false;
+    if (extracted.kind === 'text') {
+      return extracted.fields.length > 0 && extracted.fields.every(f => {
+        const val = f.isContentEditable ? clean(f.textContent || '') : clean(f.value || '');
+        return Boolean(val);
+      });
+    }
+    if (extracted.kind === 'dropdown') {
+      return extracted.menus.length > 0 && extracted.menus.every(menu => {
+        const opt = menu.options?.[menu.selectedIndex];
+        const label = clean(opt?.text || opt?.value || '');
+        return Boolean(label) && !BLANK_OPTION.test(label);
+      });
+    }
+    if (extracted.kind === 'radio' || extracted.kind === 'checkbox') {
+      return extracted.inputs.some(inp => inp.checked === true || inp.getAttribute('aria-checked') === 'true');
+    }
+    if (extracted.kind === 'wordbank') {
+      return extracted.blanks.length > 0 && extracted.blanks.every(b => {
+        const txt = clean(b.innerText || '');
+        return Boolean(txt) && !/^blank\s*\d*$/i.test(txt);
+      });
+    }
+    return false;
+  }
+
   function extractVhlPage() {
     const containers = findAllVhlQuestionContainers();
     if (!containers.length) return null;
 
-    const items = [];
-    for (const root of containers) {
-      const extracted = extractVhlQuestion(root);
-      if (extracted) items.push(extracted);
-    }
-    if (!items.length) return null;
-
     const ctx = pageContext(containers[0]);
-    const header = buildContextHeader(ctx);
+    const header = buildContextHeader(ctx, {includeSharedContext: true});
+
+    const allItems = [];
+    for (const root of containers) {
+      const extracted = extractVhlQuestion(root, {ctx, includeSharedContext: false});
+      if (extracted) allItems.push(extracted);
+    }
+    if (!allItems.length) return null;
+
+    // Prefer unfilled items; if everything is already filled, re-solve up to MAX_PAGE_ITEMS.
+    const unfilled = allItems.filter(it => !isItemFilled(it));
+    const items = (unfilled.length ? unfilled : allItems).slice(0, MAX_PAGE_ITEMS);
 
     if (items.length === 1) {
-      const single = items[0];
+      const single = extractVhlQuestion(containers[allItems.indexOf(items[0])], {ctx, includeSharedContext: true}) || items[0];
       return {
-        items,
+        items: [single],
         fingerprint: `vhl:page:${single.fingerprint}`,
         prompt: single.prompt,
         webSearch: single.webSearch || ctx.isVideoContext,
@@ -703,8 +832,9 @@
 
     const sections = items.map((item, i) => summarizeItemForPage(item, i)).join('\n\n');
     const instruction = [
-      `You are solving an entire VHL Central Spanish activity (${items.length} items) in ONE response.`,
+      `You are solving a VHL Central Spanish activity (${items.length} items) in ONE response.`,
       `Reply with ONLY ${items.length} lines in the exact format \`1: <answer>\`, \`2: <answer>\`, ..., \`${items.length}: <answer>\`.`,
+      '- If a Directions / Word Bank / Answer List is shown below, you MUST choose the EXACT matching word/phrase from that list (do not invent other words).',
       '- For single-choice radio / dropdown / choice-button items: give ONLY the letter (e.g. A) or exact choice text.',
       '- For checkbox items: give the letters separated by commas (e.g. A, C).',
       '- For word-bank or fill-in-the-blank items: give the exact Spanish/English word or phrase with proper accents (á, é, í, ó, ú, ñ, ü).',
