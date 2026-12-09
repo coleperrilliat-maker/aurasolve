@@ -35,16 +35,41 @@
     return !['hidden', 'button', 'submit', 'reset', 'file', 'image', 'range', 'color'].includes(type);
   }
 
+  function accessibleName(el) {
+    if (!el) return '';
+    const aria = clean(el.getAttribute('aria-label') || '');
+    if (aria) return aria;
+    const ids = String(el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    if (ids.length) {
+      const labelled = ids.map(id => document.getElementById(id)?.textContent).filter(Boolean).join(' ');
+      if (clean(labelled)) return clean(labelled);
+    }
+    const title = clean(el.getAttribute('title') || '');
+    if (title) return title;
+    return clean(el.textContent || '');
+  }
+
   function isBlankButton(el) {
     if (!isVisible(el)) return false;
     const tag = el.tagName;
     const role = String(el.getAttribute('role') || '').toLowerCase();
-    const aria = clean(el.getAttribute('aria-label') || '');
+    const name = accessibleName(el);
     const cls = String(el.className || '');
-    if (/^blank\b|\bblank\s*\d*$/i.test(aria)) return true;
+    const testId = String(el.getAttribute('data-testid') || '');
+    if (/^blank\b|\bblank\s*\d*$/i.test(name)) return true;
     if (el.hasAttribute('data-blank') || el.hasAttribute('data-dropzone') || el.hasAttribute('data-droppable')) return true;
+    if (/\bblank\b|\bdropzone\b|\bdroppable\b/i.test(testId)) return true;
     if (/\b(dropzone|drop-target|drop_target|droppable|ui-droppable|blank-box|word-blank|cloze-blank|fill-blank)\b/i.test(cls)) {
-      return tag === 'BUTTON' || role === 'button' || role === 'region' || el.tabIndex >= 0 || true;
+      return true;
+    }
+    // Empty inline button with a dashed/dotted border (common VHL drag-and-drop blank box).
+    if (tag === 'BUTTON' || role === 'button') {
+      const visibleText = clean(el.innerText || '');
+      if (!visibleText || /^_+$|^blank\s*\d*$/i.test(visibleText)) {
+        const style = getComputedStyle(el);
+        const borderStyle = `${style.borderStyle || ''} ${style.borderTopStyle || ''} ${style.borderBottomStyle || ''}`;
+        if (/dashed|dotted/i.test(borderStyle)) return true;
+      }
     }
     return false;
   }
@@ -52,7 +77,7 @@
   function findBlanks(root) {
     if (!root?.querySelectorAll) return [];
     const candidates = [
-      ...root.querySelectorAll('button, [role="button"], [aria-label*="blank" i], [data-blank], [data-dropzone], [data-droppable], .dropzone, .drop-target, .droppable, .ui-droppable, .blank-box, .blank'),
+      ...root.querySelectorAll('button, [role="button"], [aria-label*="blank" i], [title*="blank" i], [data-blank], [data-dropzone], [data-droppable], [data-testid*="blank" i], .dropzone, .drop-target, .droppable, .ui-droppable, .blank-box, .blank'),
     ].filter(isBlankButton);
     // Deduplicate nested elements: keep the innermost blank button/target.
     return candidates.filter(el => !candidates.some(other => other !== el && el.contains(other)));
@@ -64,9 +89,13 @@
     const text = clean(el.innerText || el.textContent || '');
     if (!text || text.length > 140) return false;
     if (CHROME_BUTTON.test(text)) return false;
-    if (/^(?:question\s+\d+\s+of\s+\d+|quick\s+check|due\b|viewed\s+on\b)/i.test(text)) return false;
+    if (/^(?:question\s+\d+\s+of\s+\d+|quick\s+check|due\b|viewed\s+on\b|drag\s+and\s+drop\b)/i.test(text)) return false;
     if (el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
     return true;
+  }
+
+  function isInteractiveCursor(cursor) {
+    return /^(?:pointer|grab|-webkit-grab|grabbing|-webkit-grabbing|move|all-scroll)$/i.test(String(cursor || '').trim());
   }
 
   function findWordBankTiles(root, blanks) {
@@ -83,18 +112,25 @@
     const explicit = [
       ...root.querySelectorAll('[draggable="true"], .draggable, .ui-draggable, [data-draggable], [data-word], [data-option], [role="button"], [role="option"], button, [tabindex="0"]'),
     ].filter(el => isWordBankTile(el, blanks) && !el.querySelector('input, select, textarea'));
-    for (const el of explicit) add(el);
+    if (explicit.length >= 2) {
+      for (const el of explicit) add(el);
+    }
 
-    // 2. VHL Quick Check word bank tiles are often clickable <div>s with cursor:pointer
-    //    grouped in a sibling container right below the blank sentence.
+    // 2. VHL Quick Check / Verifica word bank tiles are often plain <div>s with
+    //    cursor:pointer / cursor:grab / cursor:move or React onClick handlers.
     if (found.length < 2) {
       const divs = [...root.querySelectorAll('div, li, span, a')].filter(el => {
         if (!isWordBankTile(el, blanks)) return false;
         if (el.querySelector('button, input, select, textarea, ul, ol, table')) return false;
         const style = getComputedStyle(el);
-        const clickable = style.cursor === 'pointer' || el.getAttribute('draggable') === 'true' || el.tabIndex >= 0;
+        const cls = String(el.className || '');
+        const clickable = isInteractiveCursor(style.cursor) ||
+          el.getAttribute('draggable') === 'true' ||
+          el.tabIndex >= 0 ||
+          typeof el.onclick === 'function' ||
+          /\b(draggable|word-bank|wordbank|tile|chip|option|choice|token)\b/i.test(cls);
         if (!clickable) return false;
-        // Prefer leaf-ish tile cards (at most 2 nested spans/divs).
+        // Prefer leaf-ish tile cards (at most 4 nested elements).
         const children = [...el.querySelectorAll('*')];
         if (children.length > 4) return false;
         const rect = el.getBoundingClientRect();
@@ -102,11 +138,13 @@
       });
       // Keep outermost clickable tile wrapper (not inner text span).
       const topTiles = divs.filter(el => !divs.some(other => other !== el && other.contains(el)));
-      for (const el of topTiles) add(el);
+      if (topTiles.length >= 2) {
+        for (const el of topTiles) add(el);
+      }
     }
 
     // 3. Fallback: look for a sibling group of 2+ short text chips in the same container
-    //    (handles cases where cursor isn't explicitly set to pointer in CSS/tests).
+    //    (handles VHL containers with empty spacer divs between word bank tiles).
     if (found.length < 2) {
       const groups = [...root.querySelectorAll('div, ul, ol')].filter(g => {
         if (!isVisible(g) || blanks.some(b => g.contains(b))) return false;
@@ -114,7 +152,12 @@
         return kids.length >= 2 && kids.length <= 24 && kids.every(k => clean(k.innerText || k.textContent).length <= 60);
       });
       if (groups.length) {
-        const best = groups.sort((a, b) => b.children.length - a.children.length)[0];
+        // Prefer the tightest group (fewest total descendants per tile) that isn't a full page wrapper.
+        const best = groups.sort((a, b) => {
+          const aKids = [...a.children].filter(k => isWordBankTile(k, blanks)).length;
+          const bKids = [...b.children].filter(k => isWordBankTile(k, blanks)).length;
+          return bKids - aKids;
+        })[0];
         for (const kid of [...best.children]) add(kid);
       }
     }
@@ -504,13 +547,15 @@
         const beforeText = clean(blank.innerText || blank.textContent || '');
         // Click the option tile, then click the target blank box!
         clickElement(tile);
-        await sleep(70);
+        await sleep(120);
         clickElement(blank);
-        await sleep(70);
+        await sleep(120);
         const afterText = clean(blank.innerText || blank.textContent || '');
-        if (afterText === beforeText && !afterText.toLowerCase().includes(foldAccents(extracted.labels[tileIdx]).slice(0, 3))) {
+        const wantedFolded = foldAccents(extracted.labels[tileIdx]);
+        const placedByClick = afterText !== beforeText || (wantedFolded && foldAccents(afterText).includes(wantedFolded.slice(0, Math.min(4, wantedFolded.length))));
+        if (!placedByClick) {
           dragDropFallback(tile, blank);
-          await sleep(50);
+          await sleep(60);
         }
         usedTiles.add(tileIdx);
         placed++;
