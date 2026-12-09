@@ -394,15 +394,43 @@
     return false;
   }
 
+  const readingCache = new Map();
+
+  async function fetchReadingContext() {
+    try {
+      const links = [...document.querySelectorAll('a[href*="/popup"], a[href*="reading" i], a[href*="lectura" i]')];
+      const readingLink = links.find(a => {
+        const text = clean(`${a.innerText || ''} ${a.getAttribute('aria-label') || ''}`);
+        return /\b(reading|lectura|fotonovela|pasaje|passage|art[ií]culo|texto)\b/i.test(text);
+      });
+      if (!readingLink?.href) return '';
+      const url = readingLink.href;
+      if (readingCache.has(url)) return readingCache.get(url);
+      if (new URL(url, location.href).origin !== location.origin) return '';
+
+      const res = await fetch(url, {credentials: 'include'});
+      if (!res.ok) return '';
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script, style, noscript, nav, header, footer, button, .sr-only').forEach(el => el.remove());
+      const main = doc.querySelector('main, [role="main"], .activity-content, .reading, .lectura, article, body') || doc.body;
+      const text = clean(main?.innerText || main?.textContent || '').slice(0, 5000);
+      readingCache.set(url, text);
+      return text;
+    } catch {
+      return '';
+    }
+  }
+
   function findVhlQuestionContainer(node) {
     const el = node?.nodeType === 1 ? node : node?.parentElement;
     if (!el) return null;
 
     // 1. Prefer known VHL question / modal / item wrappers if they contain controls.
-    const explicit = el.closest?.('[role="dialog"], .modal, .quick-check, .question-container, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]');
+    const explicit = el.closest?.('[aria-label^="question " i], [role="dialog"], .modal, .quick-check, .question-container, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]');
     if (explicit && hasInteractiveControls(explicit)) {
       // If inside a list or table of multiple questions, narrow down to the specific question item containing `el`.
-      const item = el.closest?.('li, tr, .question-item, .question, .item, [data-question-id], [data-item-id]');
+      const item = el.closest?.('[aria-label^="question " i], li, tr, .question-item, .question, .item, [data-question-id], [data-item-id]');
       if (item && explicit.contains(item) && hasInteractiveControls(item)) return item;
       return explicit;
     }
@@ -808,7 +836,7 @@
 
     // 1. Explicit list/table/question item elements inside the activity area.
     const raw = [
-      ...scope.querySelectorAll('li, tr, fieldset, [role="radiogroup"], .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
+      ...scope.querySelectorAll('[aria-label^="question " i], li, tr, fieldset, [role="radiogroup"], .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
     ].filter(el => isVisible(el) && !el.closest('nav, header, footer, [aria-label="Account navigation"]') && hasInteractiveControls(el));
 
     // Keep innermost containers that have controls (so a parent list wrapper isn't duplicated with its items).
@@ -1051,6 +1079,7 @@
     extractVhlPage,
     applyVhlReply,
     applyVhlPageReply,
+    fetchReadingContext,
     matchLabelIndex,
     parseReplyLines,
     parsePageReply,

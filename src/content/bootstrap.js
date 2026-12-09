@@ -489,6 +489,13 @@
       await withPreservedSelection(savedSelection, expectedVersion, () => gf.applyGoogleFormReply(extracted, reply));
       mcCache.set(extracted.fingerprint, reply);
     };
+    const withVhlReading = async extracted => {
+      const vhl = globalThis.__auraVhl;
+      if (!vhl?.fetchReadingContext) return extracted.prompt;
+      const passage = await vhl.fetchReadingContext().catch(() => '');
+      if (!passage) return extracted.prompt;
+      return `${extracted.prompt}\n\nReading Passage (from the activity's Reading link):\n${passage}`;
+    };
     const solveVhl = async (root, savedSelection, expectedVersion) => {
       const vhl = globalThis.__auraVhl;
       if (!vhl) return solve(root, savedSelection, expectedVersion);
@@ -499,13 +506,13 @@
       if (!reply) {
         let req = mcInFlight.get(extracted.fingerprint);
         if (!req) {
-          req = chrome.runtime.sendMessage({
+          req = withVhlReading(extracted).then(prompt => chrome.runtime.sendMessage({
             type: 'quickSolve',
-            prompt: extracted.prompt,
+            prompt,
             effort: extracted.effort,
             webSearch: extracted.webSearch,
             searchQuery: extracted.searchQuery,
-          }).finally(() => { mcInFlight.delete(extracted.fingerprint); });
+          })).finally(() => { mcInFlight.delete(extracted.fingerprint); });
           mcInFlight.set(extracted.fingerprint, req);
         }
         const response = await req;
@@ -530,9 +537,10 @@
       try {
         let reply = mcCache.get(extracted.fingerprint);
         if (!reply) {
+          const prompt = await withVhlReading(extracted);
           const response = await chrome.runtime.sendMessage({
             type: 'quickSolve',
-            prompt: extracted.prompt,
+            prompt,
             effort: extracted.effort || 'high',
             webSearch: extracted.webSearch,
             searchQuery: extracted.searchQuery,
