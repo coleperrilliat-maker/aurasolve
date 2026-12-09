@@ -31,9 +31,13 @@
         const target = event.target;
         const inField = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
         if (!inField && globalThis.__auraHighlight && /(^|\.)vhlcentral\.com$/i.test(location.hostname) && globalThis.__auraSolveVhlPage) {
-          event.preventDefault();
-          event.stopPropagation();
-          globalThis.__auraSolveVhlPage();
+          // For Cmd+Shift+A prevent Chrome's tab search; for plain Cmd+A let Chrome natively
+          // highlight the whole page so the user sees it selected while AuraSolve fills it!
+          if (event.shiftKey) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          setTimeout(() => globalThis.__auraSolveVhlPage?.(), 0);
         }
         return;
       }
@@ -520,6 +524,8 @@
       if (!vhl?.extractVhlPage) return;
       const extracted = vhl.extractVhlPage();
       if (!extracted) return;
+      const savedSelection = captureSelection(getSelection());
+      const expectedVersion = selectionVersion;
       vhlPagePending = true;
       try {
         let reply = mcCache.get(extracted.fingerprint);
@@ -535,7 +541,7 @@
           reply = String(response.data?.reply || '').trim();
           if (!reply) throw new Error('AuraSolve did not return an answer.');
         }
-        const applied = await vhl.applyVhlPageReply(extracted, reply);
+        const applied = await withPreservedSelection(savedSelection, expectedVersion, () => vhl.applyVhlPageReply(extracted, reply));
         if (applied) mcCache.set(extracted.fingerprint, reply);
       } catch (error) {
         console.warn('AuraSolve:', error?.message || error);

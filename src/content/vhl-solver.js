@@ -175,9 +175,30 @@
 
   const CHROME_LINE = /^(?:return to dashboard|return to homepage|assignment list|info|grammar tutorial|textbook|tech support chat|skip to main content|chat|questions|next activity|previous activity|submit|save|save draft|reset|\d+\s+attempts?\s+left|due\b.*|viewed on\b.*|\d+\s*-\s*\d+)$/i;
 
+  function firstInteractiveControl(scope) {
+    if (!scope?.querySelectorAll) return null;
+    const blanks = findBlanks(scope);
+    const controls = [
+      ...blanks,
+      ...[...scope.querySelectorAll('input, textarea, select, [contenteditable="true"], [role="radio"], [role="checkbox"]')].filter(el => {
+        if (!isVisible(el) || el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
+        if (el.tagName === 'SELECT') return [...el.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value)));
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+          const type = String(el.type || '').toLowerCase();
+          if (type === 'radio' || type === 'checkbox') return true;
+          return usableInput(el);
+        }
+        return true;
+      }),
+    ];
+    if (!controls.length) return null;
+    controls.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
+    return controls[0];
+  }
+
   function extractSharedDirectionsAndBank(root) {
     // Capture visible directions, shared word bank / answer box, and any Modelo/passage
-    // that appear in the activity header area ABOVE the first question item.
+    // that appear in the activity area ABOVE the first interactive control.
     const h1 = document.querySelector('h1, .activity-title, [data-testid*="activity-title"]');
     const activityRoot =
       h1?.closest?.('.activity-content, .activity, main, [role="main"]') ||
@@ -185,10 +206,16 @@
       document.body;
     if (!activityRoot) return '';
 
-    const firstQuestion =
-      findAllVhlQuestionContainers()[0] ||
-      root ||
-      null;
+    const stopControl = firstInteractiveControl(activityRoot);
+    // If stopControl is inside a small single-item row (e.g. "1. ayudo [input]"), stop at that row
+    // so we don't include Question 1's prompt inside the shared header.
+    let stopNode = stopControl;
+    if (stopControl) {
+      const row = stopControl.closest?.('li, tr, .question-item, .question, .activity-item, [data-question-id], [data-item-id]');
+      if (row && activityRoot.contains(row) && row !== activityRoot && clean(row.innerText || '').length < 240) {
+        stopNode = row;
+      }
+    }
 
     const lines = [];
     const seen = new Set();
@@ -201,27 +228,26 @@
       lines.push(t);
     };
 
-    // Walk DOM inside activityRoot, stopping as soon as we reach the first question item
-    // or any element that contains interactive question controls.
+    // Walk DOM inside activityRoot in document order, stopping as soon as we reach stopNode.
     let stopped = false;
     const walk = node => {
       if (stopped || !node) return;
       if (node.nodeType === 1) {
-        if (firstQuestion && (node === firstQuestion || node.contains(firstQuestion))) {
-          if (node === firstQuestion) { stopped = true; return; }
-          // Descend into ancestors of firstQuestion until we reach firstQuestion.
+        if (stopNode && node === stopNode) { stopped = true; return; }
+        const tag = node.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'NAV' || tag === 'HEADER' || tag === 'FOOTER') return;
+        if (node.closest?.('nav, header, footer, [aria-label="Account navigation"]')) return;
+        if (isElementHiddenForText(node)) return;
+        if (h1 && (node === h1 || h1.contains(node))) return;
+
+        // If this node contains stopNode, descend into its children so siblings BEFORE stopNode are captured!
+        if (stopNode && node.contains(stopNode)) {
           for (const child of node.childNodes) {
             if (stopped) break;
             walk(child);
           }
           return;
         }
-        const tag = node.tagName;
-        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'NAV' || tag === 'HEADER' || tag === 'FOOTER') return;
-        if (node.closest?.('nav, header, footer, [aria-label="Account navigation"]')) return;
-        if (isElementHiddenForText(node)) return;
-        if (h1 && (node === h1 || h1.contains(node))) return;
-        if (hasInteractiveControls(node)) { stopped = true; return; }
 
         // If this node is a table/list/word-bank grid of short phrases, join its cells cleanly with " | ".
         if (tag === 'TABLE' || tag === 'UL' || tag === 'OL') {
@@ -256,7 +282,7 @@
     // Also check explicit word-bank / directions containers if anything was missed.
     for (const sel of ['.word-bank', '.wordbank', '.c-word-bank', '.word-list', '.wordlist', '.answer-bank', '.directions', '.instructions', '.activity-directions', '.modelo', '.model']) {
       for (const el of activityRoot.querySelectorAll(sel)) {
-        if (isElementHiddenForText(el) || (firstQuestion && firstQuestion.contains(el))) continue;
+        if (isElementHiddenForText(el) || (stopNode && stopNode.contains(el))) continue;
         pushLine(el.innerText || el.textContent || '');
       }
     }
@@ -271,13 +297,18 @@
     const activityTitle = h1 || docTitle;
     const book = detectBookName();
     const sharedContext = extractSharedDirectionsAndBank(root);
+    const hasOnPageWordBank =
+      /\b(using the list|from the list|word bank|banco de palabras|de la lista|fill in the blanks with translations)\b/i.test(sharedContext) ||
+      (sharedContext.split(' | ').length >= 4);
     const hasMediaEl = Boolean(
       document.querySelector('video, audio, iframe[src*="vimeo" i], iframe[src*="brightcove" i], iframe[src*="kaltura" i], iframe[src*="jwplayer" i], .video-js, .vjs-tech')
     );
     const fullHeader = `${activityTitle} ${h2} ${sharedContext} ${clean(root?.innerText || '').slice(0, 300)}`;
     const isGrammarDrill = GRAMMAR_DRILL_HINT.test(fullHeader) && !CONTEXT_ACTIVITY_HINT.test(fullHeader);
-    const isVideoContext = !isGrammarDrill && (CONTEXT_ACTIVITY_HINT.test(fullHeader) || hasMediaEl);
-    return {activityTitle, subHeading: h2, book, sharedContext, isVideoContext};
+    // If an on-page word bank / translation list already supplies the exact answers,
+    // don't pollute the prompt with unrelated web search snippets.
+    const isVideoContext = !isGrammarDrill && !hasOnPageWordBank && (CONTEXT_ACTIVITY_HINT.test(fullHeader) || hasMediaEl);
+    return {activityTitle, subHeading: h2, book, sharedContext, hasOnPageWordBank, isVideoContext};
   }
 
   function isElementHiddenForText(el) {
@@ -743,14 +774,40 @@
       document.body;
     if (!scope || !hasInteractiveControls(scope)) return [];
 
-    // Collect candidate individual question items inside the activity area.
+    // 1. Explicit list/table/question item elements inside the activity area.
     const raw = [
       ...scope.querySelectorAll('li, tr, .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
     ].filter(el => isVisible(el) && !el.closest('nav, header, footer, [aria-label="Account navigation"]') && hasInteractiveControls(el));
 
     // Keep innermost containers that have controls (so a parent list wrapper isn't duplicated with its items).
     const items = raw.filter(el => !raw.some(other => other !== el && el.contains(other)));
-    if (items.length >= 1) return items;
+    if (items.length >= 2) return items;
+
+    // 2. Plain <div> numbered question rows (e.g. "1. ayudo [input]", "2. aficionada [input]"):
+    //    if scope has 2+ text inputs or dropdowns, group each control into its tightest row container.
+    const fields = [...scope.querySelectorAll('input, textarea, select')].filter(el => {
+      if (!isVisible(el) || el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
+      if (el.tagName === 'SELECT') return [...el.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value)));
+      const type = String(el.type || '').toLowerCase();
+      return !['radio', 'checkbox'].includes(type) && usableInput(el);
+    });
+    if (fields.length >= 2) {
+      const rows = [];
+      for (const field of fields) {
+        let cur = field.parentElement;
+        let best = null;
+        while (cur && cur !== scope && cur !== document.body) {
+          const others = fields.filter(f => f !== field && cur.contains(f));
+          if (others.length > 0) break;
+          if (clean(cur.innerText || '').length > 0) best = cur;
+          cur = cur.parentElement;
+        }
+        if (best && !rows.includes(best)) rows.push(best);
+      }
+      if (rows.length >= 2) return rows;
+    }
+
+    if (items.length === 1) return items;
 
     // Fallback: single whole-activity question container (e.g. paragraph cloze or single Quick Check).
     return [scope];
