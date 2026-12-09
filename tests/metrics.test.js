@@ -41,7 +41,8 @@ test("admin metrics page API requires ADMIN_EMAILS and returns local stats", asy
   assert.equal(ok.status, 200);
   const body = await ok.json();
   assert.equal(body.viewer, "owner@aurasolve.io");
-  assert.ok(body.pageviews.today >= 1);
+  assert.ok(body.pageviews.last24h >= 1);
+  assert.ok(body.pageviews.allTime >= 1);
   assert.ok(body.openai.calls >= 1);
   assert.equal(body.accounts.total, 1);
   assert.equal(body.accounts.recent[0].email, "owner@aurasolve.io");

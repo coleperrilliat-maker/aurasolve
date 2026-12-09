@@ -42,13 +42,24 @@ function emptySeries(days) {
 }
 
 function createMemoryStats() {
-  const pageviews = new Map(); // day -> count
+  const pageviewTimes = []; // epoch ms (pruned past ~48h)
+  let pageviewsAllTime = 0;
+  const pageviewsByDay = new Map(); // day -> count (for spark / legacy windows)
   const ai = []; // {at, day, model, mode, inputTokens, outputTokens, costUsd, ok}
+
+  function pruneHits(now = Date.now()) {
+    const keepAfter = now - 48 * 60 * 60 * 1000;
+    while (pageviewTimes.length && pageviewTimes[0] < keepAfter) pageviewTimes.shift();
+  }
 
   return {
     async recordPageview() {
-      const day = dayKey();
-      pageviews.set(day, (pageviews.get(day) || 0) + 1);
+      const now = Date.now();
+      const day = dayKey(new Date(now));
+      pageviewTimes.push(now);
+      pageviewsAllTime += 1;
+      pageviewsByDay.set(day, (pageviewsByDay.get(day) || 0) + 1);
+      pruneHits(now);
     },
     async recordAiCall({model, mode, inputTokens, outputTokens, costUsd, ok}) {
       ai.push({
@@ -64,13 +75,17 @@ function createMemoryStats() {
       if (ai.length > 20_000) ai.splice(0, ai.length - 20_000);
     },
     async summary({days = 30} = {}) {
+      const now = Date.now();
+      pruneHits(now);
+      const since24 = now - 24 * 60 * 60 * 1000;
+      const last24h = pageviewTimes.reduce((n, at) => n + (at >= since24 ? 1 : 0), 0);
       const since = daysAgo(days - 1);
       const series = emptySeries(days);
       const byDay = new Map(series.map(row => [row.day, row]));
       let pageToday = 0;
       let page7 = 0;
       let page30 = 0;
-      for (const [day, count] of pageviews) {
+      for (const [day, count] of pageviewsByDay) {
         if (day < since) continue;
         const row = byDay.get(day);
         if (row) row.count = count;
@@ -105,6 +120,8 @@ function createMemoryStats() {
 
       return {
         pageviews: {
+          last24h,
+          allTime: pageviewsAllTime,
           today: pageToday,
           last7: page7,
           last30: page30,
@@ -141,6 +158,11 @@ export async function createPostgresStats(connectionString) {
     day date primary key,
     count integer not null default 0
   )`);
+  await pool.query(`create table if not exists pageviews_events (
+    id bigserial primary key,
+    created_at timestamptz not null default now()
+  )`);
+  await pool.query(`create index if not exists pageviews_events_created_at_idx on pageviews_events (created_at)`);
   await pool.query(`create table if not exists ai_usage (
     id bigserial primary key,
     created_at timestamptz not null default now(),
@@ -162,6 +184,7 @@ export async function createPostgresStats(connectionString) {
          on conflict (day) do update set count = pageviews_daily.count + 1`,
         [day],
       );
+      await pool.query(`insert into pageviews_events default values`);
     },
     async recordAiCall({model, mode, inputTokens, outputTokens, costUsd, ok}) {
       await pool.query(
@@ -183,10 +206,16 @@ export async function createPostgresStats(connectionString) {
       const series = emptySeries(days);
       const byDay = new Map(series.map(row => [row.day, row]));
 
-      const views = await pool.query(
-        `select day::text as day, count from pageviews_daily where day >= $1::date order by day`,
-        [since],
-      );
+      const [views, last24, allTime] = await Promise.all([
+        pool.query(
+          `select day::text as day, count from pageviews_daily where day >= $1::date order by day`,
+          [since],
+        ),
+        pool.query(`select count(*)::int as count from pageviews_events where created_at >= now() - interval '24 hours'`),
+        pool.query(`select coalesce(sum(count), 0)::int as count from pageviews_daily`),
+      ]);
+      // Opportunistic cleanup — events are only needed for rolling 24h.
+      pool.query(`delete from pageviews_events where created_at < now() - interval '48 hours'`).catch(() => {});
       let pageToday = 0;
       let page7 = 0;
       let page30 = 0;
@@ -242,6 +271,8 @@ export async function createPostgresStats(connectionString) {
 
       return {
         pageviews: {
+          last24h: Number(last24.rows[0]?.count) || 0,
+          allTime: Number(allTime.rows[0]?.count) || 0,
           today: pageToday,
           last7: page7,
           last30: page30,

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Metrics · AuraSolve</title>
   <link rel="icon" type="image/png" href="icon.png?v=3">
-  <link rel="stylesheet" href="style.css?v=69">
+  <link rel="stylesheet" href="style.css?v=76">
 </head>
 <body class="metrics-page">
   <header class="topbar metrics-top">
@@ -29,7 +29,7 @@
         <div>
           <p class="metrics-kicker">AuraSolve</p>
           <h1>Metrics</h1>
-          <p class="lead">Views, who signed in, and OpenAI spend — last <span id="days-label">30</span> days.</p>
+          <p class="lead">Live pageviews, sign-ins, and OpenAI spend.</p>
         </div>
         <div class="metrics-head-meta">
           <p id="viewer" class="metrics-viewer"></p>
@@ -38,10 +38,15 @@
       </header>
 
       <section class="metrics-grid" aria-label="Summary">
+        <article class="metric-card metric-card-accent">
+          <p class="metric-label">24 hour views</p>
+          <p class="metric-value" id="m-views-24h">—</p>
+          <p class="metric-sub">Rolling last 24 hours</p>
+        </article>
         <article class="metric-card">
-          <p class="metric-label">Pageviews today</p>
-          <p class="metric-value" id="m-views-today">—</p>
-          <p class="metric-sub" id="m-views-sub">—</p>
+          <p class="metric-label">All time views</p>
+          <p class="metric-value" id="m-views-all">—</p>
+          <p class="metric-sub">Every recorded pageview</p>
         </article>
         <article class="metric-card">
           <p class="metric-label">Signed in today</p>
@@ -53,7 +58,7 @@
           <p class="metric-value" id="m-accounts">—</p>
           <p class="metric-sub" id="m-accounts-sub">—</p>
         </article>
-        <article class="metric-card metric-card-accent">
+        <article class="metric-card">
           <p class="metric-label">OpenAI spend (est.)</p>
           <p class="metric-value" id="m-spend">—</p>
           <p class="metric-sub" id="m-spend-sub">—</p>
@@ -61,15 +66,6 @@
       </section>
 
       <section class="metrics-panels">
-        <article class="metrics-panel">
-          <header>
-            <h2>Pageviews</h2>
-            <p>Site visits counted from aurasolve.io</p>
-          </header>
-          <div class="spark" id="spark-views" aria-hidden="true"></div>
-          <ul class="metric-rows" id="view-rows"></ul>
-        </article>
-
         <article class="metrics-panel">
           <header>
             <h2>OpenAI usage</h2>
@@ -106,7 +102,7 @@
     </div>
   </main>
 
-  <script src="analytics.js?v=5"></script>
-  <script src="metrics.js?v=1"></script>
+  <script src="analytics.js?v=6"></script>
+  <script src="metrics.js?v=2"></script>
 </body>
 </html>

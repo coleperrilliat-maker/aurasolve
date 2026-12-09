@@ -49,15 +49,14 @@
   function fill(data) {
     gate.hidden = true;
     dash.hidden = false;
-    document.getElementById("days-label").textContent = String(data.days || 30);
     document.getElementById("viewer").textContent = data.viewer ? `Signed in as ${data.viewer}` : "";
 
     const views = data.pageviews || {};
     const accounts = data.accounts || {};
     const openai = data.openai || {};
 
-    document.getElementById("m-views-today").textContent = num(views.today);
-    document.getElementById("m-views-sub").textContent = `${num(views.last7)} last 7d · ${num(views.last30)} last 30d`;
+    document.getElementById("m-views-24h").textContent = num(views.last24h ?? views.today);
+    document.getElementById("m-views-all").textContent = num(views.allTime ?? views.last30);
 
     document.getElementById("m-signin-today").textContent = num(accounts.signedInToday);
     document.getElementById("m-signin-sub").textContent = `${num(accounts.signedIn7d)} last 7d`;
@@ -68,14 +67,7 @@
     document.getElementById("m-spend").textContent = money(openai.spendUsd);
     document.getElementById("m-spend-sub").textContent = `${num(openai.calls)} calls · ${num(openai.inputTokens)} in / ${num(openai.outputTokens)} out tokens`;
 
-    spark(document.getElementById("spark-views"), views.series, "count");
     spark(document.getElementById("spark-spend"), openai.series, "spendUsd");
-
-    const viewRows = document.getElementById("view-rows");
-    const recentViews = (views.series || []).slice(-7).reverse();
-    viewRows.innerHTML = recentViews.length
-      ? recentViews.map(row => `<li><span>${row.day}</span><strong>${num(row.count)}</strong></li>`).join("")
-      : "<li><span>No pageviews yet</span><strong>0</strong></li>";
 
     const modelRows = document.getElementById("model-rows");
     const models = openai.byModel || [];

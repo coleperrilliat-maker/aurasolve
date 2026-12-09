@@ -125,7 +125,7 @@ em{font-style:normal}
 @media (prefers-reduced-motion:reduce){
   .topbar{transition:none}
 }
-.topbar-left{justify-self:start;display:flex;align-items:center;gap:4px;min-width:0}
+.topbar-left{justify-self:start;display:flex;align-items:center;gap:28px;min-width:0}
 .brand{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .brand img{display:block;width:28px;height:28px;object-fit:contain}
 .nav-center{display:flex;gap:28px;font-size:14.5px;font-weight:500;color:var(--ink-2)}
@@ -138,21 +138,13 @@ em{font-style:normal}
 .nav-signin:hover{color:var(--ink)}
 .nav-signin:disabled{opacity:.6;cursor:default}
 .nav-extension{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  height:36px;
-  padding:0 11px;
-  border-radius:11px;
   color:var(--ink-2);
-  font-size:14px;
-  font-weight:600;
+  font-size:14.5px;
+  font-weight:500;
   white-space:nowrap;
-  transition:color .2s,background .2s,transform .2s;
+  transition:color .15s;
 }
-.nav-extension svg{width:15px;height:15px;fill:currentColor}
-.nav-extension:hover{color:var(--ink);background:rgba(15,18,34,.05)}
-.topbar.is-scrolled .nav-extension{color:var(--blue);background:rgba(59,108,255,.1)}
+.nav-extension:hover{color:var(--ink)}
 
 .btn{
   display:inline-flex;
@@ -581,8 +573,8 @@ body:not(.os-win) .os-win,body:not(.os-win) .os-win-inline{display:none}
   .topbar-actions{gap:4px}
   .brand{gap:6px}
   .brand img{width:22px;height:22px}
-  .nav-extension{height:32px;padding:0 7px;font-size:13px;gap:4px}
-  .nav-extension svg{width:14px;height:14px}
+  .topbar-left{gap:16px}
+  .nav-extension{font-size:13px}
   .topbar .btn-sm{padding:0 11px;font-size:13px}
   .nav-signin{height:36px;padding:0 4px;font-size:13px}
   .hero{padding-top:20px;gap:44px}
@@ -632,7 +624,8 @@ body:not(.os-win) .os-win,body:not(.os-win) .os-win-inline{display:none}
   .brand{gap:5px}
   .brand span{font-size:14px}
   .brand img{width:20px;height:20px}
-  .nav-extension{padding:0 6px;font-size:12px;gap:4px}
+  .topbar-left{gap:12px}
+  .nav-extension{font-size:12px}
   .nav-signin{font-size:12px;padding:0 2px}
   .topbar .btn-sm{padding:0 8px;font-size:12px}
 }
@@ -674,7 +667,7 @@ body:not(.os-win) .os-win,body:not(.os-win) .os-win-inline{display:none}
 .metrics-kicker{margin:0 0 6px; color:var(--blue); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase}
 .metrics-head-meta{display:flex; flex-direction:column; align-items:flex-end; gap:10px}
 .metrics-viewer{margin:0; color:var(--ink-3); font-size:13px}
-.metrics-grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
+.metrics-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px}
 .metric-card{
   padding:18px 18px 16px;
   border-radius:18px;

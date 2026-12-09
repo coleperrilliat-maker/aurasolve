@@ -613,7 +613,7 @@ async function handleRequest(req, res) {
     const days = Math.min(Math.max(Number(queryOf(req).get("days")) || 30, 1), 90);
     let local;
     try { local = await stats.summary({days}); }
-    catch { local = {pageviews: {today: 0, last7: 0, last30: 0, series: []}, openai: {spendUsd: 0, calls: 0, inputTokens: 0, outputTokens: 0, byModel: [], series: []}}; }
+    catch { local = {pageviews: {last24h: 0, allTime: 0, today: 0, last7: 0, last30: 0, series: []}, openai: {spendUsd: 0, calls: 0, inputTokens: 0, outputTokens: 0, byModel: [], series: []}}; }
     let accounts = {total: 0, google: 0, password: 0, signedInToday: 0, signedIn7d: 0};
     let recent = [];
     try {
