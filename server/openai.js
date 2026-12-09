@@ -360,16 +360,23 @@ async function fetchWebSnippets(query, signal) {
     [`https://www.bing.com/search?q=${encodeURIComponent(cleanQuery)}`, parseBing],
   ];
 
-  for (const [url, parse] of backends) {
-    try {
-      const res = await fetch(url, {method: "GET", signal: signal || AbortSignal.timeout(7000), headers});
-      if (!res.ok) continue;
+  // Race all search backends in parallel with a tight 2.5s budget so web search
+  // never stalls answers (finishes in ~300-600ms on the fastest unblocked backend).
+  try {
+    const result = await Promise.any(backends.map(async ([url, parse]) => {
+      const timeout = AbortSignal.timeout(2500);
+      const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+      const res = await fetch(url, {method: "GET", signal: combined, headers});
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();
       const lines = parse(html);
-      if (lines.length) return lines.join("\n").slice(0, 4000);
-    } catch {}
+      if (!lines.length) throw new Error("empty");
+      return lines.join("\n").slice(0, 4000);
+    }));
+    return result || "";
+  } catch {
+    return "";
   }
-  return "";
 }
 
 export async function askOpenAI({messages, image, solve, effort, webSearch, searchQuery}, signal) {

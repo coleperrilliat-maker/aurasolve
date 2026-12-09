@@ -29,7 +29,12 @@
       const key = String(event.key || '').toLowerCase();
       if (key === 'a' || event.code === 'KeyA') {
         const target = event.target;
-        const inField = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+        const inputType = String(target?.type || '').toLowerCase();
+        const inField = target && (
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable ||
+          (target.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit', 'reset'].includes(inputType))
+        );
         if (!inField && globalThis.__auraHighlight && /(^|\.)vhlcentral\.com$/i.test(location.hostname) && globalThis.__auraSolveVhlPage) {
           // For Cmd+Shift+A prevent Chrome's tab search; for plain Cmd+A let Chrome natively
           // highlight the whole page so the user sees it selected while AuraSolve fills it!
@@ -541,7 +546,7 @@
           const response = await chrome.runtime.sendMessage({
             type: 'quickSolve',
             prompt,
-            effort: extracted.effort || 'high',
+            effort: extracted.effort || 'low',
             webSearch: extracted.webSearch,
             searchQuery: extracted.searchQuery,
           });

@@ -412,8 +412,8 @@
       if (readingCache.has(url)) return readingCache.get(url);
       if (new URL(url, location.href).origin !== location.origin) return '';
 
-      const res = await fetch(url, {credentials: 'include'});
-      if (!res.ok) return '';
+      const res = await fetch(url, {credentials: 'include', signal: AbortSignal.timeout(1500)});
+      if (!res.ok) { readingCache.set(url, ''); return ''; }
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
       doc.querySelectorAll('script, style, noscript, nav, header, footer, button, .sr-only').forEach(el => el.remove());
@@ -526,7 +526,7 @@
           labels,
           webSearch: ctx.isVideoContext,
           searchQuery: buildSearchQuery(ctx, promptText, labels),
-          effort: 'low',
+          effort: 'none',
         };
       }
     }
@@ -557,7 +557,7 @@
         labels,
         webSearch: ctx.isVideoContext,
         searchQuery: buildSearchQuery(ctx, promptText, labels),
-        effort: 'low',
+        effort: 'none',
       };
     }
 
@@ -582,7 +582,7 @@
         menus,
         webSearch: ctx.isVideoContext,
         searchQuery: buildSearchQuery(ctx, promptText),
-        effort: 'low',
+        effort: 'none',
       };
     }
 
@@ -607,7 +607,7 @@
         fields,
         webSearch: ctx.isVideoContext,
         searchQuery: buildSearchQuery(ctx, promptText),
-        effort: 'low',
+        effort: 'none',
       };
     }
 
@@ -630,7 +630,7 @@
         labels,
         webSearch: ctx.isVideoContext,
         searchQuery: buildSearchQuery(ctx, promptText, labels),
-        effort: 'low',
+        effort: 'none',
       };
     }
 
@@ -1002,7 +1002,7 @@
         prompt: single.prompt,
         webSearch: single.webSearch || ctx.isVideoContext,
         searchQuery: single.searchQuery,
-        effort: 'high',
+        effort: 'low',
       };
     }
 
@@ -1028,7 +1028,7 @@
       prompt,
       webSearch: ctx.isVideoContext || items.some(it => it.webSearch),
       searchQuery: pageSearchQuery,
-      effort: 'high',
+      effort: 'low',
     };
   }
 
