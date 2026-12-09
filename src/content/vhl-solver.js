@@ -377,6 +377,10 @@
     if (clean(labelFor?.innerText)) return clean(labelFor.innerText);
     const direct = clean(input.closest('label')?.innerText || input.getAttribute('aria-label') || input.innerText || '');
     if (direct) return direct;
+    const sibling = clean(input.nextElementSibling?.innerText || '');
+    if (sibling) return sibling;
+    const row = clean(input.closest?.('li, [role="listitem"], .option, .choice, .radio')?.innerText || '');
+    if (row) return row;
     return clean(input.parentElement?.innerText || '');
   }
 
@@ -477,15 +481,15 @@
       bits.push(`Directions & Word Bank / Answer List (if a list or word bank is shown here, choose the EXACT matching answer from it):\n${ctx.sharedContext}`);
     }
     if (ctx.isVideoContext) {
-      bits.push('Note: This is a VHL Central reading/video/context activity. Look at the online web search answers provided below to verify the exact VHL Central answers for this reading/activity, and use them together with the directions, word bank, and question text.');
+      bits.push('Note: This is a VHL Central Lectura/reading/video activity. You MUST use the online web search answer references and/or the Reading Passage provided below to find the exact VHL Central answers for every item.');
     }
     return bits.join('\n\n');
   }
 
   function buildSearchQuery(ctx, questionText, options = []) {
-    const qSnippet = clean(questionText).replace(/\[BLANK\]/g, ' ').replace(/\s+/g, ' ').slice(0, 100);
-    const optSnippet = options.slice(0, 3).join(' ').slice(0, 40);
-    return clean(`VHL Central ${ctx.book} ${ctx.activityTitle} ${qSnippet} ${optSnippet} Quizlet answers`).slice(0, 220);
+    const qSnippet = clean(questionText).replace(/\[BLANK\]/g, ' ').replace(/\s+/g, ' ').slice(0, 90);
+    const optSnippet = options.slice(0, 3).join(' ').slice(0, 80);
+    return clean(`VHL Central ${ctx.book} ${ctx.activityTitle} ${qSnippet} ${optSnippet}`).slice(0, 220);
   }
 
   function extractVhlQuestion(root, options = {}) {
@@ -766,9 +770,15 @@
       const idx = lines.map(line => matchLabelIndex(extracted.labels, line)).find(i => i >= 0);
       if (idx == null || idx < 0) return false;
       const input = extracted.inputs[idx];
-      clickElement(choiceControlTarget(input) || input);
+      const target = choiceControlTarget(input) || input;
+      clickElement(target);
+      if (typeof input.checked === 'boolean' && !input.checked && target !== input) {
+        clickElement(input);
+      }
       if (typeof input.checked === 'boolean' && !input.checked) {
-        input.checked = true;
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')?.set;
+        if (setter) setter.call(input, true);
+        else input.checked = true;
         input.dispatchEvent(new Event('input', {bubbles: true}));
         input.dispatchEvent(new Event('change', {bubbles: true}));
       }
@@ -830,13 +840,21 @@
 
   function findAllVhlQuestionContainers() {
     const scope =
-      document.querySelector('[aria-label="Questions"], .questions, .activity-questions, .c-activity-questions, .activity-content, main, [role="main"]') ||
+      document.querySelector('[aria-label="Questions" i], .questions, .activity-questions, .c-activity-questions, .activity-content, main, [role="main"]') ||
       document.body;
     if (!scope || !hasInteractiveControls(scope)) return [];
 
+    // 0. Exact VHL question wrappers (`aria-label="question 1 of 6"`, etc.) keep the prompt
+    //    stem ("Párrafo 1") together with its inner radiogroup/fieldset!
+    const ariaQuestions = [...scope.querySelectorAll('[aria-label^="question " i]')]
+      .filter(el => isVisible(el) && !el.closest('nav, header, footer, [aria-label="Account navigation"]') && hasInteractiveControls(el));
+    if (ariaQuestions.length >= 2) {
+      return ariaQuestions.filter(el => !ariaQuestions.some(other => other !== el && el.contains(other)));
+    }
+
     // 1. Explicit list/table/question item elements inside the activity area.
     const raw = [
-      ...scope.querySelectorAll('[aria-label^="question " i], li, tr, fieldset, [role="radiogroup"], .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
+      ...scope.querySelectorAll('li, tr, fieldset, [role="radiogroup"], .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
     ].filter(el => isVisible(el) && !el.closest('nav, header, footer, [aria-label="Account navigation"]') && hasInteractiveControls(el));
 
     // Keep innermost containers that have controls (so a parent list wrapper isn't duplicated with its items).
@@ -1001,13 +1019,15 @@
     ].join('\n');
 
     const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}${sections}`;
-    const firstQuery = items[0]?.searchQuery || buildSearchQuery(ctx, sections.slice(0, 120));
+    const sampleChoices = items.slice(0, 3).flatMap(it => (it.labels || []).slice(0, 1)).filter(Boolean);
+    const dirSnippet = clean(ctx.sharedContext || '').split('\n')[0]?.slice(0, 90) || '';
+    const pageSearchQuery = clean(`${ctx.activityTitle} ${dirSnippet} ${sampleChoices.join(' ')}`).slice(0, 220) || items[0]?.searchQuery || buildSearchQuery(ctx, sections.slice(0, 120));
     return {
       items,
       fingerprint: `vhl:page:${items.map(it => it.fingerprint).join('||')}`,
       prompt,
       webSearch: ctx.isVideoContext || items.some(it => it.webSearch),
-      searchQuery: firstQuery,
+      searchQuery: pageSearchQuery,
       effort: 'high',
     };
   }
@@ -1067,7 +1087,10 @@
         }
       }
       const ok = await applyVhlReply(item, itemReply);
-      if (ok) appliedCount++;
+      if (ok) {
+        appliedCount++;
+        await sleep(40);
+      }
     }
     return appliedCount > 0;
   }

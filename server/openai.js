@@ -303,32 +303,73 @@ const IMAGE_URL = /^data:image\/(jpeg|png);base64,/;
 // Free-form chat and screenshot solves. Plain text out, rendered with the tutor's
 // LaTeX and bullet conventions in the panel.
 async function fetchWebSnippets(query, signal) {
-  const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
+  const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 260);
   if (!cleanQuery) return "";
-  try {
-    const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(cleanQuery)}`;
-    const res = await fetch(url, {
-      method: "GET",
-      signal: signal || AbortSignal.timeout(8000),
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9,es;q=0.8",
-      },
-    });
-    if (!res.ok) return "";
-    const html = await res.text();
-    const strip = s => s.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+  const headers = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9,es;q=0.8",
+  };
+  const strip = s => s
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const parseDdgHtml = html => {
     const titles = [...html.matchAll(/class="result__a"[^>]*>([\s\S]*?)<\/a>/gi)].map(m => strip(m[1]));
     const snippets = [...html.matchAll(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div|span)>/gi)].map(m => strip(m[1]));
     const out = [];
-    for (let i = 0; i < Math.min(8, Math.max(titles.length, snippets.length)); i++) {
+    for (let i = 0; i < Math.min(10, Math.max(titles.length, snippets.length)); i++) {
       const line = [titles[i], snippets[i]].filter(Boolean).join(" — ");
-      if (line) out.push(`- ${line.slice(0, 360)}`);
+      if (line) out.push(`- ${line.slice(0, 420)}`);
     }
-    return out.join("\n").slice(0, 2800);
-  } catch {
-    return "";
+    return out;
+  };
+
+  const parseDdgLite = html => {
+    const titles = [...html.matchAll(/class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>/gi)].map(m => strip(m[1]));
+    const snippets = [...html.matchAll(/class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/gi)].map(m => strip(m[1]));
+    const out = [];
+    for (let i = 0; i < Math.min(10, Math.max(titles.length, snippets.length)); i++) {
+      const line = [titles[i], snippets[i]].filter(Boolean).join(" — ");
+      if (line) out.push(`- ${line.slice(0, 420)}`);
+    }
+    return out;
+  };
+
+  const parseBing = html => {
+    const blocks = [...html.matchAll(/<li class="b_algo"[\s\S]*?<\/li>/gi)].map(m => m[0]);
+    const out = [];
+    for (const block of blocks.slice(0, 10)) {
+      const title = strip((block.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i) || [])[1] || "");
+      const snip = strip((block.match(/<p[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "");
+      const line = [title, snip].filter(Boolean).join(" — ");
+      if (line) out.push(`- ${line.slice(0, 420)}`);
+    }
+    return out;
+  };
+
+  const backends = [
+    [`https://html.duckduckgo.com/html/?q=${encodeURIComponent(cleanQuery)}`, parseDdgHtml],
+    [`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(cleanQuery)}`, parseDdgLite],
+    [`https://www.bing.com/search?q=${encodeURIComponent(cleanQuery)}`, parseBing],
+  ];
+
+  for (const [url, parse] of backends) {
+    try {
+      const res = await fetch(url, {method: "GET", signal: signal || AbortSignal.timeout(7000), headers});
+      if (!res.ok) continue;
+      const html = await res.text();
+      const lines = parse(html);
+      if (lines.length) return lines.join("\n").slice(0, 4000);
+    } catch {}
   }
+  return "";
 }
 
 export async function askOpenAI({messages, image, solve, effort, webSearch, searchQuery}, signal) {

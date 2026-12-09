@@ -606,6 +606,17 @@
       const focusEl = nodeEl(selection.focusNode);
       if (!anchorEl || (anchorEl.closest('input, textarea, select') && focusEl?.closest?.('input, textarea, select'))) return;
       if (isVhlHost) {
+        const vhl = globalThis.__auraVhl;
+        const range = selection.getRangeAt(0);
+        const allContainers = vhl?.findAllVhlQuestionContainers?.() || [];
+        const touched = allContainers.filter(c => {
+          try { return range.intersectsNode(c); } catch { return false; }
+        });
+        if (touched.length >= 2) {
+          lastHandled = current;
+          solveVhlPage();
+          return;
+        }
         const anchorRoot = findVhlContainer(anchorEl);
         const focusRoot = findVhlContainer(focusEl);
         if (anchorRoot && focusRoot && anchorRoot !== focusRoot) {
@@ -613,7 +624,7 @@
           solveVhlPage();
           return;
         }
-        const vhlRoot = anchorRoot || focusRoot;
+        const vhlRoot = touched[0] || anchorRoot || focusRoot;
         if (!vhlRoot || pending.has(vhlRoot)) return;
         pending.add(vhlRoot);
         lastHandled = current;
