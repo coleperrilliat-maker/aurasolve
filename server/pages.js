@@ -22,6 +22,12 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_FAQ = "frequently-asked-questions";
 const PRIORITY = {hub: "0.7", landing: "0.8", compare: "0.6", tool: "0.5"};
 const CRUMB_PARENT = {compare: {name: "Compare", path: "/compare"}};
+const RELATED_TEMPLATES = new Set(["landing", "compare", "hub"]);
+const RELATED_HUB = {landing: "/tools", compare: "/compare"};
+const RELATED_MAX = 6;
+const RELATED_POSTS_MAX = 2;
+// Words too common across keywords to say what a post is about.
+const RELATED_STOPWORDS = new Set(["aurasolve", "ai", "vs", "extension", "extensions", "helper", "answer", "answers", "chrome"]);
 const CATALOG_MARKER = /<!--\s*catalog(?::([a-z0-9-]+))?\s*-->/;
 const SOLVER_MARKER = /<!--\s*solver-slot\s*-->/;
 
@@ -183,6 +189,48 @@ function catalogSection(page, only, catalog) {
   }).join("\n    ");
 }
 
+const words = text => String(text || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// Published, indexable posts for a page: posts the catalog lists in the page's
+// category first, then posts sharing its keyword words, newest first.
+function postsFor(page, catalog, posts) {
+  const categories = new Set(page.template === "hub" ? page.lists : [page.category]);
+  const listed = new Set(catalog.entries.filter(entry => entry.template === "link" && categories.has(entry.category)).map(entry => entry.path));
+  const terms = new Set(words(`${page.keyword || ""} ${page.path.split("/").pop()}`).filter(word => !RELATED_STOPWORDS.has(word)));
+  const score = post => {
+    const text = new Set(words(`${post.slug} ${post.title} ${post.tags.map(tag => tag.name).join(" ")}`));
+    return (listed.has(post.url) ? 10 : 0) + [...terms].filter(word => text.has(word)).length;
+  };
+  return posts
+    .filter(post => !post.draft && !post.sample && !post.canonical && post.url !== page.path)
+    .map(post => ({post, score: score(post)}))
+    .sort((a, b) => b.score - a.score || b.post.date.localeCompare(a.post.date))
+    .map(({post}) => ({path: post.url, title: post.title, description: post.description}));
+}
+
+// The "Related pages" links at the end of a landing, comparison or hub page:
+// other indexable pages of the same template, then the page's hub, then one or
+// two posts. Titles and descriptions come from catalog.json and post front matter.
+export function relatedLinks(page, catalog = loadPages(), posts = []) {
+  if (!RELATED_TEMPLATES.has(page.template)) return [];
+  const indexable = new Set(catalog.pages.filter(entry => entry.indexable && entry.template !== "tool").map(entry => entry.path));
+  const linkable = catalog.entries.filter(entry => indexable.has(entry.path) && entry.path !== page.path);
+  const siblings = linkable.filter(entry => entry.template === page.template);
+  const hub = linkable.filter(entry => entry.path === RELATED_HUB[page.template]);
+  const blog = postsFor(page, catalog, posts);
+  const pages = [...siblings.slice(0, RELATED_MAX - hub.length - Math.min(1, blog.length)), ...hub]
+    .map(({path, title, description}) => ({path, title, description}));
+  return [...pages, ...blog.slice(0, Math.min(RELATED_POSTS_MAX, RELATED_MAX - pages.length))];
+}
+function relatedSection(links) {
+  if (!links.length) return "";
+  return `
+    <section class="guide-links related-pages" aria-labelledby="related-pages-title">
+      <h2 id="related-pages-title">Related <em>pages</em></h2>
+      ${cardList(links)}
+    </section>
+`;
+}
+
 function installBar() {
   return `<aside class="post-install" aria-label="Get AuraSolve">
         <img src="/icon.png?v=3" alt="" width="40" height="40">
@@ -207,7 +255,7 @@ function splitAt(html, marker, insert) {
 }
 const prose = html => html.trim() ? `<div class="prose">\n${html.trim()}\n      </div>` : "";
 
-export function renderPage(page, catalog = loadPages()) {
+export function renderPage(page, catalog = loadPages(), posts = []) {
   const canonical = siteUrl() + (page.path === "/" ? "/" : page.path);
   const trail = crumbs(page);
   const structured = [
@@ -273,7 +321,7 @@ export function renderPage(page, catalog = loadPages()) {
       </header>
       ${content}
     </article>
-
+${relatedSection(relatedLinks(page, catalog, posts))}
     <section class="cta post-cta">
       <h2>Solve it on your <em>quiz page</em></h2>
       <p class="section-lead">AuraSolve fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps. Free plan: 10 questions a day, no card.</p>
@@ -294,5 +342,5 @@ export async function pagesResponse(path) {
   const catalog = loadPages();
   const page = catalog.pages.find(entry => entry.path === path);
   if (!page) return null;
-  return {status: 200, type: HTML, body: renderPage(page, catalog)};
+  return {status: 200, type: HTML, body: renderPage(page, catalog, await visiblePosts())};
 }
