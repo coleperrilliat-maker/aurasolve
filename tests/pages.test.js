@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../server/index.js';
-import {buildPage, loadPages, validateCatalog} from '../server/pages.js';
+import {buildPage, loadPages, relatedLinks, validateCatalog} from '../server/pages.js';
 
 const pagesDir = fileURLToPath(new URL('../content/pages/', import.meta.url));
 const catalog = JSON.parse(await readFile(join(pagesDir, 'catalog.json'), 'utf8'));
@@ -182,7 +182,7 @@ test('the /tools and /compare hubs are built from the catalog', async t => {
   const tools = await (await get('/tools')).text();
   for (const entry of catalog.pages.filter(entry => entry.template !== 'hub')) assert.ok(tools.includes(`<li class="tool-card"><a href="${entry.path}">`), `/tools lists ${entry.path}`);
   const compare = await (await get('/compare')).text();
-  const cards = [...compare.matchAll(/<li class="tool-card"><a href="([^"]+)">/g)].map(match => match[1]);
+  const cards = [...compare.slice(0, compare.indexOf('</article>')).matchAll(/<li class="tool-card"><a href="([^"]+)">/g)].map(match => match[1]);
   assert.deepEqual(cards, ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-cheatmate', ...COMPARE_PAGES]);
   assert.match(compare, /Prices checked December 2026\./);
   const table = compare.slice(compare.indexOf('<table>'), compare.indexOf('</table>'));
@@ -236,6 +236,56 @@ test('internal links on every new page resolve', async t => {
       assert.equal(checked.get(link), 200, `${path} links ${link}`);
     }
   }
+});
+
+test('landing, comparison and hub pages end with a server-rendered Related pages block from the catalog', async t => {
+  const get = await start(t);
+  const noindex = new Set(served.filter(entry => entry.indexable === false).map(entry => entry.path));
+  const titles = new Map(catalog.pages.map(entry => [entry.path, entry.title]));
+  const block = html => tag(html, /<section class="guide-links related-pages"[^>]*>([\s\S]*?)<\/section>/);
+  for (const path of [...KEYWORD_PAGES, ...COMPARE_PAGES, '/tools', '/compare']) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    const html = await res.text();
+    const related = block(html);
+    assert.ok(related, `${path} has a Related pages block`);
+    assert.ok(html.indexOf('related-pages') > html.indexOf('</article>') && html.indexOf('related-pages') < html.indexOf('class="cta post-cta"'), `${path}: block sits between the article and the final CTA`);
+    const links = [...related.matchAll(/<a href="([^"]+)"><h3>([^<]*)<\/h3>/g)].map(match => ({path: match[1], title: match[2]}));
+    assert.ok(links.length >= 3 && links.length <= 6, `${path} links ${links.length} pages`);
+    assert.ok(!links.some(link => link.path === path), `${path} links itself`);
+    assert.ok(!links.some(link => noindex.has(link.path) || link.path.startsWith('/tools/')), `${path} links a noindex page`);
+    for (const link of links.filter(link => !link.path.startsWith('/blog/'))) assert.equal(link.title, titles.get(link.path), `${path}: ${link.path} uses its catalog title`);
+    const blog = links.filter(link => link.path.startsWith('/blog/'));
+    assert.ok(blog.length >= 1 && blog.length <= 2, `${path} links ${blog.length} posts`);
+  }
+  const landing = block(await (await get('/canvas-quiz-helper')).text());
+  for (const path of KEYWORD_PAGES.filter(path => path !== '/canvas-quiz-helper')) assert.match(landing, new RegExp(`href="${path}"`));
+  assert.match(landing, /href="\/tools"/);
+  assert.ok(landing.indexOf('href="/mylab-answers"') < landing.indexOf('href="/tools"') && landing.indexOf('href="/tools"') < landing.indexOf('href="/blog/'), 'siblings, then the hub, then posts');
+  const compare = block(await (await get('/compare/solvely')).text());
+  for (const path of COMPARE_PAGES.filter(path => path !== '/compare/solvely')) assert.match(compare, new RegExp(`href="${path}"`));
+  assert.match(compare, /href="\/compare"/);
+  assert.ok(!/href="\/canvas-quiz-helper"/.test(compare), 'comparison pages list comparisons, not landing pages');
+  for (const path of TOOL_PAGES) assert.ok(!block(await (await get(path)).text()), `${path} has no Related pages block`);
+});
+
+test('Related pages follows the catalog: noindex pages drop out and new pages appear', () => {
+  const pages = loadPages(pagesDir);
+  const page = path => pages.pages.find(entry => entry.path === path);
+  const posts = [
+    {slug: 'old', url: '/blog/old', title: 'Old', description: 'D', date: '2026-01-01', tags: []},
+    {slug: 'new', url: '/blog/new', title: 'New', description: 'D', date: '2026-02-01', tags: []},
+    {slug: 'draft', url: '/blog/draft', title: 'Draft', description: 'D', date: '2026-03-01', tags: [], draft: true},
+    {slug: 'sample', url: '/blog/sample', title: 'Sample', description: 'D', date: '2026-03-01', tags: [], sample: true},
+  ];
+  const paths = (path, catalog = pages) => relatedLinks(page(path), catalog, posts).map(link => link.path);
+  assert.deepEqual(paths('/compare/cheatbro'), ['/compare/solvely', '/compare/apex-vision', '/compare', '/blog/new', '/blog/old']);
+  assert.deepEqual(paths('/tools/ai-math-solver'), []);
+  const hidden = {...pages, pages: pages.pages.map(entry => entry.path === '/compare/solvely' ? {...entry, indexable: false} : entry)};
+  assert.ok(!paths('/compare/cheatbro', hidden).includes('/compare/solvely'));
+  const added = {path: '/compare/new-tool', template: 'compare', category: 'compare', title: 'AuraSolve vs New', description: 'New comparison.'};
+  const grown = {...pages, entries: [...pages.entries, added], pages: [...pages.pages, {...added, indexable: true}]};
+  assert.ok(paths('/compare/cheatbro', grown).includes('/compare/new-tool'));
 });
 
 test('header and footer link the hubs on the static pages too', async t => {
