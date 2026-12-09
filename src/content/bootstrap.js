@@ -25,29 +25,8 @@
     globalThis.__auraShortcutWatch = true;
     window.addEventListener('keydown', event => {
       if (!event || event.repeat || event.altKey || event.isComposing) return;
-      if (!(event.metaKey || event.ctrlKey)) return;
-      const key = String(event.key || '').toLowerCase();
-      if (key === 'a' || event.code === 'KeyA') {
-        const target = event.target;
-        const inputType = String(target?.type || '').toLowerCase();
-        const inField = target && (
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          (target.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit', 'reset'].includes(inputType))
-        );
-        if (!inField && globalThis.__auraHighlight && /(^|\.)vhlcentral\.com$/i.test(location.hostname) && globalThis.__auraSolveVhlPage) {
-          // For Cmd+Shift+A prevent Chrome's tab search; for plain Cmd+A let Chrome natively
-          // highlight the whole page so the user sees it selected while AuraSolve fills it!
-          if (event.shiftKey) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-          setTimeout(() => globalThis.__auraSolveVhlPage?.(), 0);
-        }
-        return;
-      }
-      if (!event.shiftKey) return;
-      if (key !== 'x' && event.code !== 'KeyX') return;
+      if (!(event.metaKey || event.ctrlKey) || !event.shiftKey) return;
+      if (String(event.key || '').toLowerCase() !== 'x' && event.code !== 'KeyX') return;
       event.preventDefault();
       event.stopPropagation();
       globalThis.__auraLastShortcut = Date.now();
@@ -494,93 +473,12 @@
       await withPreservedSelection(savedSelection, expectedVersion, () => gf.applyGoogleFormReply(extracted, reply));
       mcCache.set(extracted.fingerprint, reply);
     };
-    const withVhlReading = async extracted => {
-      const vhl = globalThis.__auraVhl;
-      if (!vhl?.fetchReadingContext) return extracted.prompt;
-      const passage = await vhl.fetchReadingContext().catch(() => '');
-      if (!passage) return extracted.prompt;
-      return `${extracted.prompt}\n\nReading Passage (from the activity's Reading link):\n${passage}`;
-    };
-    const solveVhl = async (root, savedSelection, expectedVersion) => {
-      const vhl = globalThis.__auraVhl;
-      if (!vhl) return solve(root, savedSelection, expectedVersion);
-      if (vhl.prepareVhlComboboxes) {
-        await withPreservedSelection(savedSelection, expectedVersion, () => vhl.prepareVhlComboboxes(root));
-      }
-      const extracted = vhl.extractVhlQuestion(root);
-      if (!extracted) return;
-
-      let reply = mcCache.get(extracted.fingerprint);
-      if (!reply) {
-        let req = mcInFlight.get(extracted.fingerprint);
-        if (!req) {
-          req = withVhlReading(extracted).then(prompt => chrome.runtime.sendMessage({
-            type: 'quickSolve',
-            prompt,
-            effort: extracted.effort,
-            webSearch: extracted.webSearch,
-            searchQuery: extracted.searchQuery,
-          })).finally(() => { mcInFlight.delete(extracted.fingerprint); });
-          mcInFlight.set(extracted.fingerprint, req);
-        }
-        const response = await req;
-        checkResponse(response);
-        reply = String(response.data?.reply || '').trim();
-        if (!reply) throw new Error('AuraSolve did not return an answer.');
-      }
-
-      const applied = await withPreservedSelection(savedSelection, expectedVersion, () => vhl.applyVhlReply(extracted, reply));
-      if (applied) mcCache.set(extracted.fingerprint, reply);
-    };
-    let vhlPagePending = false;
-    const solveVhlPage = async () => {
-      if (!isVhlHost || vhlPagePending) return;
-      const vhl = globalThis.__auraVhl;
-      if (!vhl?.extractVhlPage) return;
-      const savedSelection = captureSelection(getSelection());
-      const expectedVersion = selectionVersion;
-      vhlPagePending = true;
-      try {
-        if (vhl.prepareVhlComboboxes) {
-          await withPreservedSelection(savedSelection, expectedVersion, () => vhl.prepareVhlComboboxes(vhl.findAllVhlQuestionContainers?.() || document.body));
-        }
-        const extracted = vhl.extractVhlPage();
-        if (!extracted) return;
-        let reply = mcCache.get(extracted.fingerprint);
-        if (!reply) {
-          const prompt = await withVhlReading(extracted);
-          const response = await chrome.runtime.sendMessage({
-            type: 'quickSolve',
-            prompt,
-            effort: extracted.effort || 'none',
-            webSearch: extracted.webSearch,
-            searchQuery: extracted.searchQuery,
-          });
-          checkResponse(response);
-          reply = String(response.data?.reply || '').trim();
-          if (!reply) throw new Error('AuraSolve did not return an answer.');
-        }
-        const applied = await withPreservedSelection(savedSelection, expectedVersion, () => vhl.applyVhlPageReply(extracted, reply));
-        if (applied) mcCache.set(extracted.fingerprint, reply);
-      } catch (error) {
-        console.warn('AuraSolve:', error?.message || error);
-      } finally {
-        vhlPagePending = false;
-      }
-    };
-    globalThis.__auraSolveVhlPage = solveVhlPage;
     const hostName = typeof location !== 'undefined' ? location.hostname : '';
     const hostPort = typeof location !== 'undefined' ? location.port : '';
     const pathName = typeof location !== 'undefined' ? location.pathname || '' : '';
     const isPearsonHost = /(^|\.)(pearson\.com|pearsoncmg\.com|mypearson\.com|mathxl\.com|mymathlab\.com|pearsonmylabandmastering\.com)$/i.test(hostName);
     const isCanvasHost = /(^|\.)instructure\.com$/i.test(hostName) || /^canvas\./i.test(hostName) || ((hostName === 'localhost' || hostName === '127.0.0.1') && hostPort === '3000');
     const isGoogleFormHost = hostName === 'docs.google.com' || ((hostName === 'localhost' || hostName === '127.0.0.1') && /^\/forms(\/|$)/.test(pathName));
-    const isVhlHost = /(^|\.)vhlcentral\.com$/i.test(hostName);
-
-    const findVhlContainer = n => {
-      if (!isVhlHost) return null;
-      return globalThis.__auraVhl?.findVhlQuestionContainer?.(n) || null;
-    };
 
     const findCanvasContainer = n => {
       if (isPearsonHost) return null;
@@ -616,38 +514,6 @@
       const anchorEl = nodeEl(selection.anchorNode);
       const focusEl = nodeEl(selection.focusNode);
       if (!anchorEl || (anchorEl.closest('input, textarea, select') && focusEl?.closest?.('input, textarea, select'))) return;
-      if (isVhlHost) {
-        const vhl = globalThis.__auraVhl;
-        const range = selection.getRangeAt(0);
-        const allContainers = vhl?.findAllVhlQuestionContainers?.() || [];
-        const touched = allContainers.filter(c => {
-          try { return range.intersectsNode(c); } catch { return false; }
-        });
-        if (touched.length >= 2) {
-          lastHandled = current;
-          solveVhlPage();
-          return;
-        }
-        const anchorRoot = findVhlContainer(anchorEl);
-        const focusRoot = findVhlContainer(focusEl);
-        if (anchorRoot && focusRoot && anchorRoot !== focusRoot) {
-          lastHandled = current;
-          solveVhlPage();
-          return;
-        }
-        const vhlRoot = touched[0] || anchorRoot || focusRoot;
-        if (!vhlRoot || pending.has(vhlRoot)) return;
-        pending.add(vhlRoot);
-        lastHandled = current;
-        const version = selectionVersion;
-        solveVhl(vhlRoot, current, version)
-          .catch(error => {
-            lastHandled = null;
-            console.warn('AuraSolve:', error?.message || error);
-          })
-          .finally(() => pending.delete(vhlRoot));
-        return;
-      }
       const holder = findCanvasContainer(anchorEl) || findCanvasContainer(focusEl);
       const otherHolder = findCanvasContainer(focusEl);
       if (holder && (!otherHolder || otherHolder === holder)) {
@@ -698,7 +564,6 @@
   const skipApp =
     /(^|\.)instructure\.com$/i.test(host) ||
     /^canvas\./i.test(host) ||
-    /(^|\.)vhlcentral\.com$/i.test(host) ||
     host === 'docs.google.com' ||
     ((host === 'localhost' || host === '127.0.0.1') && port === '3000');
   if (skipApp) return;

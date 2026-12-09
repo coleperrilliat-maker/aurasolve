@@ -43,7 +43,7 @@ function reserveQuestions(count) {
   budgetChain = run.then(() => {}, () => {});
   return run;
 }
-const HIGHLIGHT_FILES = ['src/content/canvas-mc.js', 'src/content/gforms-solver.js', 'src/content/vhl-solver.js', 'src/content/bootstrap.js'];
+const HIGHLIGHT_FILES = ['src/content/canvas-mc.js', 'src/content/gforms-solver.js', 'src/content/bootstrap.js'];
 async function collect(tabId, preferred = null) {
   const gather = async () => {
     await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',func:editorBridge,args:[{op:'discover'}]}).catch(()=>{});
@@ -752,16 +752,13 @@ async function handle(message,sender) {
         }
       }
     }
-    const webSearch = Boolean(message.webSearch);
-    const searchQuery = typeof message.searchQuery === "string" ? message.searchQuery.slice(0, 260) : "";
-    const timeoutMs = webSearch ? 60000 : effort === "low" ? (image ? 45000 : 30000) : 60000;
+    const timeoutMs = effort === "low" ? (image ? 45000 : 30000) : 60000;
     const reply = await ask(
       [{role: "user", content: prompt}],
       image,
       false,
       AbortSignal.timeout(timeoutMs),
       effort,
-      {webSearch, searchQuery},
     );
     return {reply, usedVision: Boolean(image)};
   }
