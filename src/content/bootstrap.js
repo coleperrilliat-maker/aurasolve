@@ -552,7 +552,7 @@
           const response = await chrome.runtime.sendMessage({
             type: 'quickSolve',
             prompt,
-            effort: extracted.effort || 'low',
+            effort: extracted.effort || 'none',
             webSearch: extracted.webSearch,
             searchQuery: extracted.searchQuery,
           });

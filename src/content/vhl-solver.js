@@ -244,14 +244,13 @@
     }
     // Open briefly to read lazy-rendered React listbox options, then close.
     clickElement(combo);
-    await sleep(45);
+    await sleep(25);
     const box = findListboxForCombo(combo);
     const opts = readListboxOptions(box).map(o => o.label);
     if (box) {
       try { combo.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true})); } catch {}
-      await sleep(20);
+      await sleep(10);
       if (isVisible(box)) clickElement(combo);
-      await sleep(20);
     }
     if (opts.length) combo.__auraOptions = opts;
     return opts;
@@ -479,7 +478,7 @@
       if (readingCache.has(url)) return readingCache.get(url);
       if (new URL(url, location.href).origin !== location.origin) return '';
 
-      const res = await fetch(url, {credentials: 'include', signal: AbortSignal.timeout(1500)});
+      const res = await fetch(url, {credentials: 'include', signal: AbortSignal.timeout(800)});
       if (!res.ok) { readingCache.set(url, ''); return ''; }
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -931,7 +930,7 @@
         const rawAns = answers[i] || '';
         if (!rawAns) continue;
         clickElement(combo);
-        await sleep(60);
+        await sleep(30);
         const box = findListboxForCombo(combo);
         const opts = readListboxOptions(box);
         if (!opts.length) {
@@ -942,11 +941,11 @@
         const idx = matchLabelIndex(labels, rawAns);
         if (idx >= 0) {
           clickElement(opts[idx].el);
-          await sleep(45);
+          await sleep(20);
           ok++;
         } else {
           try { combo.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true})); } catch {}
-          await sleep(25);
+          await sleep(10);
         }
       }
       return ok > 0;
@@ -1144,7 +1143,7 @@
         prompt: single.prompt,
         webSearch: single.webSearch || ctx.isVideoContext,
         searchQuery: single.searchQuery,
-        effort: 'low',
+        effort: 'none',
       };
     }
 
@@ -1173,7 +1172,7 @@
       prompt,
       webSearch: ctx.isVideoContext || items.some(it => it.webSearch),
       searchQuery: pageSearchQuery,
-      effort: 'low',
+      effort: 'none',
     };
   }
 
@@ -1235,7 +1234,7 @@
       const ok = await applyVhlReply(item, itemReply);
       if (ok) {
         appliedCount++;
-        await sleep(40);
+        await sleep(15);
       }
     }
     return appliedCount > 0;
@@ -1245,9 +1244,20 @@
     const roots = Array.isArray(scope) ? scope : [scope || document.body];
     const combos = roots.flatMap(r => findComboMenus(r));
     const unique = [...new Set(combos)].slice(0, MAX_PAGE_ITEMS * 2);
-    for (const combo of unique) {
+    let sharedOptions = null;
+    for (let i = 0; i < unique.length; i++) {
+      const combo = unique[i];
       if (Array.isArray(combo.__auraOptions) && combo.__auraOptions.length) continue;
-      await peekComboOptions(combo);
+      if (sharedOptions) {
+        combo.__auraOptions = sharedOptions;
+        continue;
+      }
+      const opts = await peekComboOptions(combo);
+      // If the first 2 dropdowns share identical options (e.g. cierto/falso or a shared
+      // matching word bank), reuse them for the rest instead of opening every dropdown!
+      if (i === 1 && opts.length && unique[0]?.__auraOptions?.length && opts.join('|') === unique[0].__auraOptions.join('|')) {
+        sharedOptions = opts;
+      }
     }
   }
 
