@@ -1,0 +1,243 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {cp, mkdtemp, readFile, rm, writeFile, access} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createServer} from '../server/index.js';
+import {buildPage, loadPages, validateCatalog} from '../server/pages.js';
+
+const pagesDir = fileURLToPath(new URL('../content/pages/', import.meta.url));
+const catalog = JSON.parse(await readFile(join(pagesDir, 'catalog.json'), 'utf8'));
+const served = catalog.pages.filter(entry => entry.template !== 'link');
+const STORE = 'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm';
+const KEYWORD_PAGES = ['/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/ai-homework-helper', '/quiz-solver-extension'];
+const COMPARE_PAGES = ['/compare/cheatbro', '/compare/solvely', '/compare/apex-vision'];
+const TOOL_PAGES = ['ai-math-solver', 'physics-ai-solver', 'chemistry-ai-solver', 'biology-ai-solver', 'statistics-ai-solver', 'ai-homework-helper', 'google-forms-answer-helper', 'mylab-math-help'].map(slug => `/tools/${slug}`);
+
+async function start(t) {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return (path, headers = {}) => fetch(base + path, {redirect: 'manual', headers});
+}
+const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+const tag = (html, pattern) => (html.match(pattern) || [])[1];
+const sitemapLocs = xml => [...xml.matchAll(/<loc>https:\/\/aurasolve\.io([^<]*)<\/loc>/g)].map(match => match[1]);
+
+test('the catalog and every page copy file are valid', () => {
+  const {errors, pages} = loadPages(pagesDir);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(pages.map(page => page.path), served.map(entry => entry.path));
+  for (const path of [...KEYWORD_PAGES, ...COMPARE_PAGES, ...TOOL_PAGES, '/tools', '/compare']) assert.ok(served.some(entry => entry.path === path), path);
+  assert.ok(!served.some(entry => entry.path === '/compare/cheatmate'), 'no separate CheatMate comparison page');
+});
+
+test('catalog and copy mistakes fail with a message an editor can act on', () => {
+  const base = {categories: [{id: 'guides', title: 'Guides', description: 'D'}], pages: [{path: '/a-page', template: 'landing', category: 'guides', title: 'T', description: 'D'}]};
+  assert.deepEqual(validateCatalog(base).errors, []);
+  const broken = (change, message) => {
+    const copy = structuredClone(base);
+    change(copy.pages[0], copy);
+    assert.ok(validateCatalog(copy).errors.some(error => message.test(error)), message);
+  };
+  broken(page => { page.path = '/Bad_Path'; }, /"path" must look like/);
+  broken(page => { page.template = 'other'; }, /"template" must be one of/);
+  broken(page => { page.category = 'nope'; }, /"category" must be one of/);
+  broken(page => { page.indexable = 'no'; }, /"indexable" must be true or false/);
+  broken(page => { page.tittle = 'x'; }, /unknown field "tittle"/);
+  broken((page, copy) => { copy.pages.push({...page}); }, /listed more than once/);
+  broken(page => { page.template = 'tool'; }, /tool pages live under \/tools\//);
+
+  const entry = {path: '/a-page', template: 'landing'};
+  const front = 'title: T\nseo_title: S\nmeta_description: D\ncanonical_url: "https://aurasolve.io/a-page"';
+  const page = buildPage(entry, `---\n${front}\n---\n# Heading\n\nIntro **line**.\n\n## Frequently asked questions\n\n### Q?\nA.\n`);
+  assert.equal(page.introHtml, 'Intro <strong>line</strong>.');
+  assert.deepEqual(page.faq, [{question: 'Q?', answer: 'A.'}]);
+  assert.throws(() => buildPage(entry, `---\n${front.replace('/a-page"', '/other"')}\n---\n# H\n\nI.\n`), /"canonical_url" must be https:\/\/aurasolve.io\/a-page/);
+  assert.throws(() => buildPage(entry, `---\n${front}\n---\nNo heading.\n`), /must start with one "# " heading/);
+  assert.throws(() => buildPage(entry, `---\n${front}\n---\n# H\n\nI.\n\n# Again\n`), /use "# " only once/);
+  assert.throws(() => buildPage(entry, `---\n${front}\nlayot: x\n---\n# H\n\nI.\n`), /unknown field "layot"/);
+  assert.throws(() => buildPage({path: '/hub', template: 'hub'}, `---\n${front.replace('/a-page"', '/hub"')}\n---\n# H\n\nI.\n`), /<!-- catalog --> marker/);
+});
+
+test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add to Chrome CTA', async t => {
+  const get = await start(t);
+  const seen = {title: new Map(), description: new Map(), canonical: new Map()};
+  for (const {path} of served) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get('content-type'), /text\/html/, path);
+    assert.match(res.headers.get('content-security-policy'), /default-src 'self'/, path);
+    const html = await res.text();
+    const title = tag(html, /<title>([^<]+)<\/title>/);
+    const description = tag(html, /<meta name="description" content="([^"]+)">/);
+    const canonical = tag(html, /<link rel="canonical" href="([^"]+)">/);
+    assert.equal(canonical, `https://aurasolve.io${path}`, path);
+    for (const [key, value] of Object.entries({title, description, canonical})) {
+      assert.ok(value, `${path} ${key}`);
+      assert.ok(!seen[key].has(value), `${path} repeats the ${key} of ${seen[key].get(value)}`);
+      seen[key].set(value, path);
+    }
+    assert.ok(title.length <= 60, `${path} title is ${title.length} characters`);
+    assert.ok(description.length >= 110 && description.length <= 165, `${path} description is ${description.length} characters`);
+    for (const share of [
+      `<meta property="og:url" content="${canonical}">`,
+      '<meta property="og:image" content="https://aurasolve.io/og-image.jpg">',
+      '<meta property="og:image:width" content="1200">',
+      '<meta name="twitter:card" content="summary_large_image">',
+      '<meta name="twitter:image" content="https://aurasolve.io/og-image.jpg">',
+    ]) assert.ok(html.includes(share), `${path} ${share}`);
+    assert.match(html, /<meta property="og:title" content="[^"]+">/);
+    assert.match(html, /<meta name="twitter:description" content="[^"]+">/);
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${path} has one H1`);
+    for (const img of html.match(/<img\b[^>]*>/g)) assert.match(img, /width="\d+" height="\d+"/, `${path} ${img}`);
+    assert.ok(html.includes(`href="${STORE}"`) && />[^<]*Add to Chrome<\/a>/.test(html), `${path} links to the Chrome Web Store`);
+    assert.match(html, /<script src="\/analytics.js\?v=\d+"><\/script>/, `${path} loads GA4`);
+    assert.match(html, /<nav class="footer-links"[^>]*>[\s\S]*href="\/tools"[\s\S]*href="\/compare"/, `${path} footer links the hubs`);
+
+    const ld = jsonLd(html);
+    const types = ld.map(entry => entry['@type']);
+    assert.ok(types.includes('WebPage') && types.includes('BreadcrumbList'), `${path} ${types}`);
+    const webPage = ld.find(entry => entry['@type'] === 'WebPage');
+    assert.equal(webPage.url, canonical);
+    const crumbs = ld.find(entry => entry['@type'] === 'BreadcrumbList').itemListElement;
+    assert.equal(crumbs[0].item, 'https://aurasolve.io/');
+    assert.equal(crumbs.at(-1).item, canonical);
+    const showsFaq = /<h2 id="frequently-asked-questions">/.test(html);
+    assert.equal(types.includes('FAQPage'), showsFaq, `${path} has FAQPage only with a visible FAQ`);
+    if (showsFaq) {
+      const faq = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity;
+      assert.ok(faq.length >= 3 && faq.length <= 6, `${path} has ${faq.length} FAQ questions`);
+      for (const question of faq) assert.ok(html.includes(`>${question.name.replace(/'/g, '&#39;').replace(/"/g, '&quot;')}</h3>`) || html.includes(question.name), `${path} shows "${question.name}"`);
+    }
+    assert.doesNotMatch(html, /12,000/, `${path} doesn't reuse the homepage's student count`);
+  }
+});
+
+test('keyword pages have 600-1000 words of copy, link each other, the homepage and the blog', async t => {
+  const get = await start(t);
+  const {pages} = loadPages(pagesDir);
+  for (const path of KEYWORD_PAGES) {
+    const page = pages.find(entry => entry.path === path);
+    assert.ok(page.words >= 600 && page.words <= 1000, `${path} has ${page.words} words`);
+    const html = await (await get(path)).text();
+    for (const other of KEYWORD_PAGES.filter(entry => entry !== path)) assert.ok(html.includes(`href="${other}"`), `${path} links ${other}`);
+    assert.match(html, /href="\/#(?:how|pricing|features|faq)"/, `${path} links the homepage`);
+    assert.match(html, /href="\/blog\/[a-z0-9-]+"/, `${path} links a blog post`);
+    assert.doesNotMatch(html, /solver above/i, `${path} doesn't point at a solver box that isn't there`);
+  }
+});
+
+test('tool pages are noindex, out of the sitemap, and show the solve-on-your-quiz CTA in the solver slot', async t => {
+  const get = await start(t);
+  const xml = await (await get('/sitemap.xml')).text();
+  const locs = sitemapLocs(xml);
+  const overlap = {'/tools/ai-homework-helper': '/ai-homework-helper', '/tools/google-forms-answer-helper': '/google-forms-answer-extension', '/tools/mylab-math-help': '/mylab-answers'};
+  for (const path of TOOL_PAGES) {
+    assert.equal(catalog.pages.find(entry => entry.path === path).indexable, false, path);
+    const html = await (await get(path)).text();
+    assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), path);
+    assert.ok(!locs.includes(path), `${path} is not in the sitemap`);
+    assert.match(html, /<section class="post-install solver-slot" id="solver" data-solver-slot="[a-z0-9-]+"[^>]*>[\s\S]*?Free plan: 10 questions a day, no card\.[\s\S]*?Add to Chrome<\/a>\s*<\/section>/, `${path} solver slot`);
+    for (const banned of [/upload/i, /Daily limits may apply/, /press solve/i, /Paste your question/]) assert.doesNotMatch(html, banned, `${path} ${banned}`);
+    if (overlap[path]) assert.ok(html.includes(`href="${overlap[path]}"`), `${path} links its keyword page ${overlap[path]}`);
+  }
+  const hub = await (await get('/tools')).text();
+  assert.ok(hub.includes('<meta name="robots" content="index,follow,max-image-preview:large">'), 'the /tools hub stays indexable');
+  for (const path of ['/tools', '/compare', ...KEYWORD_PAGES, ...COMPARE_PAGES]) {
+    assert.ok(locs.includes(path), `${path} is in the sitemap`);
+    assert.match(await (await get(path)).text(), /<meta name="robots" content="index,follow,max-image-preview:large">/, `${path} is indexable`);
+  }
+  assert.equal(new Set(locs).size, locs.length, 'no duplicate sitemap URLs');
+  assert.equal(xml.match(/<urlset/g).length, 1);
+  assert.ok(locs.includes('/blog/aurasolve-vs-cheatmate') && locs.includes('/terms'), 'blog and hand-written pages are kept');
+});
+
+test('flipping indexable in the catalog adds a tool page to the sitemap and drops noindex', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'aurasolve-pages-'));
+  const previous = process.env.PAGES_CONTENT_DIR;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.PAGES_CONTENT_DIR; else process.env.PAGES_CONTENT_DIR = previous;
+    await rm(dir, {recursive: true, force: true});
+  });
+  await cp(pagesDir, dir, {recursive: true});
+  const flipped = structuredClone(catalog);
+  flipped.pages.find(entry => entry.path === '/tools/ai-math-solver').indexable = true;
+  await writeFile(join(dir, 'catalog.json'), JSON.stringify(flipped));
+  process.env.PAGES_CONTENT_DIR = dir;
+  const get = await start(t);
+  const html = await (await get('/tools/ai-math-solver')).text();
+  assert.ok(html.includes('<meta name="robots" content="index,follow,max-image-preview:large">'));
+  assert.doesNotMatch(html, /noindex/);
+  const locs = sitemapLocs(await (await get('/sitemap.xml')).text());
+  assert.ok(locs.includes('/tools/ai-math-solver'));
+  assert.ok(!locs.includes('/tools/physics-ai-solver'), 'other tool pages keep their own flag');
+});
+
+test('the /tools and /compare hubs are built from the catalog', async t => {
+  const get = await start(t);
+  const tools = await (await get('/tools')).text();
+  for (const entry of catalog.pages.filter(entry => entry.template !== 'hub')) assert.ok(tools.includes(`<li class="tool-card"><a href="${entry.path}">`), `/tools lists ${entry.path}`);
+  const compare = await (await get('/compare')).text();
+  const cards = [...compare.matchAll(/<li class="tool-card"><a href="([^"]+)">/g)].map(match => match[1]);
+  assert.deepEqual(cards, ['/blog/aurasolve-vs-cheatmate', ...COMPARE_PAGES]);
+  assert.match(compare, /Prices checked December 2026\./);
+  const table = compare.slice(compare.indexOf('<table>'), compare.indexOf('</table>'));
+  for (const column of ['Free tier', 'Starting price', 'Platforms', 'Shows steps', 'Skip it if']) assert.ok(table.includes(`>${column}</th>`), column);
+  for (const name of ['AuraSolve', 'CheatMate', 'CheatBro', 'Solvely', 'Apex Vision AI']) assert.match(table, new RegExp(`<td>(?:<strong>|<a href="[^"]+">)${name}`), `${name} row`);
+  assert.ok(table.includes('<a href="/blog/aurasolve-vs-cheatmate">CheatMate</a>'), 'the CheatMate row links the blog comparison');
+});
+
+test('page URLs have one form: trailing slashes, .html and /compare/cheatmate are 301s', async t => {
+  const get = await start(t);
+  for (const {path} of served) {
+    for (const variant of [`${path}/`, `${path}.html`]) {
+      const res = await get(variant);
+      assert.equal(res.status, 301, variant);
+      assert.equal(res.headers.get('location'), path, variant);
+    }
+  }
+  assert.equal((await get('/mylab-answers/?ref=x')).headers.get('location'), '/mylab-answers?ref=x');
+  for (const old of ['/compare/cheatmate', '/compare/cheatmate/', '/compare/cheatmate.html']) {
+    const res = await get(old);
+    assert.equal(res.status, 301, old);
+    assert.equal(res.headers.get('location'), '/blog/aurasolve-vs-cheatmate', old);
+  }
+  const www = await get('/canvas-quiz-helper', {'x-forwarded-host': 'www.aurasolve.io'});
+  assert.equal(www.status, 301);
+  assert.equal(www.headers.get('location'), 'https://aurasolve.io/canvas-quiz-helper');
+  const http = await get('/compare/cheatmate', {'x-forwarded-host': 'aurasolve.io', 'x-forwarded-proto': 'http'});
+  assert.equal(http.headers.get('location'), 'https://aurasolve.io/blog/aurasolve-vs-cheatmate');
+  assert.ok(!sitemapLocs(await (await get('/sitemap.xml')).text()).includes('/compare/cheatmate'));
+  await assert.rejects(access(join(pagesDir, 'compare', 'cheatmate.md')));
+  for (const missing of ['/tools/no-such-tool', '/compare/no-such-tool']) {
+    const res = await get(missing);
+    assert.equal(res.status, 404, missing);
+    assert.match(await res.text(), /noindex,follow/);
+  }
+});
+
+test('internal links on every new page resolve', async t => {
+  const get = await start(t);
+  const checked = new Map();
+  for (const {path} of served) {
+    const html = await (await get(path)).text();
+    const links = new Set([...html.matchAll(/href="(\/[^"#?]*)/g)].map(match => match[1]).filter(link => !/\.(?:png|css|js|xml)$/.test(link) && link !== '/start'));
+    for (const link of links) {
+      if (!checked.has(link)) checked.set(link, (await get(link)).status);
+      assert.equal(checked.get(link), 200, `${path} links ${link}`);
+    }
+  }
+});
+
+test('header and footer link the hubs on the static pages too', async t => {
+  const get = await start(t);
+  for (const path of ['/', '/terms', '/privacy', '/blog']) {
+    const html = await (await get(path)).text();
+    assert.match(html, /<nav class="nav-center"[\s\S]*?href="\/tools"[\s\S]*?<\/nav>/, `${path} header`);
+    assert.match(html, /<nav class="footer-links"[\s\S]*?href="\/tools"[\s\S]*?href="\/compare"[\s\S]*?<\/nav>/, `${path} footer`);
+  }
+});

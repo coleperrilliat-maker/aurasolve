@@ -13,6 +13,7 @@ import {googleConfigured, googleStartUrl, googleIdentity} from "./google.js";
 import {setAiUsageRecorder, shutdownPosthog} from "./posthog.js";
 import {createMemoryStatsStore, createPostgresStats, queryPosthogOverview} from "./stats.js";
 import {blogResponse, renderHome, renderSiteNotFound} from "./blog.js";
+import {pagesResponse, pageTarget} from "./pages.js";
 import {brotliCompressSync, gzipSync, constants as zlibConstants} from "node:zlib";
 
 const PORT = Number(process.env.PORT) || 8787;
@@ -434,10 +435,11 @@ const CLEAN_PATHS = new Map([
 ]);
 const MARKETING = /^\/(?:|index\.html|terms|terms\.html|terms\/|privacy|privacy\.html|privacy\/|install|install\.html|install\/|robots\.txt|sitemap\.xml|blog(?:\/.*)?)$/;
 function canonicalRedirect(req, path) {
-  if (!MARKETING.test(path)) return null;
+  const page = pageTarget(path);
+  if (!MARKETING.test(path) && !page) return null;
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
   const search = (req.url || "").includes("?") ? (req.url || "").slice((req.url || "").indexOf("?")) : "";
-  const clean = CLEAN_PATHS.get(path);
+  const clean = CLEAN_PATHS.get(path) || (page && page !== path ? page : undefined);
   if (CANONICAL_HOST.test(host)) {
     const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
     if (host !== "aurasolve.io" || proto === "http") return `https://aurasolve.io${clean || req.url || "/"}${clean ? search : ""}`;
@@ -528,6 +530,8 @@ async function handleRequest(req, res) {
         redirect(res,safeReturnPath(query.get('next')) || '/start');return;
       }
     }
+    const content = await pagesResponse(path);
+    if (content) { sendBlogPage(req, res, content); return; }
     const blog = await blogResponse(path, query);
     if (blog) { sendBlogPage(req, res, blog); return; }
     const exact = publicFiles.get(path);

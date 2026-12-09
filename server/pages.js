@@ -1,0 +1,298 @@
+// Landing, comparison, tool and hub pages rendered from Markdown in content/pages/.
+// content/pages/catalog.json is the one list of these pages: it drives routing,
+// the /tools and /compare hubs, the sitemap and noindex. Each page's copy is
+// content/pages/<path>.md (/tools/ai-math-solver -> tools/ai-math-solver.md), so
+// writer copy can replace a file without touching code. Files are re-read when
+// they change, with no build step.
+import {readFileSync, statSync} from "node:fs";
+import nodePath from "node:path";
+import {fileURLToPath} from "node:url";
+import {Marked} from "marked";
+import {ARROW, CHROME_ICON, CHROME_STORE, escapeHtml, extractFaq, jsonLd, layout, parseFrontmatter, renderMarkdown, renderSitemap, siteUrl, slugify, visiblePosts} from "./blog.js";
+
+const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", import.meta.url)));
+const CANONICAL_ORIGIN = "https://aurasolve.io";
+const OG_IMAGE = "/og-image.jpg";
+const OG_IMAGE_ALT = "AuraSolve, an AI homework helper Chrome extension for Canvas, Google Forms and MyLab, filling in a Google Forms quiz";
+const TEMPLATES = new Set(["hub", "landing", "compare", "tool", "link"]);
+const ENTRY_FIELDS = new Set(["path", "template", "category", "title", "description", "keyword", "indexable", "aliases", "lists", "solver"]);
+const FIELDS = new Set(["title", "seo_title", "meta_description", "slug_proposed", "canonical_url", "primary_keyword", "secondary_keywords", "layout", "disclosure", "checked_on", "date_published", "date_modified", "author", "note", "faq"]);
+const PATH = /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DEFAULT_FAQ = "frequently-asked-questions";
+const PRIORITY = {hub: "0.7", landing: "0.8", compare: "0.6", tool: "0.5"};
+const CRUMB_PARENT = {compare: {name: "Compare", path: "/compare"}};
+const CATALOG_MARKER = /<!--\s*catalog(?::([a-z0-9-]+))?\s*-->/;
+const SOLVER_MARKER = /<!--\s*solver-slot\s*-->/;
+
+function contentDir() {
+  return process.env.PAGES_CONTENT_DIR ? nodePath.resolve(process.env.PAGES_CONTENT_DIR) : defaultDir;
+}
+function copyFile(dir, path) {
+  return nodePath.join(dir, `${path.slice(1)}.md`);
+}
+
+export function validateCatalog(catalog) {
+  const errors = [];
+  const categories = Array.isArray(catalog?.categories) ? catalog.categories : [];
+  const pages = Array.isArray(catalog?.pages) ? catalog.pages : [];
+  if (!categories.length) errors.push('"categories" must be a non-empty list');
+  if (!pages.length) errors.push('"pages" must be a non-empty list');
+  const categoryIds = new Set();
+  for (const category of categories) {
+    if (!category || !/^[a-z0-9-]+$/.test(category.id || "") || typeof category.title !== "string" || typeof category.description !== "string") errors.push(`category ${JSON.stringify(category?.id)} needs an id, title and description`);
+    else categoryIds.add(category.id);
+  }
+  const urls = new Set();
+  const claim = (url, who) => {
+    if (urls.has(url)) errors.push(`${who}: ${url} is listed more than once`);
+    urls.add(url);
+  };
+  for (const entry of pages) {
+    const who = entry?.path || JSON.stringify(entry);
+    if (!entry || typeof entry.path !== "string" || !PATH.test(entry.path)) { errors.push(`${who}: "path" must look like /canvas-quiz-helper or /tools/ai-math-solver`); continue; }
+    claim(entry.path, who);
+    for (const key of Object.keys(entry)) if (!ENTRY_FIELDS.has(key)) errors.push(`${who}: unknown field "${key}"`);
+    if (!TEMPLATES.has(entry.template)) errors.push(`${who}: "template" must be one of ${[...TEMPLATES].join(", ")}`);
+    for (const key of ["title", "description"]) if (typeof entry[key] !== "string" || !entry[key].trim()) errors.push(`${who}: "${key}" is required`);
+    if (entry.template === "hub") {
+      if (!Array.isArray(entry.lists) || !entry.lists.length || entry.lists.some(id => !categoryIds.has(id))) errors.push(`${who}: "lists" must name categories from "categories"`);
+    } else if (!categoryIds.has(entry.category)) errors.push(`${who}: "category" must be one of ${[...categoryIds].join(", ")}`);
+    if (entry.template === "tool" && !entry.path.startsWith("/tools/")) errors.push(`${who}: tool pages live under /tools/`);
+    if (entry.template === "compare" && !entry.path.startsWith("/compare/")) errors.push(`${who}: comparison pages live under /compare/`);
+    if (entry.indexable !== undefined && typeof entry.indexable !== "boolean") errors.push(`${who}: "indexable" must be true or false`);
+    if (entry.template === "link" && entry.indexable !== undefined) errors.push(`${who}: "indexable" doesn't apply to links; the linked page decides`);
+    if (entry.solver !== undefined && entry.solver !== null && (entry.template !== "tool" || typeof entry.solver !== "string" || !/^[a-z0-9-]+$/.test(entry.solver))) errors.push(`${who}: "solver" is a tool page's solver id, or null`);
+    if (entry.aliases !== undefined && (!Array.isArray(entry.aliases) || entry.aliases.some(alias => typeof alias !== "string" || !PATH.test(alias)))) errors.push(`${who}: "aliases" must be a list of paths`);
+    for (const alias of entry.aliases || []) claim(alias, who);
+  }
+  return {categories: categories.filter(category => categoryIds.has(category.id)), pages, errors};
+}
+
+// The page's copy: one "# " heading, then a one-paragraph intro, then the rest.
+export function buildPage(entry, source, fileName = `${entry.path.slice(1)}.md`) {
+  const {data, body} = parseFrontmatter(source);
+  const errors = [];
+  for (const key of Object.keys(data)) if (!FIELDS.has(key)) errors.push(`unknown field "${key}"`);
+  for (const key of ["title", "seo_title", "meta_description", "canonical_url"]) if (typeof data[key] !== "string" || !data[key].trim()) errors.push(`"${key}" is required`);
+  if (typeof data.canonical_url === "string" && data.canonical_url !== CANONICAL_ORIGIN + entry.path) errors.push(`"canonical_url" must be ${CANONICAL_ORIGIN}${entry.path}`);
+  for (const key of ["checked_on", "date_published", "date_modified"]) if (data[key] !== undefined && !DATE.test(String(data[key]))) errors.push(`"${key}" must be written YYYY-MM-DD`);
+  if (data.faq !== undefined && (typeof data.faq !== "string" || !/^[a-z0-9-]+$/.test(data.faq))) errors.push('"faq" must be the anchor of the FAQ section, like frequently-asked-questions');
+  const tokens = new Marked({gfm: true}).lexer(body);
+  const blocks = tokens.filter(token => token.type !== "space");
+  const [heading, intro] = blocks;
+  if (heading?.type !== "heading" || heading.depth !== 1) errors.push('the copy must start with one "# " heading');
+  if (tokens.filter(token => token.type === "heading" && token.depth === 1).length > 1) errors.push('use "# " only once, for the page heading');
+  if (intro?.type !== "paragraph") errors.push("the heading must be followed by a one-paragraph intro");
+  if (errors.length) throw new Error(`${fileName}: ${errors.join("; ")}`);
+  const rest = tokens.slice(tokens.indexOf(intro) + 1).map(token => token.raw).join("");
+  const faq = extractFaq(rest, data.faq || DEFAULT_FAQ);
+  if (data.faq && !faq) throw new Error(`${fileName}: "faq": no "## " heading with the anchor #${data.faq} followed by "### " questions with answers`);
+  if (entry.template === "hub" && !CATALOG_MARKER.test(rest)) throw new Error(`${fileName}: hub copy needs a <!-- catalog --> marker where the page list goes`);
+  return {
+    ...entry,
+    indexable: entry.indexable !== false,
+    heading: heading.text,
+    headingHtml: renderMarkdown(heading.text).replace(/^<p>|<\/p>\n?$/g, ""),
+    introHtml: renderMarkdown(intro.raw).trim().replace(/^<p>|<\/p>$/g, ""),
+    seoTitle: data.seo_title.trim(),
+    socialTitle: data.title.trim(),
+    description: data.meta_description.trim(),
+    keywords: [data.primary_keyword, ...(Array.isArray(data.secondary_keywords) ? data.secondary_keywords : [])].filter(Boolean),
+    modified: data.date_modified || data.checked_on || null,
+    faq,
+    words: (intro.raw + rest).replace(/<!--[\s\S]*?-->/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*_`|-]/g, " ").split(/\s+/).filter(Boolean).length,
+    html: renderMarkdown(rest),
+  };
+}
+
+let catalogCache = {key: "", result: null};
+// The catalog and every page it lists, plus anything that failed validation.
+// In production an invalid page is skipped and logged instead of taking the site down.
+export function loadPages(dir = contentDir()) {
+  const catalogFile = nodePath.join(dir, "catalog.json");
+  const stamp = file => { try { const info = statSync(file); return `${info.mtimeMs}:${info.size}`; } catch { return "missing"; } };
+  let raw;
+  try { raw = readFileSync(catalogFile, "utf8"); }
+  catch { return {categories: [], entries: [], pages: [], errors: [`${catalogFile} is missing`]}; }
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch (error) { return {categories: [], entries: [], pages: [], errors: [`catalog.json: ${error.message}`]}; }
+  const entries = Array.isArray(parsed?.pages) ? parsed.pages.filter(entry => typeof entry?.path === "string" && PATH.test(entry.path)) : [];
+  const key = `${dir}|${raw}|${entries.map(entry => stamp(copyFile(dir, entry.path))).join(",")}`;
+  if (catalogCache.key === key) return catalogCache.result;
+  const {categories, pages: listed, errors} = validateCatalog(parsed);
+  const pages = [];
+  for (const entry of listed) {
+    if (!entry || typeof entry.path !== "string" || !PATH.test(entry.path) || entry.template === "link") continue;
+    const fileName = `${entry.path.slice(1)}.md`;
+    try { pages.push(buildPage(entry, readFileSync(copyFile(dir, entry.path), "utf8"), fileName)); }
+    catch (error) { errors.push(error.code === "ENOENT" ? `${fileName}: copy file not found for ${entry.path}` : error.message); }
+  }
+  if (errors.length) console.error(`Pages: ${errors.length} problem(s) need fixing. ${errors.join(" | ")}`);
+  const result = {categories, entries: listed, pages, errors};
+  catalogCache = {key, result};
+  return result;
+}
+
+// The URL a request should be served at: the page's own path for a page,
+// its clean path for a trailing-slash or .html variant, the target for an
+// alias, or null when the path isn't one of these pages.
+export function pageTarget(path) {
+  const {entries} = loadPages();
+  for (const entry of entries) {
+    const served = entry.template !== "link";
+    for (const from of [...(served ? [entry.path] : []), ...(entry.aliases || [])]) {
+      if (path === from || path === `${from}/` || path === `${from}.html`) return entry.path;
+    }
+  }
+  return null;
+}
+
+export function sitemapEntries() {
+  return loadPages().pages
+    .filter(page => page.indexable)
+    .map(page => ({path: page.path, lastmod: page.modified, priority: PRIORITY[page.template] || "0.5"}));
+}
+
+function crumbs(page) {
+  const trail = [{name: "Home", path: "/"}];
+  if (page.template !== "hub") trail.push(CRUMB_PARENT[page.template] || {name: "Tools", path: "/tools"});
+  trail.push({name: page.title, path: page.path});
+  return trail;
+}
+
+function cardList(entries) {
+  return `<ul class="tool-grid">
+${entries.map(entry => `        <li class="tool-card"><a href="${escapeHtml(entry.path)}"><h3>${escapeHtml(entry.title)}</h3><p>${escapeHtml(entry.description)}</p><span class="tool-card-go" aria-hidden="true">${ARROW}</span></a></li>`).join("\n")}
+      </ul>`;
+}
+function catalogSection(page, only, catalog) {
+  const ids = only ? [only] : page.lists;
+  return ids.map(id => {
+    const category = catalog.categories.find(entry => entry.id === id);
+    const entries = catalog.entries.filter(entry => entry.category === id && entry.template !== "hub");
+    if (!category || !entries.length) return "";
+    if (only) return `<div class="tool-catalog">${cardList(entries)}</div>`;
+    const anchor = slugify(category.title);
+    return `<section class="tool-catalog" aria-labelledby="${anchor}">
+      <h2 id="${anchor}">${escapeHtml(category.title)}</h2>
+      <p class="tool-catalog-lead">${escapeHtml(category.description)}</p>
+      ${cardList(entries)}
+    </section>`;
+  }).join("\n    ");
+}
+
+function installBar() {
+  return `<aside class="post-install" aria-label="Get AuraSolve">
+        <img src="/icon.png?v=3" alt="" width="40" height="40">
+        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Free plan: 10 questions a day, no card.</p>
+        <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
+      </aside>`;
+}
+// Where a tool page's interactive solver will mount. Until one exists ("solver"
+// is null in catalog.json), it is a call to action to solve on the quiz page.
+function solverSlot(page) {
+  return `<section class="post-install solver-slot" id="solver" data-solver-slot="${escapeHtml(page.path.split("/").pop())}"${page.solver ? ` data-solver="${escapeHtml(page.solver)}"` : ""} aria-label="Solve it with AuraSolve">
+        <img src="/icon.png?v=3" alt="" width="40" height="40">
+        <p><strong>Solve it on your quiz page.</strong> This page doesn't have a solver box yet. AuraSolve answers right on Canvas classic quizzes, Google Forms and Pearson MyLab, with the steps. Free plan: 10 questions a day, no card.</p>
+        <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
+      </section>`;
+}
+
+function splitAt(html, marker, insert) {
+  const match = marker.exec(html);
+  if (!match) return {before: html, insert: "", after: ""};
+  return {before: html.slice(0, match.index), insert: insert(match), after: html.slice(match.index + match[0].length)};
+}
+const prose = html => html.trim() ? `<div class="prose">\n${html.trim()}\n      </div>` : "";
+
+export function renderPage(page, catalog = loadPages()) {
+  const canonical = siteUrl() + (page.path === "/" ? "/" : page.path);
+  const trail = crumbs(page);
+  const structured = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": `${canonical}#webpage`,
+      url: canonical,
+      name: page.seoTitle,
+      headline: page.socialTitle,
+      description: page.description,
+      inLanguage: "en",
+      ...(page.modified ? {dateModified: page.modified} : {}),
+      primaryImageOfPage: {"@type": "ImageObject", url: siteUrl() + OG_IMAGE, width: 1200, height: 630},
+      isPartOf: {"@type": "WebSite", name: "AuraSolve", url: `${siteUrl()}/`},
+      publisher: {"@type": "Organization", name: "AuraSolve", url: `${siteUrl()}/`, logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+      ...(page.keywords.length ? {keywords: page.keywords.join(", ")} : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: trail.map((crumb, index) => ({"@type": "ListItem", position: index + 1, name: crumb.name, item: siteUrl() + crumb.path})),
+    },
+    ...(page.faq ? [{
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: page.faq.map(entry => ({"@type": "Question", name: entry.question, acceptedAnswer: {"@type": "Answer", text: entry.answer}})),
+    }] : []),
+  ];
+  let content;
+  if (page.template === "hub") {
+    const parts = splitAt(page.html, CATALOG_MARKER, match => catalogSection(page, match[1], catalog));
+    content = `${installBar()}
+      ${prose(parts.before)}
+    ${parts.insert}
+      ${prose(parts.after)}`;
+  } else if (page.template === "tool") {
+    const parts = splitAt(page.html, SOLVER_MARKER, () => solverSlot(page));
+    content = parts.insert
+      ? `${prose(parts.before)}\n      ${parts.insert}\n      ${prose(parts.after)}`
+      : `${solverSlot(page)}\n      ${prose(page.html)}`;
+  } else {
+    content = `${installBar()}\n      ${prose(page.html)}`;
+  }
+  const crumbNav = trail.slice(0, -1).map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join('<span aria-hidden="true">/</span>');
+  return layout({
+    title: page.seoTitle,
+    socialTitle: page.socialTitle,
+    description: page.description,
+    canonical,
+    robots: page.indexable ? "index,follow,max-image-preview:large" : "noindex, follow",
+    image: OG_IMAGE,
+    imageAlt: OG_IMAGE_ALT,
+    meta: '  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n',
+    structured,
+    current: "tools",
+    body: `  <main class="blog">
+    <article class="post page-${page.template}">
+      <nav class="post-crumbs" aria-label="Breadcrumb">${crumbNav}</nav>
+      <header class="post-head">
+        <h1>${page.headingHtml}</h1>
+        <p class="post-lead">${page.introHtml}</p>
+      </header>
+      ${content}
+    </article>
+
+    <section class="cta post-cta">
+      <h2>Solve it on your <em>quiz page</em></h2>
+      <p class="section-lead">AuraSolve fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps. Free plan: 10 questions a day, no card.</p>
+      <div class="actions">
+        <a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>${ARROW}</a>
+        <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener">Add to Chrome</a>
+      </div>
+    </section>
+  </main>`,
+  });
+}
+
+const HTML = "text/html; charset=utf-8";
+// Returns {status, type, body} for content pages and /sitemap.xml, or null.
+// Trailing-slash, .html and alias URLs are redirected by server/index.js via pageTarget.
+export async function pagesResponse(path) {
+  if (path === "/sitemap.xml") return {status: 200, type: "application/xml; charset=utf-8", body: await renderSitemap(await visiblePosts(), sitemapEntries())};
+  const catalog = loadPages();
+  const page = catalog.pages.find(entry => entry.path === path);
+  if (!page) return null;
+  return {status: 200, type: HTML, body: renderPage(page, catalog)};
+}
