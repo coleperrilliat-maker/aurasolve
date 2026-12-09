@@ -35,7 +35,7 @@ Take AuraSolve to your Canvas quiz page and get answers with the steps: **10 fre
 | **AuraSolve** | 10 questions a day, no card | Pro $8.99/week, cancel anytime | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
 | QuizAce | 5 answers a day, no card | $6.99/week, $12.99/month, or $4.99 for a 24-hour pass | Canvas (Classic and New), Moodle, Blackboard Ultra, Google Forms, Brightspace, Microsoft Forms; MyLab not listed |
 | StudyOutlaws | 15 credits a week (about 30 answers, per its page) | Pro $3.99/month, 7-day trial | Canvas New Quizzes only; its page says Classic isn't covered |
-| CheatMate | No free plan listed; the first week is $0.99 | $9.99/week after a $0.99 first week (per its homepage) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
+| CheatMate | Free trial mentioned (checked Dec 2026) | Pricing not published on its site (checked Dec 2026) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
 
 **Checked on Dec 8, 2026; CheatMate row re-checked Dec 9, 2026.** Sources: [aurasolve.io](/), [quizace.ai](https://quizace.ai/), [StudyOutlaws Canvas page](https://studyoutlaws.com/canvas), [cheatmate.io](https://www.cheatmate.io/). Plans and prices change, so check each site before you pay.
 

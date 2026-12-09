@@ -183,12 +183,17 @@ test('the /tools and /compare hubs are built from the catalog', async t => {
   for (const entry of catalog.pages.filter(entry => entry.template !== 'hub')) assert.ok(tools.includes(`<li class="tool-card"><a href="${entry.path}">`), `/tools lists ${entry.path}`);
   const compare = await (await get('/compare')).text();
   const cards = [...compare.matchAll(/<li class="tool-card"><a href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(cards, ['/blog/aurasolve-vs-cheatmate', ...COMPARE_PAGES]);
+  assert.deepEqual(cards, ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-cheatmate', ...COMPARE_PAGES]);
   assert.match(compare, /Prices checked December 2026\./);
   const table = compare.slice(compare.indexOf('<table>'), compare.indexOf('</table>'));
   for (const column of ['Free tier', 'Starting price', 'Platforms', 'Shows steps', 'Skip it if']) assert.ok(table.includes(`>${column}</th>`), column);
   for (const name of ['AuraSolve', 'CheatMate', 'CheatBro', 'Solvely', 'Apex Vision AI']) assert.match(table, new RegExp(`<td>(?:<strong>|<a href="[^"]+">)${name}`), `${name} row`);
   assert.ok(table.includes('<a href="/blog/aurasolve-vs-cheatmate">CheatMate</a>'), 'the CheatMate row links the blog comparison');
+});
+
+test('no page repeats the unsourced CheatMate price', async t => {
+  const get = await start(t);
+  for (const {path} of served) assert.doesNotMatch(await (await get(path)).text(), /\$0\.99|first week/i, path);
 });
 
 test('page URLs have one form: trailing slashes, .html and /compare/cheatmate are 301s', async t => {
