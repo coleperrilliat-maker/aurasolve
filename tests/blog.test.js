@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
-import {mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseFrontmatter, buildPost, loadAllPosts} from '../server/blog.js';
+import {parseFrontmatter, buildPost, loadAllPosts, parseSchema} from '../server/blog.js';
 import {createServer} from '../server/index.js';
 
 const post = (fields, body = 'Some body text for the post.') => `---\n${fields}\n---\n\n${body}\n`;
@@ -65,6 +65,93 @@ test('faq reads questions and answers from the visible FAQ section', () => {
   assert.throws(() => buildPost('x.md', post(`${basics}\nfaq: missing-section`, body)), /"faq": no "## " heading with the anchor #missing-section/);
   assert.throws(() => buildPost('x.md', post(`${basics}\nfaq: intro`, body)), /"faq": no "## " heading/);
   assert.throws(() => buildPost('x.md', post(`${basics}\nfaq: Not An Anchor`, body)), /"faq" must be the anchor/);
+});
+
+test('a <slug>.schema.json sidecar adds JSON-LD the template does not already emit', () => {
+  assert.deepEqual(parseSchema('{"@context": "https://schema.org", "@type": "ItemList", "name": "L"}'), [{'@context': 'https://schema.org', '@type': 'ItemList', name: 'L'}]);
+  assert.deepEqual(parseSchema('{"@graph": [{"@type": "ItemList"}, {"@type": "HowTo"}]}').map(node => node['@type']), ['ItemList', 'HowTo']);
+  for (const type of ['Article', 'BlogPosting', 'FAQPage', 'BreadcrumbList']) assert.throws(() => parseSchema(`[{"@type": "${type}"}]`, 'x.schema.json'), new RegExp(`x.schema.json: "${type}" is already on every post page`));
+  assert.throws(() => parseSchema('[{"name": "no type"}]'), /needs an "@type"/);
+  assert.throws(() => parseSchema('{oops'), /schema.json/);
+  const withSchema = buildPost('p.md', post(basics, '![A](/blog/images/og-default.png)'), '{"@type": "ItemList"}');
+  assert.deepEqual(withSchema.schema.map(node => node['@type']), ['ItemList']);
+  assert.deepEqual(withSchema.images, ['/blog/images/og-default.png']);
+  assert.deepEqual(buildPost('p.md', post(basics)).schema, []);
+});
+
+test('the best AI quiz solver extensions roundup is published with its SEO tags, images and structured data', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const url = 'https://aurasolve.io/blog/best-ai-quiz-solver-extensions';
+  const res = await get('/blog/best-ai-quiz-solver-extensions');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const description = '8 AI quiz solver extensions compared for Canvas, Google Forms and MyLab: free tiers, prices, platforms. Start free: 10 questions a day. Checked Dec 2026.';
+  const hero = 'https://aurasolve.io/blog/images/best-ai-quiz-solver-extensions/hero-best-ai-quiz-solver-extensions.jpg';
+  for (const tag of [
+    '<title>Best AI Quiz Solver Extensions (2026): 8 Compared</title>',
+    `<meta name="description" content="${description}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    `<meta name="twitter:image" content="${hero}">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/best-ai-quiz-solver-extensions\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.equal(local.length, 3);
+  for (const src of local) {
+    assert.match(images.find(img => img.includes(src)), /alt="Illustration of [^"]+"/);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+  }
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage', 'ItemList']);
+  const [posting, , faq, list] = ld;
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-09');
+  assert.equal(posting.dateModified, '2026-12-09');
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(list.numberOfItems, list.itemListElement.length);
+  assert.deepEqual(list.itemListElement.map(item => item.name), ['AuraSolve', 'QuizAce', 'FastSolve', 'Apex Vision AI', 'StudyOutlaws', 'Canvas Quiz Solver', 'CheatMate', 'Silent Student']);
+  const schema = JSON.parse(await readFile(new URL('../content/blog/best-ai-quiz-solver-extensions.schema.json', import.meta.url), 'utf8'));
+  assert.deepEqual(list, schema);
+  assert.equal(faq.mainEntity.length, 7);
+  for (const question of faq.mainEntity) {
+    const shown = question.name.replace(/"/g, '&quot;');
+    assert.ok(html.includes(`>${shown}</h3>`), question.name);
+  }
+
+  const index = await (await get('/blog')).text();
+  assert.match(index, /href="\/blog\/best-ai-quiz-solver-extensions"/);
+  const home = await (await get('/')).text();
+  assert.match(home, /<section class="home-blog"[\s\S]*href="\/blog\/best-ai-quiz-solver-extensions"/);
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, /<loc>https:\/\/aurasolve.io\/blog\/best-ai-quiz-solver-extensions<\/loc>\n    <lastmod>2026-12-09<\/lastmod>/);
+});
+
+test('internal links in every published post resolve', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const {posts} = await loadAllPosts(fileURLToPath(new URL('../content/blog/', import.meta.url)));
+  const checked = new Map();
+  for (const entry of posts.filter(entry => !entry.draft)) {
+    const links = [...entry.html.matchAll(/href="(?:https:\/\/aurasolve\.io)?(\/[^"#?]*)/g)].map(match => match[1]);
+    for (const link of new Set(links)) {
+      if (!checked.has(link)) checked.set(link, (await fetch(base + link, {redirect: 'manual'})).status);
+      assert.equal(checked.get(link), 200, `${entry.url} links ${link}`);
+    }
+  }
 });
 
 test('blog pages, SEO tags, sitemap and feed are served from the content folder', async t => {
