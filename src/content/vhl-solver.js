@@ -8,8 +8,6 @@
 // - Fill-in-the-blank text inputs & contenteditable (preserving Spanish accents)
 // Loaded as a classic content script before bootstrap.js.
 (() => {
-  if (globalThis.__auraVhl) return;
-
   const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
   const foldAccents = value => clean(value)
     .normalize('NFD')
@@ -18,7 +16,8 @@
   const letterOf = index => String.fromCharCode(65 + index);
   const BLANK_OPTION = /^(?:select|choose|selecciona|elige|\[\s*(?:select|choose)\s*\]|--\s*(?:select|choose)\s*--|-+)$/i;
   const CHROME_BUTTON = /^(?:next activity|previous activity|submit|save|save draft|check|check answers?|reset|try again|video|info|assignment list|return to dashboard|return to homepage|tech support chat|textbook|skip to main content|close|cancel|ok|continue|play|pause|mute|unmute|fullscreen|captions?|subtitles?|transcript|audio|help|settings|account|chat)$/i;
-  const VIDEO_HINT = /\b(interactive video|fotonovela|flash cultura|panorama|en pantalla|videoblog|video|escucha|listening|audio|di[aá]logo|cultura|lectura|cortometraje)\b/i;
+  const CONTEXT_ACTIVITY_HINT = /\b(fotonovela|flash cultura|panorama|en pantalla|videoblog|cortometraje|escucha|listening|di[aá]logo|cultura|lectura|comprensi[oó]n|historia|episodio)\b/i;
+  const GRAMMAR_DRILL_HINT = /\b(grammar tutorial|present tense|preterite|imperfect|future tense|conditional|subjunctive|ser and estar|tener and venir|saber and conocer|por and para|pronouns?|adjectives?|articles?|conjugat|forms? of the verbs?|correct form of the verb)\b/i;
 
   function isVisible(el) {
     if (!el || el.nodeType !== 1 || !el.isConnected) return false;
@@ -180,13 +179,23 @@
     const docTitle = clean(document.title || '').replace(/^VHL Central\s*\|\s*Activities\s*-\s*/i, '');
     const activityTitle = h1 || docTitle;
     const book = detectBookName();
-    const hasVideoEl = Boolean(
-      document.querySelector('video, audio, iframe[src*="vimeo" i], iframe[src*="brightcove" i], iframe[src*="kaltura" i], iframe[src*="jwplayer" i], .video-js, .vjs-tech') ||
-      [...document.querySelectorAll('button')].some(b => /^video$/i.test(clean(b.innerText || b.getAttribute('aria-label') || '')))
+    const hasMediaEl = Boolean(
+      document.querySelector('video, audio, iframe[src*="vimeo" i], iframe[src*="brightcove" i], iframe[src*="kaltura" i], iframe[src*="jwplayer" i], .video-js, .vjs-tech')
     );
-    const fullHeader = `${activityTitle} ${h2} ${clean(document.body?.innerText || '').slice(0, 600)}`;
-    const isVideoContext = hasVideoEl || VIDEO_HINT.test(fullHeader);
+    const fullHeader = `${activityTitle} ${h2} ${clean(root?.innerText || '').slice(0, 300)} ${clean(document.body?.innerText || '').slice(0, 500)}`;
+    const isGrammarDrill = GRAMMAR_DRILL_HINT.test(fullHeader) && !CONTEXT_ACTIVITY_HINT.test(fullHeader);
+    const isVideoContext = !isGrammarDrill && (CONTEXT_ACTIVITY_HINT.test(fullHeader) || hasMediaEl);
     return {activityTitle, subHeading: h2, book, isVideoContext};
+  }
+
+  function isElementHiddenForText(el) {
+    if (!el || el.nodeType !== 1 || !el.isConnected) return true;
+    if (el.hidden || el.getAttribute('aria-hidden') === 'true') return true;
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return true;
+    if (style.display === 'contents') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width === 0 && rect.height === 0;
   }
 
   function extractPromptText(root, excludeEls = []) {
@@ -199,6 +208,7 @@
       if (excluded.has(node)) return;
       const tag = node.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'SELECT') return;
+      if (isElementHiddenForText(node)) return;
       if (isBlankButton(node)) { parts.push(' [BLANK] '); return; }
       if (tag === 'INPUT' || tag === 'TEXTAREA') {
         if (usableInput(node) && !['radio', 'checkbox'].includes(String(node.type || '').toLowerCase())) {
@@ -285,7 +295,7 @@
     if (ctx.book) bits.push(`Textbook: ${ctx.book}`);
     if (ctx.activityTitle) bits.push(`Activity: ${ctx.activityTitle}`);
     if (ctx.subHeading && ctx.subHeading !== ctx.activityTitle) bits.push(`Section: ${ctx.subHeading}`);
-    if (ctx.isVideoContext) bits.push('Note: This is a VHL Central Spanish video/context activity. Use the web search results if provided to match the exact VHL Central answer.');
+    if (ctx.isVideoContext) bits.push('Note: This is a VHL Central Spanish video/context activity. Use web search snippets only if they match this exact question; otherwise rely on the question text and standard Spanish.');
     return bits.join('\n');
   }
 
@@ -315,10 +325,10 @@
       if (tiles.length >= 2) {
         const labels = tiles.map(t => clean(t.innerText || t.textContent || ''));
         const promptText = extractPromptText(root, tiles);
-        const lines = labels.map((label, i) => `${letterOf(i)}) ${label}`);
+        const lines = labels.map(label => `- ${label}`);
         const instruction = blanks.length === 1
-          ? 'Reply with ONLY the exact word/phrase from the word bank that goes in [BLANK]. No explanation, no quotes.'
-          : `Reply with ONLY the exact word/phrase from the word bank for each [BLANK], one per line in order (${blanks.length} lines total). No numbering, no explanation.`;
+          ? 'Reply with ONLY the exact word/phrase from the word bank that completes [BLANK] in the Spanish sentence (check subject-verb agreement, person, number, and gender carefully). No explanation, no letter prefix, no quotes.'
+          : `Reply with ONLY the exact word/phrase from the word bank for each [BLANK], one per line in order (${blanks.length} lines total). Check subject-verb agreement, person, number, and gender carefully. No numbering, no letter prefixes, no explanation.`;
         const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nWord bank:\n${lines.join('\n')}`;
         return {
           kind: 'wordbank',
