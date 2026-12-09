@@ -111,6 +111,17 @@
 .home-blog-all{display:inline-flex;align-items:center;gap:6px;margin:0 0 120px;color:var(--blue);font-size:15.5px;font-weight:600}
 .home-blog-all svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
+.home-guides{max-width:860px;margin:0 auto;padding:0 0 120px;text-align:center}
+.home-guides h2,.guide-links h2{margin:0;font-size:clamp(32px,3.2vw,46px);font-weight:600;letter-spacing:-.035em;text-wrap:balance}
+.home-guides h2 em,.guide-links h2 em{color:var(--blue)}
+.home-guides .tool-grid,.guide-links .tool-grid{margin-top:32px;text-align:left}
+.guide-links{max-width:860px;margin:0 auto 96px;text-align:center}
+.guide-links h2{font-size:clamp(28px,2.8vw,38px)}
+.guide-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:22px 0 0}
+.guide-row-label{color:var(--ink-3);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.guide-row a{padding:7px 14px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--line);color:var(--ink-2);font-size:14.5px;font-weight:500;transition:box-shadow .2s,color .2s}
+.guide-row a:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(59,108,255,.28)}
+.home-guides .home-blog-all,.guide-links .home-blog-all{margin:24px 0 0}
 .post-cta{margin-bottom:96px}
 .related{padding:0}
 .related h2{margin:0;font-size:clamp(28px,2.8vw,38px);font-weight:600;letter-spacing:-.035em;text-align:center}
@@ -160,6 +171,9 @@
   .post-install .btn{flex:1 1 100%}
   .post-grid.is-home.is-2{grid-template-columns:1fr}
   .home-blog-all{margin-bottom:72px}
+  .home-guides{padding-bottom:72px}
+  .guide-links{margin-bottom:64px}
+  .guide-row{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){
   .post-card-link:hover,.post-card-link:hover .post-card-art img{transform:none}

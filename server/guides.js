@@ -1,0 +1,133 @@
+// Internal links to the indexable landing, comparison and hub pages listed in
+// content/pages/catalog.json, for the homepage, the site footer and the blog.
+// Anchor text is each page's catalog title, so links follow the catalog.
+// Tool pages (/tools/<slug>) are noindex and are never linked from here.
+import {readFileSync, statSync} from "node:fs";
+import nodePath from "node:path";
+import {fileURLToPath} from "node:url";
+
+const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", import.meta.url)));
+const HUB_LABELS = {"/compare": "Compare AuraSolve with other quiz helpers", "/tools": "All AuraSolve guides and tools"};
+// Words too common across keywords to say what a post is about.
+const STOPWORDS = new Set(["aurasolve", "ai", "vs", "extension", "extensions", "helper", "answer", "answers", "chrome"]);
+const COMPARE_WORDS = /\b(?:vs|versus|compare|compared|comparison|comparisons|alternative|alternatives)\b/;
+
+function catalogFile() {
+  return nodePath.join(process.env.PAGES_CONTENT_DIR ? nodePath.resolve(process.env.PAGES_CONTENT_DIR) : defaultDir, "catalog.json");
+}
+const html = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[ch]);
+
+let cache = {key: "", result: null};
+// {keyword, compare, hubs, lead}: catalog entries in catalog order, each with
+// {path, title, description, keyword}; lead is the guides category description.
+export function guideLinks() {
+  const file = catalogFile();
+  let key;
+  try { const info = statSync(file); key = `${file}:${info.mtimeMs}:${info.size}`; }
+  catch { return {keyword: [], compare: [], hubs: [], lead: ""}; }
+  if (cache.key === key) return cache.result;
+  let catalog = {};
+  try { catalog = JSON.parse(readFileSync(file, "utf8")) || {}; }
+  catch { catalog = {}; }
+  const pages = Array.isArray(catalog.pages) ? catalog.pages : [];
+  const lead = (Array.isArray(catalog.categories) ? catalog.categories : []).find(category => category?.id === "guides")?.description || "";
+  const linkable = pages.filter(entry => entry && typeof entry.path === "string" && typeof entry.title === "string"
+    && !entry.path.startsWith("/tools/") && entry.indexable !== false);
+  const pick = template => linkable.filter(entry => entry.template === template)
+    .map(entry => ({path: entry.path, title: entry.title.trim(), description: String(entry.description || "").trim(), keyword: String(entry.keyword || "")}));
+  const hubs = pick("hub").map(entry => ({...entry, title: HUB_LABELS[entry.path] || entry.title}));
+  const result = {keyword: pick("landing"), compare: pick("compare"), hubs, lead};
+  cache = {key, result};
+  return result;
+}
+export function hubLink(path) {
+  return guideLinks().hubs.find(entry => entry.path === path) || null;
+}
+
+function words(text) {
+  return new Set(String(text || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+}
+function score(entry, text) {
+  const terms = [...words(`${entry.keyword} ${entry.path.split("/").pop()}`)].filter(word => !STOPWORDS.has(word));
+  return terms.filter(word => text.has(word)).length;
+}
+function rank(entries, text) {
+  return entries.map((entry, index) => ({entry, index, score: score(entry, text)}))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(item => item.entry);
+}
+
+// Keyword and comparison pages for a blog post, matched on its slug, title
+// and tags; unmatched slots fall back to catalog order.
+export function guidesForPost(post, {keywordLimit = 3} = {}) {
+  const {keyword, compare} = guideLinks();
+  const source = `${post?.slug || ""} ${post?.title || ""} ${(post?.tags || []).map(tag => tag.name || tag).join(" ")}`.toLowerCase();
+  const text = words(source);
+  const aboutComparing = COMPARE_WORDS.test(source.replace(/-/g, " "));
+  return {keyword: rank(keyword, text).slice(0, keywordLimit), compare: rank(compare, text), aboutComparing};
+}
+
+const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>';
+function cards(entries) {
+  return `<ul class="tool-grid">
+${entries.map(entry => `        <li class="tool-card"><a href="${html(entry.path)}"><h3>${html(entry.title)}</h3><p>${html(entry.description)}</p><span class="tool-card-go" aria-hidden="true">${GO}</span></a></li>`).join("\n")}
+      </ul>`;
+}
+function row(label, entries) {
+  return `<p class="guide-row"><span class="guide-row-label">${html(label)}</span>${entries.map(entry => `<a href="${html(entry.path)}">${html(entry.title)}</a>`).join("")}</p>`;
+}
+function allLink(entry) {
+  return entry ? `<a class="home-blog-all" href="${html(entry.path)}">${html(entry.title)}${GO}</a>` : "";
+}
+function withHub(entries, path) {
+  const hub = hubLink(path);
+  return hub ? [...entries, hub] : entries;
+}
+
+// Template-level "Related guides" block for the blog index and every post.
+// Posts about comparing tools lead with the comparison pages.
+export function renderGuidesBlock(post = null) {
+  const {keyword, compare, aboutComparing} = post ? guidesForPost(post) : {...guideLinks(), aboutComparing: false};
+  if (!keyword.length && !compare.length) return "";
+  const body = aboutComparing
+    ? `${cards(compare)}
+      ${row("Guides", withHub(keyword, "/compare"))}`
+    : `${cards(keyword)}
+      ${row("Compare AuraSolve", withHub(compare, "/compare"))}`;
+  return `
+    <section class="guide-links" aria-labelledby="guide-links-title">
+      <h2 id="guide-links-title">${aboutComparing ? "Compare <em>AuraSolve</em>" : "Related <em>guides</em>"}</h2>
+      ${body}
+      ${allLink(hubLink("/tools"))}
+    </section>`;
+}
+
+// The homepage's "Popular guides" section.
+export function renderHomeGuides() {
+  const {keyword, compare, lead} = guideLinks();
+  if (!keyword.length && !compare.length) return "";
+  return `<section class="home-guides" id="guides" aria-labelledby="home-guides-title">
+      <h2 id="home-guides-title">Popular <em>guides</em></h2>
+      ${lead ? `<p class="section-lead">${html(lead)}</p>` : ""}
+      ${cards(keyword)}
+      ${row("Compare AuraSolve", withHub(compare, "/compare"))}
+      ${allLink(hubLink("/tools"))}
+    </section>`;
+}
+
+// The footer's Guides and Compare columns. docs/index.html, privacy.html and
+// terms.html carry a static copy of this markup; tests keep them in sync.
+export function renderFooterGuides() {
+  const {keyword, compare} = guideLinks();
+  const comparisons = hubLink("/compare");
+  const column = (label, entries) => `      <nav class="footer-col" aria-label="${label}">
+        <p class="footer-head">${label}</p>
+        <ul>
+${entries.map(entry => `          <li><a href="${html(entry.path)}">${html(entry.title)}</a></li>`).join("\n")}
+        </ul>
+      </nav>`;
+  return `    <div class="footer-guides">
+${column("Guides", keyword)}
+${column("Compare", [...compare, ...(comparisons ? [comparisons] : [])])}
+    </div>`;
+}

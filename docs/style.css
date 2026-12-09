@@ -472,6 +472,7 @@ main{max-width:calc(var(--wrap) + 2 * var(--pad));margin:0 auto;padding:0 var(--
   padding:28px var(--pad) 40px;
   display:flex;
   align-items:center;
+  flex-wrap:wrap;
   justify-content:space-between;
   gap:16px;
   border-top:1px solid var(--line);
@@ -481,6 +482,11 @@ main{max-width:calc(var(--wrap) + 2 * var(--pad));margin:0 auto;padding:0 var(--
 .footer-left{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .footer-links{display:flex;gap:22px;font-weight:500;color:var(--ink-2)}
 .footer-links a:hover{color:var(--ink)}
+.footer-guides{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:20px 64px;padding-bottom:24px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.footer-col ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.footer-col a{color:var(--ink-2);font-weight:500}
+.footer-col a:hover{color:var(--ink)}
+.footer-head{margin:0 0 10px;color:var(--ink-3);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .brand-sm{font-size:14px;color:var(--ink)}
 .brand-sm img{width:20px;height:20px}
 
@@ -610,6 +616,7 @@ body:not(.os-win) .os-win,body:not(.os-win) .os-win-inline{display:none}
   .cta .actions{margin-top:22px}
   .footer{padding:24px var(--pad) 32px;gap:14px;font-size:12.5px}
   .footer-links{flex-wrap:wrap;gap:12px 16px}
+  .footer-guides{gap:20px 40px;padding-bottom:18px}
   .price-card{padding:28px 18px 24px}
   .price-big{font-size:40px}
   .install{padding-top:32px}

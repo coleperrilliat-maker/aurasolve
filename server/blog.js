@@ -6,6 +6,7 @@ import {access, readdir, readFile, stat} from "node:fs/promises";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
 import {Marked} from "marked";
+import {renderFooterGuides, renderGuidesBlock, renderHomeGuides} from "./guides.js";
 
 const docsRoot = nodePath.resolve(fileURLToPath(new URL("../docs/", import.meta.url)));
 const defaultContentDir = nodePath.resolve(fileURLToPath(new URL("../content/blog/", import.meta.url)));
@@ -15,8 +16,8 @@ const DEFAULT_AUTHOR = "AuraSolve Team";
 const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
-const STYLE_VERSION = "75";
-const BLOG_STYLE_VERSION = "3";
+const STYLE_VERSION = "78";
+const BLOG_STYLE_VERSION = "4";
 const WORDS_PER_MINUTE = 220;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIELDS = new Set(["title", "seoTitle", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical", "faq"]);
@@ -373,6 +374,7 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
 ${body}
 
   <footer class="footer">
+${renderFooterGuides()}
     <div class="footer-left">
       <span class="brand brand-sm"><img src="/icon.png?v=3" alt="" width="20" height="20">AuraSolve</span>
       <span>Chrome extension for quizzes and homework.</span>
@@ -469,6 +471,7 @@ export function renderIndex(posts, {tag = ""} = {}) {
       ${filters}
     </header>
     ${list}
+${renderGuidesBlock()}
   </main>`,
   });
 }
@@ -558,6 +561,7 @@ ${post.html}
         <a class="post-back" href="/blog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 5-5m-5 5 5 5"/></svg>All posts</a>
       </footer>
     </article>
+${renderGuidesBlock(post)}
 
     <section class="cta post-cta">
       <h2>Get unstuck on tonight’s <em>homework</em></h2>
@@ -614,6 +618,7 @@ export function renderSiteNotFound() {
 }
 
 const HOME_MARKER = "<!-- blog:latest -->";
+const GUIDES_MARKER = "<!-- home:guides -->";
 // The homepage's "From the blog" section: the newest indexable posts as cards.
 export function renderLatestSection(posts, limit = 3) {
   const latest = posts.filter(post => !post.draft && !post.sample).slice(0, limit);
@@ -631,7 +636,10 @@ export async function renderHome(html) {
   let section = "";
   try { section = renderLatestSection(await visiblePosts()); }
   catch { section = ""; }
-  return html.replace(HOME_MARKER, section);
+  let guides = "";
+  try { guides = renderHomeGuides(); }
+  catch { guides = ""; }
+  return html.replace(GUIDES_MARKER, guides).replace(HOME_MARKER, section);
 }
 
 function xmlEscape(value) {
