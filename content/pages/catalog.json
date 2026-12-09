@@ -1,0 +1,31 @@
+{
+  "categories": [
+    {"id": "guides", "title": "Extension guides", "description": "What AuraSolve does on each platform, how to set it up, and what students ask."},
+    {"id": "compare", "title": "Comparisons", "description": "AuraSolve side by side with other quiz helpers, with the date each fact was checked."},
+    {"id": "tools", "title": "Subject tools", "description": "Worked examples with every step. To solve your own question, use AuraSolve on your quiz page."}
+  ],
+  "pages": [
+    {"path": "/tools", "template": "hub", "lists": ["guides", "compare", "tools"], "title": "Tools", "description": "Every AuraSolve guide, comparison and subject tool.", "keyword": "aurasolve tools"},
+    {"path": "/compare", "template": "hub", "lists": ["compare"], "title": "Compare", "description": "AuraSolve compared with other quiz helper extensions.", "keyword": "aurasolve alternatives"},
+
+    {"path": "/canvas-quiz-helper", "template": "landing", "category": "guides", "title": "Canvas quiz helper", "description": "Answers with steps on Canvas classic quizzes, right on the quiz page.", "keyword": "canvas quiz helper"},
+    {"path": "/google-forms-answer-extension", "template": "landing", "category": "guides", "title": "Google Forms answer extension", "description": "Fill supported answers inside your form, with AutoPilot and the steps.", "keyword": "google forms answer extension"},
+    {"path": "/mylab-answers", "template": "landing", "category": "guides", "title": "Pearson MyLab answers", "description": "Answers with the work shown on Pearson MyLab practice pages.", "keyword": "pearson mylab answers"},
+    {"path": "/ai-homework-helper", "template": "landing", "category": "guides", "title": "AI homework helper", "description": "An AI homework helper Chrome extension that works on your homework page.", "keyword": "ai homework helper chrome extension"},
+    {"path": "/quiz-solver-extension", "template": "landing", "category": "guides", "title": "AI quiz solver extension", "description": "An AI quiz solver for Chrome that answers on the page and explains each step.", "keyword": "ai quiz solver extension"},
+
+    {"path": "/blog/aurasolve-vs-cheatmate", "template": "link", "category": "compare", "title": "AuraSolve vs CheatMate", "description": "Pricing, platforms and which one to pick.", "aliases": ["/compare/cheatmate"]},
+    {"path": "/compare/cheatbro", "template": "compare", "category": "compare", "title": "AuraSolve vs CheatBro", "description": "Free plan, price, platforms and who each tool fits.", "keyword": "aurasolve vs cheatbro"},
+    {"path": "/compare/solvely", "template": "compare", "category": "compare", "title": "AuraSolve vs Solvely", "description": "A focused quiz-page tool vs a wider study suite.", "keyword": "aurasolve vs solvely"},
+    {"path": "/compare/apex-vision", "template": "compare", "category": "compare", "title": "AuraSolve vs Apex Vision AI", "description": "Free plans, request caps, platforms and apps.", "keyword": "aurasolve vs apex vision ai"},
+
+    {"path": "/tools/ai-math-solver", "template": "tool", "category": "tools", "title": "AI math solver", "description": "Algebra worked step by step, with a check at the end.", "keyword": "ai math solver", "indexable": false, "solver": null},
+    {"path": "/tools/physics-ai-solver", "template": "tool", "category": "tools", "title": "Physics AI solver", "description": "Kinematics worked out with formulas and units.", "keyword": "physics ai solver", "indexable": false, "solver": null},
+    {"path": "/tools/chemistry-ai-solver", "template": "tool", "category": "tools", "title": "Chemistry AI solver", "description": "Equations balanced atom by atom.", "keyword": "chemistry ai solver", "indexable": false, "solver": null},
+    {"path": "/tools/biology-ai-solver", "template": "tool", "category": "tools", "title": "Biology AI solver", "description": "Punnett squares and genetics ratios, step by step.", "keyword": "biology ai solver", "indexable": false, "solver": null},
+    {"path": "/tools/statistics-ai-solver", "template": "tool", "category": "tools", "title": "Statistics AI solver", "description": "Descriptive statistics with every formula and substitution.", "keyword": "statistics ai solver", "indexable": false, "solver": null},
+    {"path": "/tools/ai-homework-helper", "template": "tool", "category": "tools", "title": "Homework help", "description": "A worked homework example in any subject.", "keyword": "ai homework helper", "indexable": false, "solver": null},
+    {"path": "/tools/google-forms-answer-helper", "template": "tool", "category": "tools", "title": "Google Forms question explainer", "description": "How a Google Forms question is worked out.", "keyword": "google forms answer helper", "indexable": false, "solver": null},
+    {"path": "/tools/mylab-math-help", "template": "tool", "category": "tools", "title": "MyLab math help", "description": "A MyLab-style quadratic worked step by step.", "keyword": "mylab math help", "indexable": false, "solver": null}
+  ]
+}
