@@ -121,7 +121,10 @@ if (promoBanner) {
       const h = String(Math.floor(left / 3600)).padStart(2, "0");
       const m = String(Math.floor((left % 3600) / 60)).padStart(2, "0");
       const s = String(left % 60).padStart(2, "0");
-      if (promoTimer) promoTimer.textContent = `${h}:${m}:${s}`;
+      const formatted = `${h}:${m}:${s}`;
+      if (promoTimer) promoTimer.textContent = formatted;
+      const modalTimer = document.getElementById("upm-timer");
+      if (modalTimer) modalTimer.textContent = formatted;
     };
     renderTime();
     const tick = setInterval(renderTime, 1000);
@@ -134,4 +137,80 @@ if (promoBanner) {
       });
     }
   }
+}
+
+const upgradeModal = document.getElementById("upgrade-modal");
+if (upgradeModal) {
+  const closeBtn = document.getElementById("upm-close");
+  const freeLink = document.getElementById("upm-free-link");
+  const modalTimer = document.getElementById("upm-timer");
+  const DEFAULT_FREE_URL = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
+  const DEADLINE_KEY = "aura_promo_deadline_ms";
+  const WINDOW_MS = (5 * 3600 + 47 * 60 + 19) * 1000;
+  let modalTick = null;
+
+  const updateModalTimer = () => {
+    if (!modalTimer) return;
+    let deadline = Date.now() + WINDOW_MS;
+    try {
+      const saved = Number(localStorage.getItem(DEADLINE_KEY));
+      if (Number.isFinite(saved) && saved > Date.now() + 1000) deadline = saved;
+      else localStorage.setItem(DEADLINE_KEY, String(deadline));
+    } catch {}
+    const left = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+    const h = String(Math.floor(left / 3600)).padStart(2, "0");
+    const m = String(Math.floor((left % 3600) / 60)).padStart(2, "0");
+    const s = String(left % 60).padStart(2, "0");
+    modalTimer.textContent = `${h}:${m}:${s}`;
+  };
+
+  const openModal = (fallbackHref, openInNewTab) => {
+    if (freeLink) {
+      freeLink.href = fallbackHref || DEFAULT_FREE_URL;
+      if (openInNewTab) {
+        freeLink.target = "_blank";
+        freeLink.rel = "noopener";
+      } else {
+        freeLink.removeAttribute("target");
+        freeLink.removeAttribute("rel");
+      }
+    }
+    updateModalTimer();
+    clearInterval(modalTick);
+    modalTick = setInterval(updateModalTimer, 1000);
+    upgradeModal.hidden = false;
+    document.body.classList.add("upm-open");
+    closeBtn?.focus();
+  };
+
+  const closeModal = () => {
+    upgradeModal.hidden = true;
+    document.body.classList.remove("upm-open");
+    clearInterval(modalTick);
+    modalTick = null;
+  };
+
+  closeBtn?.addEventListener("click", closeModal);
+  upgradeModal.addEventListener("click", event => {
+    if (event.target === upgradeModal) closeModal();
+  });
+  window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !upgradeModal.hidden) closeModal();
+  });
+  freeLink?.addEventListener("click", () => {
+    closeModal();
+  });
+
+  const triggerSelector = '[data-start], .btn-chrome, .promo-link, .cta a[href*="chromewebstore.google.com"]';
+  document.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (document.documentElement.dataset.auraPaid === "1") return;
+    const link = event.target instanceof Element && event.target.closest(triggerSelector);
+    if (!link || upgradeModal.contains(link)) return;
+    const href = link.getAttribute("href") || "";
+    if (href === "/account") return;
+    event.preventDefault();
+    const isExternal = /^https?:\/\//i.test(href);
+    openModal(href || DEFAULT_FREE_URL, isExternal);
+  });
 }

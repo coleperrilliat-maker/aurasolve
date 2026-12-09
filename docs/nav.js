@@ -13,6 +13,7 @@ async function refresh(fresh=false) {
   const run=++revision;
   try{
     const state=await readSession({fresh});if(run!==revision)return;
+    document.documentElement.dataset.auraPaid=state.paid?'1':'';
     if(account){account.textContent=state.signedIn?'Account':'Sign in';account.dataset.href=state.signedIn?'/account':'/login?next=/account';account.hidden=false;}
     for(const link of starts) {
       link.href=startDestination(state);
