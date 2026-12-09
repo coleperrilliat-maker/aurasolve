@@ -34,6 +34,24 @@
     return !['hidden', 'button', 'submit', 'reset', 'file', 'image', 'range', 'color'].includes(type);
   }
 
+  function choiceControlTarget(input) {
+    if (!input) return null;
+    const labelFor = input.id ? document.querySelector(`label[for="${CSS.escape(input.id)}"]`) : null;
+    if (labelFor && isVisible(labelFor)) return labelFor;
+    const closestLabel = input.closest?.('label');
+    if (closestLabel && isVisible(closestLabel)) return closestLabel;
+    return input;
+  }
+
+  function isChoiceControlUsable(el) {
+    if (!el || el.nodeType !== 1 || !el.isConnected || el.disabled) return false;
+    if (el.getAttribute('aria-disabled') === 'true') return false;
+    if (el.closest?.('nav, header, footer, [aria-label="Account navigation"]')) return false;
+    if (isVisible(el)) return true;
+    const target = choiceControlTarget(el);
+    return Boolean(target && target !== el && isVisible(target));
+  }
+
   function accessibleName(el) {
     if (!el) return '';
     const aria = clean(el.getAttribute('aria-label') || '');
@@ -181,13 +199,15 @@
     const controls = [
       ...blanks,
       ...[...scope.querySelectorAll('input, textarea, select, [contenteditable="true"], [role="radio"], [role="checkbox"]')].filter(el => {
-        if (!isVisible(el) || el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
-        if (el.tagName === 'SELECT') return [...el.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value)));
-        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-          const type = String(el.type || '').toLowerCase();
-          if (type === 'radio' || type === 'checkbox') return true;
-          return usableInput(el);
+        if (el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
+        const type = String(el.type || '').toLowerCase();
+        const role = String(el.getAttribute('role') || '').toLowerCase();
+        if (type === 'radio' || type === 'checkbox' || role === 'radio' || role === 'checkbox') {
+          return isChoiceControlUsable(el);
         }
+        if (!isVisible(el)) return false;
+        if (el.tagName === 'SELECT') return [...el.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value)));
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return usableInput(el);
         return true;
       }),
     ];
@@ -355,15 +375,22 @@
     if (clean(labelled)) return clean(labelled);
     const labelFor = input.id ? document.querySelector(`label[for="${CSS.escape(input.id)}"]`) : null;
     if (clean(labelFor?.innerText)) return clean(labelFor.innerText);
-    return clean(input.closest('label')?.innerText || input.getAttribute('aria-label') || input.innerText || '');
+    const direct = clean(input.closest('label')?.innerText || input.getAttribute('aria-label') || input.innerText || '');
+    if (direct) return direct;
+    return clean(input.parentElement?.innerText || '');
   }
 
   function hasInteractiveControls(el) {
     if (!el?.querySelectorAll) return false;
     if (findBlanks(el).length > 0) return true;
-    if ([...el.querySelectorAll('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]')].some(isVisible)) return true;
+    const choiceControls = [...el.querySelectorAll('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]')].filter(isChoiceControlUsable);
+    if (choiceControls.length >= 2) return true;
     if ([...el.querySelectorAll('select')].some(s => isVisible(s) && [...s.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value))))) return true;
-    if ([...el.querySelectorAll('input, textarea, [contenteditable="true"]')].some(usableInput)) return true;
+    if ([...el.querySelectorAll('input, textarea, [contenteditable="true"]')].some(el2 => {
+      if (el2.isContentEditable) return isVisible(el2);
+      const t = String(el2.type || '').toLowerCase();
+      return !['radio', 'checkbox'].includes(t) && usableInput(el2);
+    })) return true;
     return false;
   }
 
@@ -472,15 +499,20 @@
       }
     }
 
-    // 2. Radio / Checkbox inputs (including ARIA roles).
-    const radios = [...root.querySelectorAll('input[type="radio"], [role="radio"]')].filter(isVisible);
-    const checks = radios.length ? [] : [...root.querySelectorAll('input[type="checkbox"], [role="checkbox"]')].filter(isVisible);
+    // 2. Radio / Checkbox inputs (including custom CSS-hidden inputs with visible labels & ARIA roles).
+    const radios = [...root.querySelectorAll('input[type="radio"], [role="radio"]')].filter(isChoiceControlUsable);
+    const checks = radios.length ? [] : [...root.querySelectorAll('input[type="checkbox"], [role="checkbox"]')].filter(isChoiceControlUsable);
     const choices = radios.length ? radios : checks;
     if (choices.length >= 2) {
       const kind = radios.length ? 'radio' : 'checkbox';
       const labels = choices.map(choiceLabel);
       const lines = labels.map((label, i) => `${letterOf(i)}) ${label}`);
-      const promptText = extractPromptText(root, choices.map(c => c.closest('label') || c));
+      const excludeChoices = choices.flatMap(c => {
+        const target = choiceControlTarget(c);
+        const wrap = c.closest('li, label');
+        return [c, target, wrap].filter(Boolean);
+      });
+      const promptText = extractPromptText(root, excludeChoices);
       const instruction = kind === 'radio'
         ? 'Reply with ONLY the letter of the correct choice (e.g. A). Nothing else.'
         : 'Reply with ONLY the letters of every correct choice, one per line. Nothing else.';
@@ -706,7 +738,7 @@
       const idx = lines.map(line => matchLabelIndex(extracted.labels, line)).find(i => i >= 0);
       if (idx == null || idx < 0) return false;
       const input = extracted.inputs[idx];
-      clickElement(input.closest('label') || input);
+      clickElement(choiceControlTarget(input) || input);
       if (typeof input.checked === 'boolean' && !input.checked) {
         input.checked = true;
         input.dispatchEvent(new Event('input', {bubbles: true}));
@@ -721,7 +753,7 @@
       if (!wanted.size) return false;
       extracted.inputs.forEach((input, idx) => {
         const isChecked = input.checked === true || input.getAttribute('aria-checked') === 'true';
-        if (isChecked !== wanted.has(idx)) clickElement(input.closest('label') || input);
+        if (isChecked !== wanted.has(idx)) clickElement(choiceControlTarget(input) || input);
       });
       return true;
     }
@@ -776,12 +808,44 @@
 
     // 1. Explicit list/table/question item elements inside the activity area.
     const raw = [
-      ...scope.querySelectorAll('li, tr, .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
+      ...scope.querySelectorAll('li, tr, fieldset, [role="radiogroup"], .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
     ].filter(el => isVisible(el) && !el.closest('nav, header, footer, [aria-label="Account navigation"]') && hasInteractiveControls(el));
 
     // Keep innermost containers that have controls (so a parent list wrapper isn't duplicated with its items).
     const items = raw.filter(el => !raw.some(other => other !== el && el.contains(other)));
     if (items.length >= 2) return items;
+
+    // 2. Multiple-choice radio groups in plain <div>s: group usable radios by `name`
+    //    and find each group's tightest question container (including its prompt text).
+    const allRadios = [...scope.querySelectorAll('input[type="radio"]')].filter(isChoiceControlUsable);
+    if (allRadios.length >= 4) {
+      const byName = new Map();
+      for (const r of allRadios) {
+        const key = r.name || '';
+        if (!key) continue;
+        if (!byName.has(key)) byName.set(key, []);
+        byName.get(key).push(r);
+      }
+      if (byName.size >= 2) {
+        const mcRows = [];
+        for (const groupRadios of byName.values()) {
+          if (groupRadios.length < 2) continue;
+          const otherRadios = allRadios.filter(r => !groupRadios.includes(r));
+          let cur = groupRadios[0].parentElement;
+          let best = null;
+          while (cur && cur !== scope && cur !== document.body) {
+            if (otherRadios.some(r => cur.contains(r))) break;
+            if (groupRadios.every(r => cur.contains(r))) best = cur;
+            cur = cur.parentElement;
+          }
+          if (best && !mcRows.includes(best)) mcRows.push(best);
+        }
+        if (mcRows.length >= 2) {
+          mcRows.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
+          return mcRows;
+        }
+      }
+    }
 
     // 2. Plain <div> numbered question rows (e.g. "1. ayudo [input]", "2. aficionada [input]"):
     //    if scope has 2+ text inputs or dropdowns, group each control into its tightest row container.
