@@ -21,6 +21,9 @@ const BLOG_STYLE_VERSION = "4";
 const WORDS_PER_MINUTE = 220;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIELDS = new Set(["title", "seoTitle", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical", "faq"]);
+const SCHEMA_SUFFIX = ".schema.json";
+// Emitted by renderPost for every post, so a sidecar can't add a second copy.
+const TEMPLATE_SCHEMA = new Set(["BlogPosting", "Article", "NewsArticle", "BreadcrumbList", "FAQPage"]);
 
 export function siteUrl() {
   return (process.env.SITE_URL || "https://aurasolve.io").replace(/\/$/, "");
@@ -207,7 +210,25 @@ function countWords(markdown) {
   return markdown.replace(/<[^>]+>/g, " ").replace(/[#>*_`[\]()!|-]/g, " ").split(/\s+/).filter(Boolean).length;
 }
 
-export function buildPost(fileName, source) {
+// Extra JSON-LD for one post, read from content/blog/<slug>.schema.json: a node,
+// a list of nodes, or {"@graph": [...]}. Types the page already emits are rejected.
+export function parseSchema(source, fileName = "schema.json") {
+  let parsed;
+  try { parsed = JSON.parse(source); }
+  catch (error) { throw new Error(`${fileName}: ${error.message}`); }
+  const nodes = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.["@graph"]) ? parsed["@graph"] : [parsed];
+  const errors = [];
+  for (const node of nodes) {
+    const type = node?.["@type"];
+    if (!node || typeof node !== "object" || Array.isArray(node) || typeof type !== "string" || !type) errors.push('every node needs an "@type"');
+    else if (TEMPLATE_SCHEMA.has(type)) errors.push(`"${type}" is already on every post page; remove it`);
+  }
+  if (!nodes.length) errors.push("no nodes");
+  if (errors.length) throw new Error(`${fileName}: ${[...new Set(errors)].join("; ")}`);
+  return nodes.map(({"@context": _, ...node}) => ({"@context": "https://schema.org", ...node}));
+}
+
+export function buildPost(fileName, source, schemaSource = null) {
   const slug = fileName.replace(/\.md$/, "");
   const {data, body} = parseFrontmatter(source);
   const errors = [];
@@ -231,6 +252,7 @@ export function buildPost(fileName, source) {
   }
   if (errors.length) throw new Error(`${fileName}: ${errors.join("; ")}`);
   const tags = [...new Map((data.tags || []).map(tag => [slugify(tag), {name: tag, slug: slugify(tag)}])).values()];
+  const html = renderMarkdown(body);
   return {
     slug,
     url: `/blog/${slug}`,
@@ -248,7 +270,9 @@ export function buildPost(fileName, source) {
     canonical: data.canonical || null,
     faq,
     readingMinutes: Math.max(1, Math.round(countWords(body) / WORDS_PER_MINUTE)),
-    html: renderMarkdown(body),
+    html,
+    images: [...new Set([...html.matchAll(/<img src="(\/[^"/][^"]*)"/g)].map(match => match[1]))],
+    schema: schemaSource === null ? [] : parseSchema(schemaSource, `${slug}${SCHEMA_SUFFIX}`),
   };
 }
 
@@ -256,20 +280,27 @@ let cache = {key: "", result: null};
 // Every post in the content folder, newest first, plus any files that failed
 // validation. Re-reads only when a file in the folder changes.
 export async function loadAllPosts(dir = contentDir()) {
-  let names = [];
+  let files = [];
   try {
-    names = (await readdir(dir)).filter(name => name.endsWith(".md") && !name.startsWith("_")).sort();
+    files = (await readdir(dir)).filter(name => (name.endsWith(".md") || name.endsWith(SCHEMA_SUFFIX)) && !name.startsWith("_")).sort();
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const stats = await Promise.all(names.map(name => stat(nodePath.join(dir, name))));
-  const key = `${dir}|${names.map((name, i) => `${name}:${stats[i].mtimeMs}:${stats[i].size}`).join(",")}`;
+  const stats = await Promise.all(files.map(name => stat(nodePath.join(dir, name))));
+  const key = `${dir}|${files.map((name, i) => `${name}:${stats[i].mtimeMs}:${stats[i].size}`).join(",")}`;
   if (cache.key === key) return cache.result;
+  const names = files.filter(name => name.endsWith(".md"));
+  const schemaFiles = new Set(files.filter(name => name.endsWith(SCHEMA_SUFFIX)));
   const posts = [];
   const errors = [];
+  for (const name of schemaFiles) {
+    if (!names.includes(name.slice(0, -SCHEMA_SUFFIX.length) + ".md")) errors.push(`${name}: no post named ${name.slice(0, -SCHEMA_SUFFIX.length)}.md`);
+  }
   for (const name of names) {
     try {
-      const post = buildPost(name, await readFile(nodePath.join(dir, name), "utf8"));
+      const schemaName = name.replace(/\.md$/, SCHEMA_SUFFIX);
+      const schemaSource = schemaFiles.has(schemaName) ? await readFile(nodePath.join(dir, schemaName), "utf8") : null;
+      const post = buildPost(name, await readFile(nodePath.join(dir, name), "utf8"), schemaSource);
       if (post.cover) {
         try { await access(nodePath.join(docsRoot, post.cover)); }
         catch { throw new Error(`${name}: cover image ${post.cover} was not found in docs/`); }
@@ -495,7 +526,7 @@ export function renderPost(post, posts) {
       mainEntityOfPage: {"@type": "WebPage", "@id": canonical},
       headline: post.title,
       description: post.description,
-      image: [absolute(image)],
+      image: [...new Set([image, ...post.images].map(absolute))],
       datePublished: post.date,
       dateModified: modified,
       author: {"@type": post.author === DEFAULT_AUTHOR ? "Organization" : "Person", name: post.author},
@@ -517,6 +548,7 @@ export function renderPost(post, posts) {
       "@type": "FAQPage",
       mainEntity: post.faq.map(entry => ({"@type": "Question", name: entry.question, acceptedAnswer: {"@type": "Answer", text: entry.answer}})),
     }] : []),
+    ...post.schema,
   ];
   const notice = post.sample
     ? `<aside class="post-notice" role="note"><strong>Sample post.</strong> This placeholder shows how articles look. It is hidden from search engines and the sitemap. Delete <code>content/blog/${post.slug}.md</code> once real articles are published.</aside>`

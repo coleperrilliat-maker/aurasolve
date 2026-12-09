@@ -1,0 +1,58 @@
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "@id": "https://aurasolve.io/blog/best-ai-quiz-solver-extensions#list",
+  "name": "Best AI quiz solver extensions (2026)",
+  "itemListOrder": "https://schema.org/ItemListOrderAscending",
+  "numberOfItems": 8,
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "AuraSolve",
+      "url": "https://aurasolve.io/quiz-solver-extension"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "QuizAce",
+      "url": "https://quizace.ai/pricing"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "FastSolve",
+      "url": "https://fastsolve.app/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Apex Vision AI",
+      "url": "https://apexvision.ai/subscriptions/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "StudyOutlaws",
+      "url": "https://studyoutlaws.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 6,
+      "name": "Canvas Quiz Solver",
+      "url": "https://canvasquiz.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 7,
+      "name": "CheatMate",
+      "url": "https://www.cheatmate.io/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 8,
+      "name": "Silent Student",
+      "url": "https://silentstudent.com/pricing"
+    }
+  ]
+}

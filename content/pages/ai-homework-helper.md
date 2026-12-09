@@ -35,7 +35,7 @@ Keep AuraSolve pinned in Chrome so help is one shortcut away: **10 free question
 | **AuraSolve** | 10 questions a day, no card | Pro $8.99/week, cancel anytime | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
 | Apex Vision AI | 30 free requests to start, refilled every 12 hours, no card | $7.99/month for 500 requests | Canvas, Blackboard, Moodle, Top Hat, McGraw Hill, Pearson and "virtually any LMS" (per its homepage); Google Forms not named |
 | QuizAce | 5 answers a day, no card | $6.99/week, $12.99/month, or $4.99 for a 24-hour pass | Canvas (Classic and New), Moodle, Blackboard Ultra, Google Forms, Brightspace, Microsoft Forms; MyLab not listed |
-| CheatMate | No free plan listed; the first week is $0.99 | $9.99/week after a $0.99 first week (per its homepage) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
+| CheatMate | Free trial mentioned (checked Dec 2026) | Pricing not published on its site (checked Dec 2026) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
 
 **Checked on Dec 8, 2026; CheatMate and Apex Vision AI rows re-checked Dec 9, 2026.** Sources: [aurasolve.io](/), [apexvision.ai](https://apexvision.ai/), [Apex Vision pricing](https://apexvision.ai/subscriptions/), [quizace.ai](https://quizace.ai/), [cheatmate.io](https://www.cheatmate.io/). Plans and prices change, so check each site before you pay.
 

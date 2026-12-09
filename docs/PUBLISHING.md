@@ -67,6 +67,10 @@ Yes. You can start free with no card required.
 
 With `faq: frequently-asked-questions`, the page gets `FAQPage` JSON-LD whose questions and answers are read from that visible section, so the structured data can't drift from what readers see. Don't paste FAQ JSON-LD into the article by hand.
 
+### Extra structured data
+
+For JSON-LD the page doesn't already build, like an `ItemList` for a roundup, put it in `content/blog/<slug>.schema.json` next to the post (one node, a list of nodes, or `{"@graph": [...]}`). `BlogPosting`/`Article`, `BreadcrumbList` and `FAQPage` are rejected there because every post page already emits them.
+
 ## 4. Add images
 
 Put images in `docs/blog/images/<slug>/` and reference them with a path that starts at the site root:
