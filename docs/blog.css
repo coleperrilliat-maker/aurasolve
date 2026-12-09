@@ -116,12 +116,30 @@
 .related h2{margin:0;font-size:clamp(28px,2.8vw,38px);font-weight:600;letter-spacing:-.035em;text-align:center}
 .post-grid.is-related{margin-top:32px}
 
+/* Landing, comparison and tool pages (server/pages.js). */
+.page-hub,.page-compare{max-width:860px}
+.tool-catalog{max-width:860px;margin:40px auto 0}
+.tool-catalog h2{margin:0;font-size:clamp(24px,2.4vw,30px);font-weight:600;letter-spacing:-.03em;scroll-margin-top:96px}
+.tool-catalog-lead{margin:8px 0 0;color:var(--ink-2);font-size:16px;line-height:1.6}
+.tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 0;padding:0;list-style:none}
+.tool-card a{position:relative;display:block;height:100%;padding:18px 48px 18px 20px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(15,18,34,.04);transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s}
+.tool-card a:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(59,108,255,.28),0 14px 32px rgba(15,18,34,.08)}
+.tool-card a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.tool-card h3{margin:0;color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.015em}
+.tool-card p{margin:6px 0 0;color:var(--ink-2);font-size:14.5px;line-height:1.5}
+.tool-card-go{position:absolute;top:20px;right:18px;color:var(--blue)}
+.tool-card-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.post .prose + .tool-catalog,.post .tool-catalog + .prose{margin-top:36px}
+.solver-slot{margin:32px 0;padding:18px 18px 18px 20px;box-shadow:0 0 0 1px rgba(59,108,255,.28)}
+.solver-slot + .prose{margin-top:0}
+
 @media(max-width:960px){
   .post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .post-card.is-featured .post-card-link{grid-template-columns:1fr}
   .post-card.is-featured .post-card-body{padding:18px 12px 10px}
 }
 @media(max-width:720px){
+  .tool-grid{grid-template-columns:1fr}
   .blog-head{padding-top:44px}
   .blog-tags{margin-top:22px}
   .post-grid{grid-template-columns:1fr;gap:16px;margin-top:32px;padding-bottom:72px}

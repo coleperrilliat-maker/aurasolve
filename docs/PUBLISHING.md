@@ -99,9 +99,42 @@ To check link previews after deploying, paste the article URL into [opengraph.xy
 
 Open a pull request with the new `.md` file and its images. Merging to `main` makes Railway redeploy; the article is live as soon as the deploy finishes.
 
+# Landing, comparison and tool pages
+
+The keyword landing pages (like `/canvas-quiz-helper`), the comparison pages (`/compare/...`), the subject tool pages (`/tools/...`) and the `/tools` and `/compare` hubs are rendered by `server/pages.js` from `content/pages/`. Like the blog, there is no build step.
+
+## The catalog
+
+`content/pages/catalog.json` is the one list of these pages. Each entry in `pages` has:
+
+| Field | What it does |
+| --- | --- |
+| `path` | The URL, like `/canvas-quiz-helper` or `/tools/ai-math-solver`. Its copy is the Markdown file at the same path under `content/pages/`: `/tools/ai-math-solver` reads `content/pages/tools/ai-math-solver.md`. |
+| `template` | `landing` (keyword page), `compare` (under `/compare/`), `tool` (under `/tools/`), `hub` (lists other entries), or `link` (a card that points at a page served elsewhere, like a blog post). |
+| `category` | Which hub section lists it: one of the `categories` ids. Hubs use `lists` instead, naming the categories they show. |
+| `title`, `description` | The card text on the hubs and the last breadcrumb. |
+| `keyword` | The search phrase the page targets (for reference). |
+| `indexable` | `false` adds `<meta name="robots" content="noindex, follow">` and keeps the page out of the sitemap. Leave it out (or set `true`) to index the page. The subject tool pages are `false` until a working solver exists. |
+| `solver` | Tool pages only. `null` today. When an interactive solver is built, set this to its id; it is passed to the page's solver slot as `data-solver`. |
+| `aliases` | Old URLs that 301 to `path`, like `/compare/cheatmate` to the CheatMate blog comparison. |
+
+Adding an entry to the catalog adds the page to its hub, the sitemap (if indexable) and the router. Trailing-slash and `.html` versions of every page 301 to the clean URL.
+
+## The copy files
+
+Each copy file uses the writer's format: frontmatter, then one `#` heading, then a one-paragraph intro, then the rest of the page. To swap in new copy, replace the file and keep `canonical_url` equal to `https://aurasolve.io` plus the page's path.
+
+- Frontmatter fields: `title` (link previews), `seo_title` (the `<title>`), `meta_description`, `canonical_url` (all required), plus optional `primary_keyword`, `secondary_keywords`, `disclosure`, `checked_on`, `date_published`, `date_modified` (the sitemap `lastmod`), `author`, `note`, `slug_proposed`, `layout` and `faq`.
+- A `## Frequently asked questions` section with `###` questions becomes `FAQPage` structured data automatically (`faq` picks a different section anchor).
+- Hub copy needs a `<!-- catalog -->` marker where the card lists go (`<!-- catalog:compare -->` shows one category without a heading).
+- Tool copy can put `<!-- solver-slot -->` where the solver box goes. Until a solver exists, the slot shows the "solve it on your quiz page" call to action.
+- Use root-relative links (`/mylab-answers`, `/#pricing`) so they work in local preview.
+
+`npm test` (see `tests/pages.test.js`) checks the catalog and every copy file, that each page returns 200 with a unique title, description and canonical, valid JSON-LD, working internal links and the right sitemap and noindex state.
+
 ## How the sitemap and SEO tags work
 
-- `docs/sitemap.xml` lists the hand-written pages (home, install, privacy, terms). When `/sitemap.xml` is requested, `server/blog.js` appends `/blog` and every published post with its `lastmod` date. Don't add blog URLs to `docs/sitemap.xml` by hand.
+- `docs/sitemap.xml` lists the hand-written pages (home, install, privacy, terms). When `/sitemap.xml` is requested, `server/pages.js` appends every indexable content page, then `server/blog.js` appends `/blog` and every published post with its `lastmod` date. Don't add these URLs to `docs/sitemap.xml` by hand.
 - `docs/robots.txt` already points crawlers at `https://aurasolve.io/sitemap.xml`. After the first real post goes live, you can resubmit the sitemap in Google Search Console to speed up indexing.
 - The homepage's "From the blog" section shows the three newest published posts (it replaces the `<!-- blog:latest -->` marker in `docs/index.html`), so a new post is linked from the homepage as soon as it goes live.
 - Inline images and covers get `width` and `height` from the image file automatically, so the page doesn't jump while images load and `#anchor` links land in the right place.

@@ -14,9 +14,9 @@ const BLOG_DESCRIPTION = "Study guides, homework tips, and product updates from 
 const DEFAULT_AUTHOR = "AuraSolve Team";
 const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
-const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
+export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 const STYLE_VERSION = "75";
-const BLOG_STYLE_VERSION = "2";
+const BLOG_STYLE_VERSION = "3";
 const WORDS_PER_MINUTE = 220;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIELDS = new Set(["title", "seoTitle", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical", "faq"]);
@@ -140,12 +140,12 @@ export function localImageSize(src) {
     return null;
   }
 }
-function sizeAttrs(src) {
+export function sizeAttrs(src) {
   const size = localImageSize(src);
   return size?.width && size?.height ? ` width="${size.width}" height="${size.height}"` : "";
 }
 
-function renderMarkdown(body) {
+export function renderMarkdown(body) {
   const ids = new Map();
   const marked = new Marked({gfm: true});
   marked.use({
@@ -173,7 +173,7 @@ function renderMarkdown(body) {
   return marked.parse(body);
 }
 
-function plainText(html) {
+export function plainText(html) {
   return html.replace(/<\/?(?:p|li|ul|ol|h\d|blockquote|table|tr|td|th|pre|br|hr|div)\b[^>]*>/gi, " ").replace(/<[^>]+>/g, "")
     .replace(/&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos|nbsp));/gi, (_, dec, hex, name) => dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " "}[name.toLowerCase()])
     .replace(/\s+/g, " ").trim();
@@ -182,7 +182,7 @@ function plainText(html) {
 // FAQ structured data is read from the visible article, so it always matches
 // what readers see: each `###` heading under the `##` section whose anchor is
 // `anchor` is a question, and the text below it, up to the next heading, is the answer.
-function extractFaq(body, anchor) {
+export function extractFaq(body, anchor) {
   const marked = new Marked({gfm: true});
   const tokens = marked.lexer(body);
   const headingText = token => plainText(marked.parseInline(token.text));
@@ -306,14 +306,14 @@ function relatedPosts(post, posts, limit = 3) {
     .map(entry => entry.other);
 }
 
-function jsonLd(value) {
+export function jsonLd(value) {
   return `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, "\\u003c")}</script>`;
 }
 
-const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>';
-const CHROME_ICON = '<svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>';
+export const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>';
+export const CHROME_ICON = '<svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>';
 
-function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", body}) {
+export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", body}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -360,6 +360,7 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
       <a href="/#how">How it works</a>
       <a href="/#features">Features</a>
       <a href="/#pricing">Pricing</a>
+      <a href="/tools"${current === "tools" ? ' aria-current="page"' : ""}>Tools</a>
       <a href="/blog"${current === "blog" ? ' aria-current="page"' : ""}>Blog</a>
       <a href="/#faq">FAQ</a>
     </nav>
@@ -378,6 +379,8 @@ ${body}
     </div>
     <nav class="footer-links" aria-label="Footer">
       <a href="/#how">How it works</a>
+      <a href="/tools">Tools</a>
+      <a href="/compare">Compare</a>
       <a href="/blog">Blog</a>
       <a href="/#faq">FAQ</a>
       <a href="/terms">Terms</a>
@@ -635,14 +638,15 @@ function xmlEscape(value) {
   return String(value).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"})[ch]);
 }
 
-// docs/sitemap.xml lists the hand-written pages; blog URLs are appended here.
-export async function renderSitemap(posts) {
+// docs/sitemap.xml lists the hand-written pages; content pages ({path, lastmod,
+// priority}, from server/pages.js) and blog URLs are appended here.
+export async function renderSitemap(posts, pages = []) {
   const base = await readFile(nodePath.join(docsRoot, "sitemap.xml"), "utf8");
   if (!base.includes("</urlset>")) throw new Error("docs/sitemap.xml is missing </urlset>");
   const listed = posts.filter(indexable);
   const entry = (path, lastmod, priority) => `  <url>\n    <loc>${xmlEscape(siteUrl() + path)}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ""}    <priority>${priority}</priority>\n  </url>\n`;
   const newest = listed.map(post => post.updated || post.date).sort().at(-1);
-  const extra = entry("/blog", newest, "0.7") + listed.map(post => entry(post.url, post.updated || post.date, "0.6")).join("");
+  const extra = pages.map(page => entry(page.path, page.lastmod, page.priority)).join("") + entry("/blog", newest, "0.7") + listed.map(post => entry(post.url, post.updated || post.date, "0.6")).join("");
   return base.replace("</urlset>", `${extra}</urlset>`);
 }
 
@@ -669,10 +673,10 @@ ${items}
 }
 
 const HTML = "text/html; charset=utf-8";
-// Returns {status, type, body, location?} for blog routes and /sitemap.xml, or
-// null so the caller falls through to its static files (blog images included).
+// Returns {status, type, body, location?} for blog routes, or null so the
+// caller falls through to its static files (blog images included).
+// /sitemap.xml is served by server/pages.js, which adds the content pages.
 export async function blogResponse(path, query = new URLSearchParams()) {
-  if (path === "/sitemap.xml") return {status: 200, type: "application/xml; charset=utf-8", body: await renderSitemap(await visiblePosts())};
   if (path === "/blog/feed.xml") return {status: 200, type: "application/rss+xml; charset=utf-8", body: renderFeed(await visiblePosts())};
   if (path === "/blog/" || path === "/blog/index.html") return {status: 301, location: "/blog", type: HTML, body: ""};
   if (path === "/blog") return {status: 200, type: HTML, body: renderIndex(await visiblePosts(), {tag: slugify(query.get("tag") || "")})};
