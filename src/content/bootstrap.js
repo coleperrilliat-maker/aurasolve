@@ -473,12 +473,46 @@
       await withPreservedSelection(savedSelection, expectedVersion, () => gf.applyGoogleFormReply(extracted, reply));
       mcCache.set(extracted.fingerprint, reply);
     };
+    const solveVhl = async (root, savedSelection, expectedVersion) => {
+      const vhl = globalThis.__auraVhl;
+      if (!vhl) return solve(root, savedSelection, expectedVersion);
+      const extracted = vhl.extractVhlQuestion(root);
+      if (!extracted) return;
+
+      let reply = mcCache.get(extracted.fingerprint);
+      if (!reply) {
+        let req = mcInFlight.get(extracted.fingerprint);
+        if (!req) {
+          req = chrome.runtime.sendMessage({
+            type: 'quickSolve',
+            prompt: extracted.prompt,
+            effort: extracted.effort,
+            webSearch: extracted.webSearch,
+            searchQuery: extracted.searchQuery,
+          }).finally(() => { mcInFlight.delete(extracted.fingerprint); });
+          mcInFlight.set(extracted.fingerprint, req);
+        }
+        const response = await req;
+        checkResponse(response);
+        reply = String(response.data?.reply || '').trim();
+        if (!reply) throw new Error('AuraSolve did not return an answer.');
+      }
+
+      const applied = await withPreservedSelection(savedSelection, expectedVersion, () => vhl.applyVhlReply(extracted, reply));
+      if (applied) mcCache.set(extracted.fingerprint, reply);
+    };
     const hostName = typeof location !== 'undefined' ? location.hostname : '';
     const hostPort = typeof location !== 'undefined' ? location.port : '';
     const pathName = typeof location !== 'undefined' ? location.pathname || '' : '';
     const isPearsonHost = /(^|\.)(pearson\.com|pearsoncmg\.com|mypearson\.com|mathxl\.com|mymathlab\.com|pearsonmylabandmastering\.com)$/i.test(hostName);
     const isCanvasHost = /(^|\.)instructure\.com$/i.test(hostName) || /^canvas\./i.test(hostName) || ((hostName === 'localhost' || hostName === '127.0.0.1') && hostPort === '3000');
     const isGoogleFormHost = hostName === 'docs.google.com' || ((hostName === 'localhost' || hostName === '127.0.0.1') && /^\/forms(\/|$)/.test(pathName));
+    const isVhlHost = /(^|\.)vhlcentral\.com$/i.test(hostName);
+
+    const findVhlContainer = n => {
+      if (!isVhlHost) return null;
+      return globalThis.__auraVhl?.findVhlQuestionContainer?.(n) || null;
+    };
 
     const findCanvasContainer = n => {
       if (isPearsonHost) return null;
@@ -514,6 +548,20 @@
       const anchorEl = nodeEl(selection.anchorNode);
       const focusEl = nodeEl(selection.focusNode);
       if (!anchorEl || (anchorEl.closest('input, textarea, select') && focusEl?.closest?.('input, textarea, select'))) return;
+      if (isVhlHost) {
+        const vhlRoot = findVhlContainer(anchorEl) || findVhlContainer(focusEl);
+        if (!vhlRoot || pending.has(vhlRoot)) return;
+        pending.add(vhlRoot);
+        lastHandled = current;
+        const version = selectionVersion;
+        solveVhl(vhlRoot, current, version)
+          .catch(error => {
+            lastHandled = null;
+            console.warn('AuraSolve:', error?.message || error);
+          })
+          .finally(() => pending.delete(vhlRoot));
+        return;
+      }
       const holder = findCanvasContainer(anchorEl) || findCanvasContainer(focusEl);
       const otherHolder = findCanvasContainer(focusEl);
       if (holder && (!otherHolder || otherHolder === holder)) {
@@ -564,6 +612,7 @@
   const skipApp =
     /(^|\.)instructure\.com$/i.test(host) ||
     /^canvas\./i.test(host) ||
+    /(^|\.)vhlcentral\.com$/i.test(host) ||
     host === 'docs.google.com' ||
     ((host === 'localhost' || host === '127.0.0.1') && port === '3000');
   if (skipApp) return;

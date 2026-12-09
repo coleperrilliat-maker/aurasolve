@@ -1,0 +1,594 @@
+// VHL Central (vhlcentral.com) question extractor, prompt builder, reply parser,
+// and answer applier. Supports:
+// - Click-to-place word banks (Quick Check, interactive video pop-ups, matching)
+// - Interactive video pop-up questions (with server-side web search context)
+// - Multiple choice (radios, ARIA radios, Cierto/Falso & option buttons)
+// - Checkboxes
+// - Dropdowns & select-based matching
+// - Fill-in-the-blank text inputs & contenteditable (preserving Spanish accents)
+// Loaded as a classic content script before bootstrap.js.
+(() => {
+  if (globalThis.__auraVhl) return;
+
+  const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+  const foldAccents = value => clean(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const letterOf = index => String.fromCharCode(65 + index);
+  const BLANK_OPTION = /^(?:select|choose|selecciona|elige|\[\s*(?:select|choose)\s*\]|--\s*(?:select|choose)\s*--|-+)$/i;
+  const CHROME_BUTTON = /^(?:next activity|previous activity|submit|save|save draft|check|check answers?|reset|try again|video|info|assignment list|return to dashboard|return to homepage|tech support chat|textbook|skip to main content|close|cancel|ok|continue|play|pause|mute|unmute|fullscreen|captions?|subtitles?|transcript|audio|help|settings|account|chat)$/i;
+  const VIDEO_HINT = /\b(interactive video|fotonovela|flash cultura|panorama|en pantalla|videoblog|video|escucha|listening|audio|di[aá]logo|cultura|lectura|cortometraje)\b/i;
+
+  function isVisible(el) {
+    if (!el || el.nodeType !== 1 || !el.isConnected) return false;
+    if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function usableInput(el) {
+    if (!isVisible(el) || el.disabled || el.readOnly) return false;
+    const type = String(el.type || '').toLowerCase();
+    return !['hidden', 'button', 'submit', 'reset', 'file', 'image', 'range', 'color'].includes(type);
+  }
+
+  function isBlankButton(el) {
+    if (!isVisible(el)) return false;
+    const tag = el.tagName;
+    const role = String(el.getAttribute('role') || '').toLowerCase();
+    const aria = clean(el.getAttribute('aria-label') || '');
+    const cls = String(el.className || '');
+    if (/^blank\b|\bblank\s*\d*$/i.test(aria)) return true;
+    if (el.hasAttribute('data-blank') || el.hasAttribute('data-dropzone') || el.hasAttribute('data-droppable')) return true;
+    if (/\b(dropzone|drop-target|drop_target|droppable|ui-droppable|blank-box|word-blank|cloze-blank|fill-blank)\b/i.test(cls)) {
+      return tag === 'BUTTON' || role === 'button' || role === 'region' || el.tabIndex >= 0 || true;
+    }
+    return false;
+  }
+
+  function findBlanks(root) {
+    if (!root?.querySelectorAll) return [];
+    const candidates = [
+      ...root.querySelectorAll('button, [role="button"], [aria-label*="blank" i], [data-blank], [data-dropzone], [data-droppable], .dropzone, .drop-target, .droppable, .ui-droppable, .blank-box, .blank'),
+    ].filter(isBlankButton);
+    // Deduplicate nested elements: keep the innermost blank button/target.
+    return candidates.filter(el => !candidates.some(other => other !== el && el.contains(other)));
+  }
+
+  function isWordBankTile(el, blanks) {
+    if (!isVisible(el)) return false;
+    if (blanks.some(b => b === el || b.contains(el) || el.contains(b))) return false;
+    const text = clean(el.innerText || el.textContent || '');
+    if (!text || text.length > 140) return false;
+    if (CHROME_BUTTON.test(text)) return false;
+    if (/^(?:question\s+\d+\s+of\s+\d+|quick\s+check|due\b|viewed\s+on\b)/i.test(text)) return false;
+    if (el.closest('nav, header, footer, [aria-label="Account navigation"]')) return false;
+    return true;
+  }
+
+  function findWordBankTiles(root, blanks) {
+    if (!root?.querySelectorAll || !blanks.length) return [];
+    const found = [];
+    const seen = new Set();
+    const add = el => {
+      if (!el || seen.has(el) || !isWordBankTile(el, blanks)) return;
+      seen.add(el);
+      found.push(el);
+    };
+
+    // 1. Explicit draggable / role=button / button / tabindex tiles.
+    const explicit = [
+      ...root.querySelectorAll('[draggable="true"], .draggable, .ui-draggable, [data-draggable], [data-word], [data-option], [role="button"], [role="option"], button, [tabindex="0"]'),
+    ].filter(el => isWordBankTile(el, blanks) && !el.querySelector('input, select, textarea'));
+    for (const el of explicit) add(el);
+
+    // 2. VHL Quick Check word bank tiles are often clickable <div>s with cursor:pointer
+    //    grouped in a sibling container right below the blank sentence.
+    if (found.length < 2) {
+      const divs = [...root.querySelectorAll('div, li, span, a')].filter(el => {
+        if (!isWordBankTile(el, blanks)) return false;
+        if (el.querySelector('button, input, select, textarea, ul, ol, table')) return false;
+        const style = getComputedStyle(el);
+        const clickable = style.cursor === 'pointer' || el.getAttribute('draggable') === 'true' || el.tabIndex >= 0;
+        if (!clickable) return false;
+        // Prefer leaf-ish tile cards (at most 2 nested spans/divs).
+        const children = [...el.querySelectorAll('*')];
+        if (children.length > 4) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width >= 24 && rect.width <= 460 && rect.height >= 20 && rect.height <= 120;
+      });
+      // Keep outermost clickable tile wrapper (not inner text span).
+      const topTiles = divs.filter(el => !divs.some(other => other !== el && other.contains(el)));
+      for (const el of topTiles) add(el);
+    }
+
+    // 3. Fallback: look for a sibling group of 2+ short text chips in the same container
+    //    (handles cases where cursor isn't explicitly set to pointer in CSS/tests).
+    if (found.length < 2) {
+      const groups = [...root.querySelectorAll('div, ul, ol')].filter(g => {
+        if (!isVisible(g) || blanks.some(b => g.contains(b))) return false;
+        const kids = [...g.children].filter(k => isWordBankTile(k, blanks) && !k.querySelector('input, select, textarea'));
+        return kids.length >= 2 && kids.length <= 24 && kids.every(k => clean(k.innerText || k.textContent).length <= 60);
+      });
+      if (groups.length) {
+        const best = groups.sort((a, b) => b.children.length - a.children.length)[0];
+        for (const kid of [...best.children]) add(kid);
+      }
+    }
+
+    // Deduplicate nested elements: keep the outermost tile if nested.
+    return found.filter(el => !found.some(other => other !== el && other.contains(el)));
+  }
+
+  function detectBookName() {
+    const readerLink = document.querySelector('a[href*="reader.vhlcentral.com"]');
+    const href = String(readerLink?.getAttribute('href') || '');
+    const m = href.match(/reader\.vhlcentral\.com\/([a-z0-9_-]+)/i);
+    if (!m) return '';
+    return m[1].replace(/v(\d+)$/i, ' $1').replace(/[-_]+/g, ' ').trim();
+  }
+
+  function pageContext(root) {
+    const h1 = clean(document.querySelector('h1, .activity-title, [data-testid*="activity-title"]')?.innerText || '');
+    const h2 = clean(root?.closest?.('section, main, [role="dialog"], .activity, .quick-check')?.querySelector('h2, h3')?.innerText || '');
+    const docTitle = clean(document.title || '').replace(/^VHL Central\s*\|\s*Activities\s*-\s*/i, '');
+    const activityTitle = h1 || docTitle;
+    const book = detectBookName();
+    const hasVideoEl = Boolean(
+      document.querySelector('video, audio, iframe[src*="vimeo" i], iframe[src*="brightcove" i], iframe[src*="kaltura" i], iframe[src*="jwplayer" i], .video-js, .vjs-tech') ||
+      [...document.querySelectorAll('button')].some(b => /^video$/i.test(clean(b.innerText || b.getAttribute('aria-label') || '')))
+    );
+    const fullHeader = `${activityTitle} ${h2} ${clean(document.body?.innerText || '').slice(0, 600)}`;
+    const isVideoContext = hasVideoEl || VIDEO_HINT.test(fullHeader);
+    return {activityTitle, subHeading: h2, book, isVideoContext};
+  }
+
+  function extractPromptText(root, excludeEls = []) {
+    const excluded = new Set(excludeEls);
+    const parts = [];
+    const walk = node => {
+      if (!node) return;
+      if (node.nodeType === 3) { parts.push(node.textContent || ''); return; }
+      if (node.nodeType !== 1) return;
+      if (excluded.has(node)) return;
+      const tag = node.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'SELECT') return;
+      if (isBlankButton(node)) { parts.push(' [BLANK] '); return; }
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (usableInput(node) && !['radio', 'checkbox'].includes(String(node.type || '').toLowerCase())) {
+          parts.push(' [BLANK] ');
+        }
+        return;
+      }
+      if (tag === 'BR') { parts.push('\n'); return; }
+      const block = ['P', 'DIV', 'LI', 'TR', 'H1', 'H2', 'H3', 'H4', 'SECTION'].includes(tag);
+      if (block) parts.push('\n');
+      for (const child of node.childNodes) walk(child);
+      if (block) parts.push('\n');
+    };
+    walk(root);
+    return parts.join('').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 4000);
+  }
+
+  function choiceLabel(input) {
+    const ids = String(input.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    const labelled = ids.map(id => document.getElementById(id)?.innerText).filter(Boolean).join(' ');
+    if (clean(labelled)) return clean(labelled);
+    const labelFor = input.id ? document.querySelector(`label[for="${CSS.escape(input.id)}"]`) : null;
+    if (clean(labelFor?.innerText)) return clean(labelFor.innerText);
+    return clean(input.closest('label')?.innerText || input.getAttribute('aria-label') || input.innerText || '');
+  }
+
+  function hasInteractiveControls(el) {
+    if (!el?.querySelectorAll) return false;
+    if (findBlanks(el).length > 0) return true;
+    if ([...el.querySelectorAll('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]')].some(isVisible)) return true;
+    if ([...el.querySelectorAll('select')].some(s => isVisible(s) && [...s.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value))))) return true;
+    if ([...el.querySelectorAll('input, textarea, [contenteditable="true"]')].some(usableInput)) return true;
+    return false;
+  }
+
+  function findVhlQuestionContainer(node) {
+    const el = node?.nodeType === 1 ? node : node?.parentElement;
+    if (!el) return null;
+
+    // 1. Prefer known VHL question / modal / item wrappers if they contain controls.
+    const explicit = el.closest?.('[role="dialog"], .modal, .quick-check, .question-container, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]');
+    if (explicit && hasInteractiveControls(explicit)) {
+      // If inside a list of multiple questions, narrow down to the specific question item containing `el`.
+      const item = el.closest?.('li, .question-item, .question, [data-question-id], [data-item-id]');
+      if (item && explicit.contains(item) && hasInteractiveControls(item)) return item;
+      return explicit;
+    }
+
+    // 2. Walk up from the highlighted element to the smallest ancestor that has interactive controls
+    //    AND (if it has blanks) also contains the word bank tiles!
+    let cur = el;
+    let firstWithControls = null;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (hasInteractiveControls(cur)) {
+        if (!firstWithControls) firstWithControls = cur;
+        const blanks = findBlanks(cur);
+        if (!blanks.length || findWordBankTiles(cur, blanks).length >= 2) {
+          return cur;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    if (firstWithControls) return firstWithControls;
+
+    // 3. If user highlighted the heading/directions right above an active question (e.g. "Quick Check"
+    //    or activity title), check the main question region on the page.
+    const main = el.closest('main, [role="main"], .activity-content, #content') || document.body;
+    if (main && hasInteractiveControls(main)) {
+      const blanks = findBlanks(main);
+      if (blanks.length) {
+        let holder = blanks[0].parentElement;
+        while (holder && holder !== main) {
+          if (findWordBankTiles(holder, blanks).length >= 2) return holder;
+          holder = holder.parentElement;
+        }
+      }
+      return main;
+    }
+    return null;
+  }
+
+  function buildContextHeader(ctx) {
+    const bits = [];
+    if (ctx.book) bits.push(`Textbook: ${ctx.book}`);
+    if (ctx.activityTitle) bits.push(`Activity: ${ctx.activityTitle}`);
+    if (ctx.subHeading && ctx.subHeading !== ctx.activityTitle) bits.push(`Section: ${ctx.subHeading}`);
+    if (ctx.isVideoContext) bits.push('Note: This is a VHL Central Spanish video/context activity. Use the web search results if provided to match the exact VHL Central answer.');
+    return bits.join('\n');
+  }
+
+  function buildSearchQuery(ctx, questionText, options = []) {
+    const qSnippet = clean(questionText).replace(/\[BLANK\]/g, ' ').replace(/\s+/g, ' ').slice(0, 110);
+    const optSnippet = options.slice(0, 3).join(' ').slice(0, 50);
+    return clean(`VHL Central ${ctx.book} ${ctx.activityTitle} ${qSnippet} ${optSnippet}`).slice(0, 220);
+  }
+
+  function extractVhlQuestion(root) {
+    if (!root) return null;
+    const ctx = pageContext(root);
+    const header = buildContextHeader(ctx);
+
+    // 1. Word bank / click-to-place blanks (Quick Check, interactive video popups, click-matching).
+    const blanks = findBlanks(root);
+    if (blanks.length) {
+      let bankRoot = root;
+      let tiles = findWordBankTiles(bankRoot, blanks);
+      // If blanks are in a row and the shared word bank is in a parent container, climb up once or twice.
+      let climb = root.parentElement;
+      while (tiles.length < 2 && climb && climb !== document.body) {
+        const candidate = findWordBankTiles(climb, blanks);
+        if (candidate.length >= 2) { bankRoot = climb; tiles = candidate; break; }
+        climb = climb.parentElement;
+      }
+      if (tiles.length >= 2) {
+        const labels = tiles.map(t => clean(t.innerText || t.textContent || ''));
+        const promptText = extractPromptText(root, tiles);
+        const lines = labels.map((label, i) => `${letterOf(i)}) ${label}`);
+        const instruction = blanks.length === 1
+          ? 'Reply with ONLY the exact word/phrase from the word bank that goes in [BLANK]. No explanation, no quotes.'
+          : `Reply with ONLY the exact word/phrase from the word bank for each [BLANK], one per line in order (${blanks.length} lines total). No numbering, no explanation.`;
+        const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nWord bank:\n${lines.join('\n')}`;
+        return {
+          kind: 'wordbank',
+          fingerprint: `vhl:wb:${promptText}\n${labels.join('|')}`,
+          prompt,
+          blanks,
+          tiles,
+          labels,
+          webSearch: ctx.isVideoContext,
+          searchQuery: buildSearchQuery(ctx, promptText, labels),
+          effort: 'low',
+        };
+      }
+    }
+
+    // 2. Radio / Checkbox inputs (including ARIA roles).
+    const radios = [...root.querySelectorAll('input[type="radio"], [role="radio"]')].filter(isVisible);
+    const checks = radios.length ? [] : [...root.querySelectorAll('input[type="checkbox"], [role="checkbox"]')].filter(isVisible);
+    const choices = radios.length ? radios : checks;
+    if (choices.length >= 2) {
+      const kind = radios.length ? 'radio' : 'checkbox';
+      const labels = choices.map(choiceLabel);
+      const lines = labels.map((label, i) => `${letterOf(i)}) ${label}`);
+      const promptText = extractPromptText(root, choices.map(c => c.closest('label') || c));
+      const instruction = kind === 'radio'
+        ? 'Reply with ONLY the letter of the correct choice (e.g. A). Nothing else.'
+        : 'Reply with ONLY the letters of every correct choice, one per line. Nothing else.';
+      const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nChoices:\n${lines.join('\n')}`;
+      return {
+        kind,
+        fingerprint: `vhl:${kind}:${promptText}\n${lines.join('\n')}`,
+        prompt,
+        inputs: choices,
+        labels,
+        webSearch: ctx.isVideoContext,
+        searchQuery: buildSearchQuery(ctx, promptText, labels),
+        effort: 'low',
+      };
+    }
+
+    // 3. Dropdowns / select-based matching.
+    const menus = [...root.querySelectorAll('select')].filter(s => isVisible(s) && [...s.options].some(o => !BLANK_OPTION.test(clean(o.text || o.value))));
+    if (menus.length) {
+      const promptText = extractPromptText(root);
+      const parts = menus.map((menu, i) => {
+        const row = menu.closest('tr, li, .matching-row, .question-row, .item, div');
+        const rowText = clean(row ? extractPromptText(row, [menu]) : '') || `Blank ${i + 1}`;
+        const opts = [...menu.options].map(o => clean(o.text || o.value)).filter(t => t && !BLANK_OPTION.test(t));
+        return `${i + 1}. ${rowText} -> ${opts.map((o, j) => `${letterOf(j)}) ${o}`).join('  ')}`;
+      });
+      const instruction = menus.length === 1
+        ? 'Reply with ONLY the letter of the correct option (e.g. A). Nothing else.'
+        : `Reply with ONLY one letter per line, in order for items 1 to ${menus.length}. Nothing else.`;
+      const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nDropdowns:\n${parts.join('\n')}`;
+      return {
+        kind: 'dropdown',
+        fingerprint: `vhl:dd:${promptText}\n${parts.join('\n')}`,
+        prompt,
+        menus,
+        webSearch: ctx.isVideoContext,
+        searchQuery: buildSearchQuery(ctx, promptText),
+        effort: 'low',
+      };
+    }
+
+    // 4. Text / fill-in-the-blank answer fields (preserving Spanish accents).
+    const fields = [...root.querySelectorAll('input, textarea, [contenteditable="true"]')].filter(el => {
+      if (el.isContentEditable) return isVisible(el);
+      if (!usableInput(el)) return false;
+      const type = String(el.type || '').toLowerCase();
+      return !['radio', 'checkbox'].includes(type);
+    });
+    if (fields.length) {
+      const promptText = extractPromptText(root);
+      const instruction = fields.length === 1
+        ? 'Reply with ONLY the exact Spanish/English text to type into [BLANK] (include proper Spanish accents like á, é, í, ó, ú, ñ, ü when required). No quotes, no explanation.'
+        : `Reply with ONLY the exact text to type into each [BLANK], one per line in order (${fields.length} lines total). Include proper Spanish accents (á, é, í, ó, ú, ñ, ü). No numbering, no quotes, no explanation.`;
+      const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nBlanks: ${fields.length}`;
+      return {
+        kind: 'text',
+        fingerprint: `vhl:txt:${promptText}\n${fields.length}`,
+        prompt,
+        fields,
+        webSearch: ctx.isVideoContext,
+        searchQuery: buildSearchQuery(ctx, promptText),
+        effort: 'low',
+      };
+    }
+
+    // 5. Clickable choice buttons without radios or blanks (e.g. Cierto / Falso or button MC in video popups).
+    const buttons = [...root.querySelectorAll('button, [role="button"]')].filter(el => {
+      if (!isVisible(el) || el.disabled) return false;
+      const text = clean(el.innerText || el.textContent || '');
+      return Boolean(text) && text.length <= 140 && !CHROME_BUTTON.test(text);
+    });
+    if (buttons.length >= 2 && buttons.length <= 8) {
+      const labels = buttons.map(b => clean(b.innerText || b.textContent || ''));
+      const lines = labels.map((label, i) => `${letterOf(i)}) ${label}`);
+      const promptText = extractPromptText(root, buttons);
+      const prompt = `Reply with ONLY the letter of the correct choice (e.g. A). Nothing else.\n\n${header ? `${header}\n\n` : ''}Question:\n${promptText}\n\nChoices:\n${lines.join('\n')}`;
+      return {
+        kind: 'buttons',
+        fingerprint: `vhl:btn:${promptText}\n${lines.join('\n')}`,
+        prompt,
+        buttons,
+        labels,
+        webSearch: ctx.isVideoContext,
+        searchQuery: buildSearchQuery(ctx, promptText, labels),
+        effort: 'low',
+      };
+    }
+
+    return null;
+  }
+
+  function matchLabelIndex(labels, rawAnswer) {
+    const raw = clean(rawAnswer).replace(/^["'`]+|["'`]+$/g, '').replace(/^\d+[.)]\s*/, '');
+    if (!raw) return -1;
+    const lower = raw.toLowerCase();
+    const folded = foldAccents(raw);
+
+    // 1. Exact case-insensitive match
+    let idx = labels.findIndex(l => clean(l).toLowerCase() === lower);
+    if (idx >= 0) return idx;
+
+    // 2. Exact accent-folded match
+    idx = labels.findIndex(l => foldAccents(l) === folded);
+    if (idx >= 0) return idx;
+
+    // 3. Letter prefix ("B", "B)", "B. tienen")
+    const letter = raw.match(/^(?:the\s+)?(?:answer\s*(?:is|:)\s*)?([A-Z])(?:[).:\s]|$)/i);
+    if (letter) {
+      const li = letter[1].toUpperCase().charCodeAt(0) - 65;
+      if (li >= 0 && li < labels.length) return li;
+    }
+
+    // 4. Strip leading "A) " / "Answer: " and re-match
+    const stripped = raw.replace(/^(?:the\s+)?(?:answer\s*(?:is|:)\s*)/i, '').replace(/^[A-Z][).:\s]\s*/i, '').trim();
+    if (stripped) {
+      const sf = foldAccents(stripped);
+      idx = labels.findIndex(l => foldAccents(l) === sf);
+      if (idx >= 0) return idx;
+    }
+
+    // 5. Substring match if unique
+    const partial = labels.map((l, i) => ({i, f: foldAccents(l)})).filter(x => x.f && (folded.includes(x.f) || x.f.includes(folded)));
+    if (partial.length === 1) return partial[0].i;
+    return -1;
+  }
+
+  function parseReplyLines(reply) {
+    return String(reply || '')
+      .replace(/\r/g, '')
+      .split('\n')
+      .map(line => line.replace(/^[\s>*-]+/, '').replace(/^(?:answer|fill)\s*:\s*/i, '').trim())
+      .filter(line => line && !/^steps?:/i.test(line));
+  }
+
+  function clickElement(el) {
+    if (!el) return;
+    const rect = el.getBoundingClientRect?.() || {left: 0, top: 0, width: 0, height: 0};
+    const clientX = rect.left + rect.width / 2;
+    const clientY = rect.top + rect.height / 2;
+    const opts = {bubbles: true, cancelable: true, view: window, clientX, clientY, button: 0};
+    try { el.dispatchEvent(new PointerEvent('pointerdown', {...opts, isPrimary: true})); } catch {}
+    try { el.dispatchEvent(new MouseEvent('mousedown', opts)); } catch {}
+    try { el.focus?.({preventScroll: true}); } catch {}
+    try { el.dispatchEvent(new PointerEvent('pointerup', {...opts, isPrimary: true})); } catch {}
+    try { el.dispatchEvent(new MouseEvent('mouseup', opts)); } catch {}
+    try { el.click(); } catch {}
+  }
+
+  function dragDropFallback(source, target) {
+    try {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', clean(source.innerText || source.textContent || ''));
+      source.dispatchEvent(new DragEvent('dragstart', {bubbles: true, cancelable: true, dataTransfer: dt}));
+      target.dispatchEvent(new DragEvent('dragenter', {bubbles: true, cancelable: true, dataTransfer: dt}));
+      target.dispatchEvent(new DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: dt}));
+      target.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt}));
+      source.dispatchEvent(new DragEvent('dragend', {bubbles: true, cancelable: true, dataTransfer: dt}));
+    } catch {}
+  }
+
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  function typeTextField(field, value) {
+    const written = clean(value).replace(/^["'`]+|["'`]+$/g, '');
+    if (field.isContentEditable) {
+      field.focus?.({preventScroll: true});
+      field.textContent = written;
+      field.dispatchEvent(new Event('input', {bubbles: true}));
+      field.dispatchEvent(new Event('change', {bubbles: true}));
+      field.blur?.();
+      return;
+    }
+    field.focus?.({preventScroll: true});
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set;
+    if (setter) setter.call(field, written);
+    else field.value = written;
+    field.dispatchEvent(new Event('input', {bubbles: true}));
+    field.dispatchEvent(new Event('change', {bubbles: true}));
+    field.dispatchEvent(new KeyboardEvent('keyup', {bubbles: true, key: written.slice(-1) || 'a'}));
+    field.blur?.();
+  }
+
+  async function applyVhlReply(extracted, reply) {
+    const lines = parseReplyLines(reply);
+    if (!lines.length) return false;
+
+    if (extracted.kind === 'wordbank') {
+      let placed = 0;
+      const usedTiles = new Set();
+      for (let i = 0; i < extracted.blanks.length; i++) {
+        const answer = lines[i] ?? (extracted.blanks.length === 1 ? lines[0] : '');
+        if (!answer) continue;
+        // Prefer an unused tile first, then any matching tile.
+        let tileIdx = -1;
+        const availableLabels = extracted.labels.map((l, idx) => usedTiles.has(idx) ? '' : l);
+        tileIdx = matchLabelIndex(availableLabels, answer);
+        if (tileIdx < 0) tileIdx = matchLabelIndex(extracted.labels, answer);
+        if (tileIdx < 0) continue;
+
+        const tile = extracted.tiles[tileIdx];
+        const blank = extracted.blanks[i];
+        const beforeText = clean(blank.innerText || blank.textContent || '');
+        // Click the option tile, then click the target blank box!
+        clickElement(tile);
+        await sleep(70);
+        clickElement(blank);
+        await sleep(70);
+        const afterText = clean(blank.innerText || blank.textContent || '');
+        if (afterText === beforeText && !afterText.toLowerCase().includes(foldAccents(extracted.labels[tileIdx]).slice(0, 3))) {
+          dragDropFallback(tile, blank);
+          await sleep(50);
+        }
+        usedTiles.add(tileIdx);
+        placed++;
+      }
+      return placed > 0;
+    }
+
+    if (extracted.kind === 'radio') {
+      const idx = lines.map(line => matchLabelIndex(extracted.labels, line)).find(i => i >= 0);
+      if (idx == null || idx < 0) return false;
+      const input = extracted.inputs[idx];
+      clickElement(input.closest('label') || input);
+      if (typeof input.checked === 'boolean' && !input.checked) {
+        input.checked = true;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+      return true;
+    }
+
+    if (extracted.kind === 'checkbox') {
+      const pieces = lines.flatMap(l => l.split(/\s*(?:,|;|\||\/|\band\b)\s*/i)).map(clean).filter(Boolean);
+      const wanted = new Set(pieces.map(p => matchLabelIndex(extracted.labels, p)).filter(i => i >= 0));
+      if (!wanted.size) return false;
+      extracted.inputs.forEach((input, idx) => {
+        const isChecked = input.checked === true || input.getAttribute('aria-checked') === 'true';
+        if (isChecked !== wanted.has(idx)) clickElement(input.closest('label') || input);
+      });
+      return true;
+    }
+
+    if (extracted.kind === 'dropdown') {
+      let ok = 0;
+      let answers = lines;
+      if (answers.length === 1 && extracted.menus.length > 1) {
+        const parts = answers[0].split(/\s*(?:,|;|\||\/)\s*/).filter(Boolean);
+        if (parts.length === extracted.menus.length) answers = parts;
+      }
+      extracted.menus.forEach((menu, i) => {
+        const opts = [...menu.options].filter(o => !BLANK_OPTION.test(clean(o.text || o.value)));
+        const labels = opts.map(o => clean(o.text || o.value));
+        const idx = matchLabelIndex(labels, answers[i] || '');
+        if (idx < 0) return;
+        opts[idx].selected = true;
+        menu.value = opts[idx].value;
+        menu.dispatchEvent(new Event('input', {bubbles: true}));
+        menu.dispatchEvent(new Event('change', {bubbles: true}));
+        ok++;
+      });
+      return ok > 0;
+    }
+
+    if (extracted.kind === 'text') {
+      let wrote = 0;
+      extracted.fields.forEach((field, i) => {
+        const line = lines[i];
+        if (!line) return;
+        typeTextField(field, line.replace(/^(?:the\s+)?answer\s*(?:is|:)\s*/i, ''));
+        wrote++;
+      });
+      return wrote > 0;
+    }
+
+    if (extracted.kind === 'buttons') {
+      const idx = lines.map(line => matchLabelIndex(extracted.labels, line)).find(i => i >= 0);
+      if (idx == null || idx < 0) return false;
+      clickElement(extracted.buttons[idx]);
+      return true;
+    }
+
+    return false;
+  }
+
+  globalThis.__auraVhl = {
+    findVhlQuestionContainer,
+    extractVhlQuestion,
+    applyVhlReply,
+    matchLabelIndex,
+    parseReplyLines,
+  };
+})();

@@ -30,6 +30,7 @@ $ESBUILD src/popup/pilot.js --bundle --format=esm $FLAGS --outfile="$BUILD/src/p
 $ESBUILD src/options/options.js --bundle --format=esm $FLAGS --outfile="$BUILD/src/options/options.js"
 $ESBUILD src/content/canvas-mc.js $FLAGS --outfile="$BUILD/src/content/canvas-mc.js"
 $ESBUILD src/content/gforms-solver.js $FLAGS --outfile="$BUILD/src/content/gforms-solver.js"
+$ESBUILD src/content/vhl-solver.js $FLAGS --outfile="$BUILD/src/content/vhl-solver.js"
 $ESBUILD src/content/bootstrap.js $FLAGS --outfile="$BUILD/src/content/bootstrap.js"
 $ESBUILD src/content/region-pick.js $FLAGS --outfile="$BUILD/src/content/region-pick.js"
 $ESBUILD src/popup/popup.css $FLAGS --loader:.css=css --outfile="$BUILD/src/popup/popup.css"

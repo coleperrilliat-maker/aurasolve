@@ -40,7 +40,7 @@ test('gate stays out of the way until sign-in or a plan is required, and ignores
   fail=true;await gate.refresh();assert.equal(nodes['access-content'].inert,true);
   assert.match(nodes['gate-title'].textContent,/Unable/);assert.equal(nodes['gate-retry'].hidden,false);
   fail=false;reply={signedIn:true,paywall:true,paid:false,freeLeft:0,freeTotal:10,email:'test@example.com'};
-  await gate.refresh();assert.equal(nodes['access-content'].inert,true);assert.equal(nodes['gate-title'].textContent,'Upgrade to Pro');assert.equal(nodes['gate-login'].textContent,'Upgrade');
+  await gate.refresh();assert.equal(nodes['access-content'].inert,true);assert.equal(nodes['gate-title'].textContent,'Upgrade to Pro');assert.equal(nodes['gate-login'].textContent,'Upgrade to Pro');
   await gate.login();assert.deepEqual(sentMessages.at(-1),{type:'startCheckout',plan:'weekly'});
   // Returning from checkout unlocks automatically via auraAccountUpdated storage notification.
   reply={signedIn:true,paywall:true,paid:true,email:'test@example.com'};

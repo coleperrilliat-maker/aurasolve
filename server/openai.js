@@ -302,7 +302,36 @@ export async function solveWithOpenAI(snapshot,mode,requestedModel,signal,reques
 const IMAGE_URL = /^data:image\/(jpeg|png);base64,/;
 // Free-form chat and screenshot solves. Plain text out, rendered with the tutor's
 // LaTeX and bullet conventions in the panel.
-export async function askOpenAI({messages, image, solve, effort}, signal) {
+async function fetchWebSnippets(query, signal) {
+  const cleanQuery = String(query || "").replace(/\s+/g, " ").trim().slice(0, 220);
+  if (!cleanQuery) return "";
+  try {
+    const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(cleanQuery)}`;
+    const res = await fetch(url, {
+      method: "GET",
+      signal: signal || AbortSignal.timeout(8000),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9,es;q=0.8",
+      },
+    });
+    if (!res.ok) return "";
+    const html = await res.text();
+    const strip = s => s.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+    const titles = [...html.matchAll(/class="result__a"[^>]*>([\s\S]*?)<\/a>/gi)].map(m => strip(m[1]));
+    const snippets = [...html.matchAll(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div|span)>/gi)].map(m => strip(m[1]));
+    const out = [];
+    for (let i = 0; i < Math.min(5, Math.max(titles.length, snippets.length)); i++) {
+      const line = [titles[i], snippets[i]].filter(Boolean).join(" — ");
+      if (line) out.push(`- ${line.slice(0, 320)}`);
+    }
+    return out.join("\n").slice(0, 1800);
+  } catch {
+    return "";
+  }
+}
+
+export async function askOpenAI({messages, image, solve, effort, webSearch, searchQuery}, signal) {
   const apiKey = requireApiKey();
   const history = (Array.isArray(messages) ? messages : []).slice(-12)
     .map(message => ({role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content ?? "").slice(0, 4000)}))
@@ -310,10 +339,25 @@ export async function askOpenAI({messages, image, solve, effort}, signal) {
   if (!history.length || history.at(-1).role !== "user") throw new Error("Ask a question first.");
   const picture = typeof image === "string" && image.length < 3_500_000 && IMAGE_URL.test(image) ? image : null;
   if (image && !picture) throw new Error("The screenshot is invalid or too large. Make the browser window smaller and try again.");
+
+  // Keep the same configured AI (DeepSeek), enriching the prompt with web search snippets
+  // when webSearch is requested (e.g. VHL Central video/Fotonovela context questions).
+  if (webSearch) {
+    const q = String(searchQuery || history.at(-1).content).slice(0, 220);
+    const snippets = await fetchWebSnippets(q, signal);
+    if (snippets) {
+      history[history.length - 1] = {
+        ...history.at(-1),
+        content: `${history.at(-1).content}\n\nWeb search results for context:\n${snippets}`,
+      };
+    }
+  }
+
   const input = history.map((message, index) => index === history.length - 1 && picture
     ? {role: "user", content: [{type: "input_text", text: message.content}, {type: "input_image", image_url: picture, detail: "high"}]}
     : message);
   const requested = EFFORTS.includes(effort) ? effort : (solve || picture ? "medium" : "low");
+
   let last;
   for (const model of modelChain(pickModel(), backupModel())) {
     const {effort, reasoning} = reasoningFor(model, requested);

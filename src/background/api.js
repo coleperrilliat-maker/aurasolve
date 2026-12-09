@@ -69,8 +69,8 @@ export async function solve(snapshot, mode, settings, signal) {
   return data.solution;
 }
 
-export async function ask(messages, image, solve, signal, effort) {
-  const response = await callApi("/api/v1/ask", {messages, image: image || undefined, solve: Boolean(solve), ...(effort ? {effort} : {})}, signal);
+export async function ask(messages, image, solve, signal, effort, {webSearch = false, searchQuery = ""} = {}) {
+  const response = await callApi("/api/v1/ask", {messages, image: image || undefined, solve: Boolean(solve), ...(effort ? {effort} : {}), ...(webSearch ? {webSearch: true, ...(searchQuery ? {searchQuery} : {})} : {})}, signal);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) { if (data.code === 'paywall') accessCache = null; throw Object.assign(new Error(data.error || (response.status === 429 ? "AuraSolve is busy. Wait a moment and try again." : `AuraSolve request failed (${response.status}).`)), {code: data.code}); }
   if (!data.reply) throw new Error("AuraSolve returned an empty reply.");
