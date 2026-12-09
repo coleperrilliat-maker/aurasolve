@@ -798,13 +798,22 @@
         let best = null;
         while (cur && cur !== scope && cur !== document.body) {
           const others = fields.filter(f => f !== field && cur.contains(f));
-          if (others.length > 0) break;
+          if (others.length > 0) {
+            // Multi-blank question row (e.g. "6. Claudia tiene [__] porque debe [__] pronto a casa."):
+            // if this container holds 2+ inline blanks from one sentence (not the whole page), keep it!
+            if (!best && others.length < fields.length - 1 && clean(cur.innerText || '').length > 0) {
+              best = cur;
+            }
+            break;
+          }
           if (clean(cur.innerText || '').length > 0) best = cur;
           cur = cur.parentElement;
         }
         if (best && !rows.includes(best)) rows.push(best);
       }
-      if (rows.length >= 2) return rows;
+      // Deduplicate nested rows just in case.
+      const deduped = rows.filter(r => !rows.some(other => other !== r && other.contains(r)));
+      if (deduped.length >= 2) return deduped;
     }
 
     if (items.length === 1) return items;
@@ -956,9 +965,15 @@
           : item.kind === 'dropdown' ? item.menus.length
             : item.kind === 'text' ? item.fields.length
               : 1;
-      const itemReply = multiCount > 1 && rawAns.includes('|')
-        ? rawAns.split(/\s*\|\s*/).map(clean).filter(Boolean).join('\n')
-        : rawAns;
+      let itemReply = rawAns;
+      if (multiCount > 1) {
+        if (rawAns.includes('|')) {
+          itemReply = rawAns.split(/\s*\|\s*/).map(clean).filter(Boolean).join('\n');
+        } else {
+          const alt = rawAns.split(/\s*(?:,|;|\/)\s*/).map(clean).filter(Boolean);
+          if (alt.length === multiCount) itemReply = alt.join('\n');
+        }
+      }
       const ok = await applyVhlReply(item, itemReply);
       if (ok) appliedCount++;
     }
