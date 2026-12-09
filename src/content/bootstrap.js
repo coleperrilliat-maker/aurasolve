@@ -26,7 +26,16 @@
     window.addEventListener('keydown', event => {
       if (!event || event.repeat || event.altKey || event.isComposing) return;
       if (!(event.metaKey || event.ctrlKey) || !event.shiftKey) return;
-      if (String(event.key || '').toLowerCase() !== 'x' && event.code !== 'KeyX') return;
+      const key = String(event.key || '').toLowerCase();
+      if (key === 'a' || event.code === 'KeyA') {
+        if (/(^|\.)vhlcentral\.com$/i.test(location.hostname) && globalThis.__auraSolveVhlPage) {
+          event.preventDefault();
+          event.stopPropagation();
+          globalThis.__auraSolveVhlPage();
+        }
+        return;
+      }
+      if (key !== 'x' && event.code !== 'KeyX') return;
       event.preventDefault();
       event.stopPropagation();
       globalThis.__auraLastShortcut = Date.now();
@@ -501,6 +510,37 @@
       const applied = await withPreservedSelection(savedSelection, expectedVersion, () => vhl.applyVhlReply(extracted, reply));
       if (applied) mcCache.set(extracted.fingerprint, reply);
     };
+    let vhlPagePending = false;
+    const solveVhlPage = async () => {
+      if (!isVhlHost || vhlPagePending) return;
+      const vhl = globalThis.__auraVhl;
+      if (!vhl?.extractVhlPage) return;
+      const extracted = vhl.extractVhlPage();
+      if (!extracted) return;
+      vhlPagePending = true;
+      try {
+        let reply = mcCache.get(extracted.fingerprint);
+        if (!reply) {
+          const response = await chrome.runtime.sendMessage({
+            type: 'quickSolve',
+            prompt: extracted.prompt,
+            effort: extracted.effort || 'high',
+            webSearch: extracted.webSearch,
+            searchQuery: extracted.searchQuery,
+          });
+          checkResponse(response);
+          reply = String(response.data?.reply || '').trim();
+          if (!reply) throw new Error('AuraSolve did not return an answer.');
+        }
+        const applied = await vhl.applyVhlPageReply(extracted, reply);
+        if (applied) mcCache.set(extracted.fingerprint, reply);
+      } catch (error) {
+        console.warn('AuraSolve:', error?.message || error);
+      } finally {
+        vhlPagePending = false;
+      }
+    };
+    globalThis.__auraSolveVhlPage = solveVhlPage;
     const hostName = typeof location !== 'undefined' ? location.hostname : '';
     const hostPort = typeof location !== 'undefined' ? location.port : '';
     const pathName = typeof location !== 'undefined' ? location.pathname || '' : '';

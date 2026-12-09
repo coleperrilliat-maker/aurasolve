@@ -321,11 +321,11 @@ async function fetchWebSnippets(query, signal) {
     const titles = [...html.matchAll(/class="result__a"[^>]*>([\s\S]*?)<\/a>/gi)].map(m => strip(m[1]));
     const snippets = [...html.matchAll(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div|span)>/gi)].map(m => strip(m[1]));
     const out = [];
-    for (let i = 0; i < Math.min(5, Math.max(titles.length, snippets.length)); i++) {
+    for (let i = 0; i < Math.min(8, Math.max(titles.length, snippets.length)); i++) {
       const line = [titles[i], snippets[i]].filter(Boolean).join(" — ");
-      if (line) out.push(`- ${line.slice(0, 320)}`);
+      if (line) out.push(`- ${line.slice(0, 360)}`);
     }
-    return out.join("\n").slice(0, 1800);
+    return out.join("\n").slice(0, 2800);
   } catch {
     return "";
   }
@@ -334,21 +334,21 @@ async function fetchWebSnippets(query, signal) {
 export async function askOpenAI({messages, image, solve, effort, webSearch, searchQuery}, signal) {
   const apiKey = requireApiKey();
   const history = (Array.isArray(messages) ? messages : []).slice(-12)
-    .map(message => ({role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content ?? "").slice(0, 4000)}))
+    .map(message => ({role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content ?? "").slice(0, 12000)}))
     .filter(message => message.content.trim());
   if (!history.length || history.at(-1).role !== "user") throw new Error("Ask a question first.");
   const picture = typeof image === "string" && image.length < 3_500_000 && IMAGE_URL.test(image) ? image : null;
   if (image && !picture) throw new Error("The screenshot is invalid or too large. Make the browser window smaller and try again.");
 
   // Keep the same configured AI (DeepSeek), enriching the prompt with web search snippets
-  // when webSearch is requested (e.g. VHL Central video/Fotonovela context questions).
+  // when webSearch is requested (e.g. VHL Central reading/video/Fotonovela context questions).
   if (webSearch) {
     const q = String(searchQuery || history.at(-1).content).slice(0, 220);
     const snippets = await fetchWebSnippets(q, signal);
     if (snippets) {
       history[history.length - 1] = {
         ...history.at(-1),
-        content: `${history.at(-1).content}\n\nWeb search results for context:\n${snippets}`,
+        content: `${history.at(-1).content}\n\nOnline VHL Central answer references (from web search):\n${snippets}`,
       };
     }
   }

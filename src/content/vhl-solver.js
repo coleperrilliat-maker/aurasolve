@@ -16,7 +16,7 @@
   const letterOf = index => String.fromCharCode(65 + index);
   const BLANK_OPTION = /^(?:select|choose|selecciona|elige|\[\s*(?:select|choose)\s*\]|--\s*(?:select|choose)\s*--|-+)$/i;
   const CHROME_BUTTON = /^(?:next activity|previous activity|submit|save|save draft|check|check answers?|reset|try again|video|info|assignment list|return to dashboard|return to homepage|tech support chat|textbook|skip to main content|close|cancel|ok|continue|play|pause|mute|unmute|fullscreen|captions?|subtitles?|transcript|audio|help|settings|account|chat)$/i;
-  const CONTEXT_ACTIVITY_HINT = /\b(fotonovela|flash cultura|panorama|en pantalla|videoblog|cortometraje|escucha|listening|di[aá]logo|cultura|lectura|comprensi[oó]n|historia|episodio)\b/i;
+  const CONTEXT_ACTIVITY_HINT = /\b(lectura|leer|reading|art[ií]culo|texto|pasaje|passage|adelante|fotonovela|flash cultura|panorama|en pantalla|videoblog|cortometraje|escucha|listening|di[aá]logo|cultura|comprensi[oó]n|historia|episodio)\b/i;
   const GRAMMAR_DRILL_HINT = /\b(grammar tutorial|present tense|preterite|imperfect|future tense|conditional|subjunctive|ser and estar|tener and venir|saber and conocer|por and para|pronouns?|adjectives?|articles?|conjugat|forms? of the verbs?|correct form of the verb)\b/i;
 
   function isVisible(el) {
@@ -251,8 +251,8 @@
     // 1. Prefer known VHL question / modal / item wrappers if they contain controls.
     const explicit = el.closest?.('[role="dialog"], .modal, .quick-check, .question-container, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]');
     if (explicit && hasInteractiveControls(explicit)) {
-      // If inside a list of multiple questions, narrow down to the specific question item containing `el`.
-      const item = el.closest?.('li, .question-item, .question, [data-question-id], [data-item-id]');
+      // If inside a list or table of multiple questions, narrow down to the specific question item containing `el`.
+      const item = el.closest?.('li, tr, .question-item, .question, .item, [data-question-id], [data-item-id]');
       if (item && explicit.contains(item) && hasInteractiveControls(item)) return item;
       return explicit;
     }
@@ -295,14 +295,16 @@
     if (ctx.book) bits.push(`Textbook: ${ctx.book}`);
     if (ctx.activityTitle) bits.push(`Activity: ${ctx.activityTitle}`);
     if (ctx.subHeading && ctx.subHeading !== ctx.activityTitle) bits.push(`Section: ${ctx.subHeading}`);
-    if (ctx.isVideoContext) bits.push('Note: This is a VHL Central Spanish video/context activity. Use web search snippets only if they match this exact question; otherwise rely on the question text and standard Spanish.');
+    if (ctx.isVideoContext) {
+      bits.push('Note: This is a VHL Central reading/video/context activity. Look at the online web search answers provided below to verify the exact VHL Central answers for this reading/activity, and use them together with the question text.');
+    }
     return bits.join('\n');
   }
 
   function buildSearchQuery(ctx, questionText, options = []) {
-    const qSnippet = clean(questionText).replace(/\[BLANK\]/g, ' ').replace(/\s+/g, ' ').slice(0, 110);
-    const optSnippet = options.slice(0, 3).join(' ').slice(0, 50);
-    return clean(`VHL Central ${ctx.book} ${ctx.activityTitle} ${qSnippet} ${optSnippet}`).slice(0, 220);
+    const qSnippet = clean(questionText).replace(/\[BLANK\]/g, ' ').replace(/\s+/g, ' ').slice(0, 100);
+    const optSnippet = options.slice(0, 3).join(' ').slice(0, 40);
+    return clean(`VHL Central ${ctx.book} ${ctx.activityTitle} ${qSnippet} ${optSnippet} Quizlet answers`).slice(0, 220);
   }
 
   function extractVhlQuestion(root) {
@@ -639,11 +641,152 @@
     return false;
   }
 
+  function findAllVhlQuestionContainers() {
+    const scope =
+      document.querySelector('[aria-label="Questions"], .questions, .activity-questions, .c-activity-questions, .activity-content, main, [role="main"]') ||
+      document.body;
+    if (!scope || !hasInteractiveControls(scope)) return [];
+
+    // Collect candidate individual question items inside the activity area.
+    const raw = [
+      ...scope.querySelectorAll('li, tr, .question-item, .question, .activity-item, .c-activity-question, [data-question-id], [data-item-id]'),
+    ].filter(el => isVisible(el) && !el.closest('nav, header, footer, [aria-label="Account navigation"]') && hasInteractiveControls(el));
+
+    // Keep innermost containers that have controls (so a parent list wrapper isn't duplicated with its items).
+    const items = raw.filter(el => !raw.some(other => other !== el && el.contains(other)));
+    if (items.length >= 1) return items;
+
+    // Fallback: single whole-activity question container (e.g. paragraph cloze or single Quick Check).
+    return [scope];
+  }
+
+  function summarizeItemForPage(extracted, index) {
+    const num = index + 1;
+    // Strip the single-item instruction line so the page prompt stays compact and clean.
+    const body = String(extracted.prompt || '').replace(/^[^\n]+\n\n/, '').trim();
+    if (extracted.kind === 'wordbank') {
+      return `Item ${num} (wordbank, ${extracted.blanks.length} blank${extracted.blanks.length === 1 ? '' : 's'}):\n${body}`;
+    }
+    if (extracted.kind === 'radio') return `Item ${num} (single-choice radio):\n${body}`;
+    if (extracted.kind === 'checkbox') return `Item ${num} (multi-select checkbox):\n${body}`;
+    if (extracted.kind === 'dropdown') return `Item ${num} (dropdown, ${extracted.menus.length} menu${extracted.menus.length === 1 ? '' : 's'}):\n${body}`;
+    if (extracted.kind === 'text') return `Item ${num} (fill-in text, ${extracted.fields.length} blank${extracted.fields.length === 1 ? '' : 's'}):\n${body}`;
+    if (extracted.kind === 'buttons') return `Item ${num} (choice buttons):\n${body}`;
+    return `Item ${num}:\n${body}`;
+  }
+
+  function extractVhlPage() {
+    const containers = findAllVhlQuestionContainers();
+    if (!containers.length) return null;
+
+    const items = [];
+    for (const root of containers) {
+      const extracted = extractVhlQuestion(root);
+      if (extracted) items.push(extracted);
+    }
+    if (!items.length) return null;
+
+    const ctx = pageContext(containers[0]);
+    const header = buildContextHeader(ctx);
+
+    if (items.length === 1) {
+      const single = items[0];
+      return {
+        items,
+        fingerprint: `vhl:page:${single.fingerprint}`,
+        prompt: single.prompt,
+        webSearch: single.webSearch || ctx.isVideoContext,
+        searchQuery: single.searchQuery,
+        effort: 'high',
+      };
+    }
+
+    const sections = items.map((item, i) => summarizeItemForPage(item, i)).join('\n\n');
+    const instruction = [
+      `You are solving an entire VHL Central Spanish activity (${items.length} items) in ONE response.`,
+      `Reply with ONLY ${items.length} lines in the exact format \`1: <answer>\`, \`2: <answer>\`, ..., \`${items.length}: <answer>\`.`,
+      '- For single-choice radio / dropdown / choice-button items: give ONLY the letter (e.g. A) or exact choice text.',
+      '- For checkbox items: give the letters separated by commas (e.g. A, C).',
+      '- For word-bank or fill-in-the-blank items: give the exact Spanish/English word or phrase with proper accents (á, é, í, ó, ú, ñ, ü).',
+      '- If a single item has multiple blanks or dropdowns, separate its answers on that same line with ` | ` in order.',
+      '- Check Spanish subject-verb agreement, person, number, gender, and context carefully. No explanations, no quotes, no extra text.',
+    ].join('\n');
+
+    const prompt = `${instruction}\n\n${header ? `${header}\n\n` : ''}${sections}`;
+    const firstQuery = items[0]?.searchQuery || buildSearchQuery(ctx, sections.slice(0, 120));
+    return {
+      items,
+      fingerprint: `vhl:page:${items.map(it => it.fingerprint).join('||')}`,
+      prompt,
+      webSearch: ctx.isVideoContext || items.some(it => it.webSearch),
+      searchQuery: firstQuery,
+      effort: 'high',
+    };
+  }
+
+  function parsePageReply(reply, count) {
+    const rawLines = String(reply || '')
+      .replace(/\r/g, '')
+      .split('\n')
+      .map(l => l.replace(/^[\s>*-]+/, '').trim())
+      .filter(Boolean);
+    const byIndex = new Array(count).fill('');
+
+    // 1. Prefer explicit numbered lines: "1: answer", "2) answer", "3. answer"
+    let matchedNumbered = 0;
+    for (const line of rawLines) {
+      const m = line.match(/^(?:item\s*)?(\d{1,3})\s*[:.)\-]\s*(.+)$/i);
+      if (!m) continue;
+      const idx = Number(m[1]) - 1;
+      if (idx >= 0 && idx < count && !byIndex[idx]) {
+        byIndex[idx] = m[2].trim();
+        matchedNumbered++;
+      }
+    }
+    if (matchedNumbered > 0) return byIndex;
+
+    // 2. Fallback: positional lines in order
+    for (let i = 0; i < Math.min(count, rawLines.length); i++) {
+      byIndex[i] = rawLines[i];
+    }
+    return byIndex;
+  }
+
+  async function applyVhlPageReply(extractedPage, reply) {
+    if (!extractedPage?.items?.length) return false;
+    if (extractedPage.items.length === 1) {
+      return applyVhlReply(extractedPage.items[0], reply);
+    }
+    const perItem = parsePageReply(reply, extractedPage.items.length);
+    let appliedCount = 0;
+    for (let i = 0; i < extractedPage.items.length; i++) {
+      const item = extractedPage.items[i];
+      const rawAns = perItem[i];
+      if (!rawAns) continue;
+      // Multi-blank / multi-dropdown items use ` | ` on their line -> expand to one answer per line.
+      const multiCount =
+        item.kind === 'wordbank' ? item.blanks.length
+          : item.kind === 'dropdown' ? item.menus.length
+            : item.kind === 'text' ? item.fields.length
+              : 1;
+      const itemReply = multiCount > 1 && rawAns.includes('|')
+        ? rawAns.split(/\s*\|\s*/).map(clean).filter(Boolean).join('\n')
+        : rawAns;
+      const ok = await applyVhlReply(item, itemReply);
+      if (ok) appliedCount++;
+    }
+    return appliedCount > 0;
+  }
+
   globalThis.__auraVhl = {
     findVhlQuestionContainer,
+    findAllVhlQuestionContainers,
     extractVhlQuestion,
+    extractVhlPage,
     applyVhlReply,
+    applyVhlPageReply,
     matchLabelIndex,
     parseReplyLines,
+    parsePageReply,
   };
 })();

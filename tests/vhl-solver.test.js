@@ -31,3 +31,19 @@ test('vhl parseReplyLines strips prefixes and blank lines', () => {
   assert.deepEqual([...vhl.parseReplyLines('Answer: tienen\n\nSteps:\n- plural')], ['tienen', 'plural']);
   assert.deepEqual([...vhl.parseReplyLines('- tiene\n- vienen')], ['tiene', 'vienen']);
 });
+
+test('vhl parsePageReply parses numbered whole-page answers and positional fallback', () => {
+  const vhl = loadVhlHelper();
+  assert.deepEqual(
+    [...vhl.parsePageReply('1: tengo\n2: B\n3: viene | tienes', 3)],
+    ['tengo', 'B', 'viene | tienes'],
+  );
+  assert.deepEqual(
+    [...vhl.parsePageReply('Item 1: A\nItem 2: está\nItem 3: C', 3)],
+    ['A', 'está', 'C'],
+  );
+  assert.deepEqual(
+    [...vhl.parsePageReply('tengo\ntiene', 2)],
+    ['tengo', 'tiene'],
+  );
+});
