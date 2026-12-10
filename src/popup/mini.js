@@ -41,6 +41,11 @@ const tutorialSteps = () => ([
     keys: true,
   },
   {
+    title: 'Page panel',
+    copy: 'The switch under Solve mode puts a panel on the homework page. Fill Full Page fills the fields, Screenshot drags a box, and the box at the bottom does what you type.',
+    keys: false,
+  },
+  {
     title: 'Remember the shortcut',
     copy: `Press ${keys} anytime in Chrome to turn Solve mode on or off — no need to open this popup.`,
     keys: true,
@@ -249,6 +254,14 @@ function drawHighlight() {
   }
   $('highlight-state').textContent = highlightOn ? 'On' : 'Off';
   $('home-highlight-state').textContent = highlightOn ? 'On · highlight a word to fill it' : `Off · ${keys}`;
+  drawCommand();
+}
+function drawCommand() {
+  for (const id of ['command-switch', 'home-command']) {
+    $(id)?.setAttribute('aria-checked', String(commandOn));
+  }
+  if ($('command-state')) $('command-state').textContent = commandOn ? 'On' : 'Off';
+  if ($('home-command-state')) $('home-command-state').textContent = commandOn ? 'On · panel is on this page' : 'Off';
 }
 function drawOverlay() {
   const buttons = overlay.showFill || overlay.showShot;
@@ -268,8 +281,16 @@ chrome.commands?.getAll?.().then(commands => {
 }).catch(() => {});
 $('shortcut').onclick = () => chrome.tabs.create({url: 'chrome://extensions/shortcuts'});
 let highlightOn = false;
+let commandOn = false;
 drawOverlay();
-if (tab?.id) highlightOn = Boolean((await sendExtension({type: 'highlightStatus', tabId: tab.id}).catch(() => ({on: false}))).on);
+if (tab?.id) {
+  const [highlight, command] = await Promise.all([
+    sendExtension({type: 'highlightStatus', tabId: tab.id}).catch(() => ({on: false})),
+    sendExtension({type: 'commandStatus', tabId: tab.id}).catch(() => ({on: false})),
+  ]);
+  highlightOn = Boolean(highlight.on);
+  commandOn = Boolean(command.on);
+}
 drawOverlay();
 if ($('buttons-switch')) $('buttons-switch').onclick = async () => {
   const show = !(overlay.showFill || overlay.showShot);
@@ -294,6 +315,14 @@ async function toggleHighlightShortcut() {
 }
 $('highlight-switch').onclick = () => setHighlightOn(!highlightOn).catch(error => say('note', error.message, true));
 $('home-highlight').onclick = () => setHighlightOn(!highlightOn).catch(error => say('note', error.message, true));
+async function setCommandOn(on) {
+  if (!tab?.id || document.body.classList.contains('access-locked')) return;
+  commandOn = Boolean((await sendExtension({type: 'setCommand', tabId: tab.id, on})).on);
+  drawCommand();
+  say('note', commandOn ? 'Page panel is on. Use it on the homework page.' : '');
+}
+$('command-switch').onclick = () => setCommandOn(!commandOn).catch(error => say('note', error.message, true));
+$('home-command').onclick = () => setCommandOn(!commandOn).catch(error => say('note', error.message, true));
 // Popup focus can swallow the extension command, so mirror ⌘⇧X through the same deduped worker toggle.
 document.addEventListener('keydown', event => {
   if (!isSolveShortcut(event)) return;
@@ -310,6 +339,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && key && changes[key]) {
     highlightOn = Boolean(changes[key].newValue);
     drawHighlight();
+  }
+  const panelKey = tab?.id ? `command:${tab.id}` : '';
+  if (area === 'session' && panelKey && changes[panelKey]) {
+    commandOn = Boolean(changes[panelKey].newValue);
+    drawCommand();
   }
 });
 
