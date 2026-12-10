@@ -95,6 +95,8 @@ test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${path} has one H1`);
     for (const img of html.match(/<img\b[^>]*>/g)) assert.match(img, /width="\d+" height="\d+"/, `${path} ${img}`);
     assert.ok(html.includes(`href="${STORE}"`) && />[^<]*Add to Chrome<\/a>/.test(html), `${path} links to the Chrome Web Store`);
+    assert.match(html, /<aside class="install-bar" id="install-bar"/, `${path} has the sticky install bar`);
+    assert.match(html, /<script src="\/install-bar\.js\?v=\d+" defer><\/script>/, `${path} loads the install-bar script`);
     assert.match(html, /<script src="\/analytics.js\?v=\d+"><\/script>/, `${path} loads GA4`);
     assert.match(html, /<nav class="footer-links"[^>]*>[\s\S]*href="\/tools"[\s\S]*href="\/compare"/, `${path} footer links the hubs`);
 

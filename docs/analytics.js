@@ -23,7 +23,7 @@
   document.addEventListener("click", function (event) {
     const link = event.target instanceof Element && event.target.closest('a[href*="chromewebstore.google.com"]');
     if (!link) return;
-    const area = link.closest(".hero, .topbar, .promo-banner, .post-install, .cta, .login-card, footer");
+    const area = link.closest(".hero, .topbar, .promo-banner, .install-bar, .post-install, .cta, .login-card, footer");
     gtag("event", "add_to_chrome_click", {
       link_location: area ? area.className.split(" ")[0] : "page",
       link_text: link.textContent.trim().slice(0, 60),
