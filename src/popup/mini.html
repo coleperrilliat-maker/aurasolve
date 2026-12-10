@@ -66,6 +66,15 @@
       <span class="power-track" aria-hidden="true"><span class="power-knob"></span></span>
     </button>
 
+    <button id="home-command" class="power compact" type="button" role="switch" aria-checked="false" aria-label="Page panel">
+      <span class="power-copy">
+        <strong>Page panel</strong>
+        <small class="howto">On the homework page: fill it, screenshot, or type what to do.</small>
+        <small id="home-command-state">Off</small>
+      </span>
+      <span class="power-track" aria-hidden="true"><span class="power-knob"></span></span>
+    </button>
+
     <div class="shortcut-chip" aria-label="Keyboard shortcut">
       <kbd id="home-kbd">⌘⇧X</kbd>
       <span>Toggle Solve mode on any page</span>
@@ -145,6 +154,10 @@
       <div class="row">
         <span><strong>Solve mode</strong><small id="highlight-state">Off</small></span>
         <button id="highlight-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Solve mode"></button>
+      </div>
+      <div class="row">
+        <span><strong>Page panel</strong><small id="command-state">Off</small></span>
+        <button id="command-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Page panel"></button>
       </div>
     </div>
     <p class="section">Keyboard</p>
