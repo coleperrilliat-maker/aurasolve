@@ -12,11 +12,29 @@
     <img src="../../icons/icon-128.png" alt="" width="52" height="52">
     <h1 id="gate-title">Sign in to use AuraSolve</h1><p id="gate-copy">Sign in before using the switch, screenshots, or chat.</p>
     <button id="gate-login" class="gate-primary" type="button" hidden>Sign in</button>
+    <div id="gate-timer" class="gate-timer" hidden aria-live="polite"></div>
     <button id="gate-retry" class="gate-link" type="button" hidden>Try again</button>
     <button id="gate-signout" class="gate-link" type="button" hidden>Sign out</button>
     <p id="gate-note" role="status" aria-live="polite"></p>
   </div>
 </section>
+
+<section class="tutorial" id="tutorial" hidden role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+  <div class="tutorial-card">
+    <div class="tutorial-dots" id="tutorial-dots" aria-hidden="true"></div>
+    <h1 id="tutorial-title">Welcome to AuraSolve</h1>
+    <p id="tutorial-copy">A quick tour so you know what to press.</p>
+    <div class="tutorial-keys" id="tutorial-keys" hidden>
+      <kbd id="tutorial-kbd">⌘⇧X</kbd>
+      <span>Toggle Solve mode anywhere in Chrome</span>
+    </div>
+    <div class="tutorial-actions">
+      <button id="tutorial-skip" class="tutorial-link" type="button">Skip</button>
+      <button id="tutorial-next" class="tutorial-primary" type="button">Next</button>
+    </div>
+  </div>
+</section>
+
 <div id="access-content">
   <section class="page" data-page="home">
     <header class="top">
@@ -29,6 +47,10 @@
       <span><strong id="home-account-title">Log in to start</strong><small id="home-account-text">Takes a few seconds</small></span>
       <span class="chev" aria-hidden="true">›</span>
     </button>
+    <div id="home-reset" class="reset-timer" hidden aria-live="polite">
+      <span class="reset-label">Free resets in</span>
+      <strong id="home-reset-time">00:00:00</strong>
+    </div>
 
     <div id="site-access" class="banner" role="alert" hidden>
       <span>Chrome is blocking AuraSolve on homework sites.</span>
@@ -43,6 +65,20 @@
       </span>
       <span class="power-track" aria-hidden="true"><span class="power-knob"></span></span>
     </button>
+
+    <button id="home-command" class="power compact" type="button" role="switch" aria-checked="false" aria-label="Page panel">
+      <span class="power-copy">
+        <strong>Page panel</strong>
+        <small class="howto">On the homework page: fill it, screenshot, or type what to do.</small>
+        <small id="home-command-state">Off</small>
+      </span>
+      <span class="power-track" aria-hidden="true"><span class="power-knob"></span></span>
+    </button>
+
+    <div class="shortcut-chip" aria-label="Keyboard shortcut">
+      <kbd id="home-kbd">⌘⇧X</kbd>
+      <span>Toggle Solve mode on any page</span>
+    </div>
 
     <div class="tiles">
       <button id="shot" class="tile" type="button">
@@ -66,6 +102,7 @@
         Account
       </button>
     </nav>
+    <button id="replay-tutorial" class="text how-link" type="button">How to use AuraSolve</button>
   </section>
 
   <section class="page chat-page" data-page="chat" hidden>
@@ -118,11 +155,22 @@
         <span><strong>Solve mode</strong><small id="highlight-state">Off</small></span>
         <button id="highlight-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Solve mode"></button>
       </div>
+      <div class="row">
+        <span><strong>Page panel</strong><small id="command-state">Off</small></span>
+        <button id="command-switch" class="switch" type="button" role="switch" aria-checked="false" aria-label="Page panel"></button>
+      </div>
     </div>
     <p class="section">Keyboard</p>
     <div class="panel">
       <button id="shortcut" class="row link" type="button">
         <span><strong>Solve mode shortcut</strong><small id="shortcut-text">⌘⇧X · tap to change</small></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+    </div>
+    <p class="section">Help</p>
+    <div class="panel">
+      <button id="settings-tutorial" class="row link" type="button">
+        <span><strong>Replay tutorial</strong><small>How to use Solve mode, Screenshot, and Chat</small></span>
         <span class="chev" aria-hidden="true">›</span>
       </button>
     </div>
