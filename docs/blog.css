@@ -102,6 +102,67 @@
 .post-install strong{color:var(--ink);font-weight:600}
 .post-install .btn{flex:0 0 auto;height:44px;padding:0 18px;font-size:15px}
 
+/* Sticky Add to Chrome bar (fixed; no layout shift until shown, then body pad). */
+.install-bar{
+  position:fixed;
+  left:0;right:0;bottom:0;
+  z-index:40;
+  padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom,0px));
+  background:rgba(255,255,255,.94);
+  border-top:1px solid var(--line);
+  box-shadow:0 -8px 28px rgba(15,18,34,.06);
+  backdrop-filter:blur(12px) saturate(1.3);
+  -webkit-backdrop-filter:blur(12px) saturate(1.3);
+  transform:translate3d(0,110%,0);
+  visibility:hidden;
+  pointer-events:none;
+  transition:transform .28s cubic-bezier(.2,.7,.2,1),visibility 0s linear .28s;
+}
+.install-bar.is-visible{
+  transform:none;
+  visibility:visible;
+  pointer-events:auto;
+  transition:transform .28s cubic-bezier(.2,.7,.2,1),visibility 0s;
+}
+.install-bar.is-reduced-motion,
+.install-bar.is-reduced-motion.is-visible{transition:none}
+.install-bar-inner{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  max-width:960px;
+  margin:0 auto;
+}
+.install-bar img{flex:0 0 auto;width:28px;height:28px;object-fit:contain}
+.install-bar-copy{
+  flex:1;
+  min-width:0;
+  margin:0;
+  color:var(--ink-2);
+  font-size:14px;
+  font-weight:500;
+  line-height:1.35;
+}
+.install-bar-copy strong{color:var(--ink);font-weight:600}
+.install-bar .btn{flex:0 0 auto;gap:8px;white-space:nowrap}
+.install-bar .btn svg{width:16px;height:16px}
+.install-bar-close{
+  flex:0 0 auto;
+  width:36px;height:36px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:var(--ink-3);
+  font:600 22px/1 Inter,system-ui,sans-serif;
+  cursor:pointer;
+  transition:color .15s,background .15s;
+}
+.install-bar-close:hover{color:var(--ink);background:rgba(15,18,34,.06)}
+.install-bar-close:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+body.has-install-bar{padding-bottom:var(--install-bar-h,64px)}
+
 .home-blog{padding:0;text-align:center}
 .home-blog h2{margin:0;font-size:clamp(32px,3.2vw,46px);font-weight:600;letter-spacing:-.035em;text-wrap:balance}
 .home-blog h2 em{color:var(--blue)}
@@ -169,6 +230,12 @@
   .post-install{flex-wrap:wrap;margin-top:20px}
   .post-install p{flex:1 1 calc(100% - 56px);font-size:14.5px}
   .post-install .btn{flex:1 1 100%}
+  .install-bar{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .install-bar-inner{gap:8px}
+  .install-bar-text{display:none}
+  .install-bar-copy{font-size:13px}
+  .install-bar .btn{padding:0 12px;font-size:13px}
+  .install-bar-close{width:32px;height:32px}
   .post-grid.is-home.is-2{grid-template-columns:1fr}
   .home-blog-all{margin-bottom:72px}
   .home-guides{padding-bottom:72px}
@@ -177,4 +244,5 @@
 }
 @media(prefers-reduced-motion:reduce){
   .post-card-link:hover,.post-card-link:hover .post-card-art img{transform:none}
+  .install-bar,.install-bar.is-visible{transition:none}
 }

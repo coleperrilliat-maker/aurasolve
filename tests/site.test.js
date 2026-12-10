@@ -37,8 +37,36 @@ test('homepage has its SEO title, share tags, valid structured data and the late
 
   assert.doesNotMatch(html, /<!-- blog:latest -->/);
   assert.match(html, /<section class="home-blog"[\s\S]*href="\/blog\/aurasolve-vs-cheatmate"[\s\S]*href="\/blog">All posts/);
+  assert.doesNotMatch(html, /class="install-bar"/, 'homepage keeps its own promo banner, not the content install bar');
   const og = await readFile(new URL('../docs/og-image.jpg', import.meta.url));
   assert.deepEqual(imageSize(og), {width: 1200, height: 630});
+});
+
+test('content templates ship a sticky install bar; login and install pages do not', async t => {
+  const get = await start(t);
+  const analytics = await readFile(new URL('../docs/analytics.js', import.meta.url), 'utf8');
+  assert.match(analytics, /\.install-bar/);
+
+  for (const path of ['/blog/aurasolve-vs-cheatmate', '/canvas-quiz-helper', '/compare/solvely', '/blog', '/compare', '/tools']) {
+    const html = await (await get(path)).text();
+    assert.match(html, /<aside class="install-bar" id="install-bar"[^>]*aria-label="Add AuraSolve to Chrome"/, path);
+    assert.match(html, new RegExp(`class="install-bar"[\\s\\S]*?href="${'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm'}"[^>]*target="_blank"[^>]*rel="noopener"[\\s\\S]*?Add to Chrome`), path);
+    assert.match(html, /id="install-bar-close"[^>]*aria-label="Dismiss"/, path);
+    assert.match(html, /No card required/, path);
+    assert.match(html, /<script src="\/install-bar\.js\?v=\d+" defer><\/script>/, path);
+    assert.match(html, /<script type="application\/ld\+json">/, `${path} keeps JSON-LD`);
+  }
+
+  for (const path of ['/login', '/install', '/account']) {
+    const html = await (await get(path)).text();
+    assert.doesNotMatch(html, /class="install-bar"/, path);
+    assert.doesNotMatch(html, /install-bar\.js/, path);
+  }
+
+  const script = await get('/install-bar.js');
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get('content-type'), /javascript/);
+  assert.match(await script.text(), /aura_install_bar_dismissed/);
 });
 
 test('the CSP lets GA4 send hits and is otherwise unchanged', async t => {
