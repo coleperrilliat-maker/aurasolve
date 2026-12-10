@@ -9,7 +9,8 @@
     "test:blog": "node --test tests/blog.test.js",
     "demo": "node scripts/demo-server.js",
     "check": "node scripts/check.js",
-    "package:extension": "sh scripts/package-extension.sh"
+    "package:extension": "sh scripts/package-extension.sh",
+    "package:homework": "sh scripts/package-homework.sh"
   },
   "engines": {
     "node": ">=20"

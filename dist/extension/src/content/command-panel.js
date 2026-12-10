@@ -25,7 +25,7 @@
       .status:empty{display:none}
       .status.error{color:#c41e3a}
     </style>
-    <div class="card" role="region" aria-label="AuraSolve page panel">
+    <div class="card" role="region" aria-label="AuraSolve Homework">
       <header>
         <span class="grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <button class="icon min" type="button" data-keep aria-label="Minimize">\u2013</button>
