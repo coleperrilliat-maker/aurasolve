@@ -1,7 +1,7 @@
 ---
 title: "AuraSolve vs Solvely (2026): Free Plan, Platforms, Which to Pick"
 seo_title: "AuraSolve vs Solvely (2026): Free Plan, Which to Pick"
-meta_description: "AuraSolve vs Solvely: start with 10 free questions a day and a posted Pro price. See how a focused quiz-page tool compares with Solvely's wider study suite."
+meta_description: "AuraSolve vs Solvely: a posted Pro price of $0.99 the first week, then $8.99 a week. See how a focused quiz-page tool compares with Solvely's wider study suite."
 canonical_url: "https://aurasolve.io/compare/solvely"
 date_published: 2026-12-08
 date_modified: 2026-12-08
@@ -24,7 +24,7 @@ note: "Does not link to /tools pages (noindex for now)."
 
 ## The short answer
 
-**Start free with AuraSolve.** You get **10 free questions a day, no card needed**, a posted Pro price at $8.99 a week, and a step-by-step walkthrough with every answer.
+**Pro is $0.99 the first week, then $8.99 a week**, with a step-by-step walkthrough on every answer.
 
 Solvely is a much wider study suite. If you want help on your Canvas classic quiz, Google Form or Pearson MyLab page, **[AuraSolve](/) is the focused pick.**
 
@@ -32,8 +32,8 @@ Solvely is a much wider study suite. If you want help on your Canvas classic qui
 
 | | **AuraSolve** | **Solvely** |
 |---|---|---|
-| Free plan | **10 questions a day, no card** | Free to install; its extension page says "some features or higher usage limits may depend on your Solvely account or plan." No daily number on pages we read |
-| Paid | **Pro $8.99/week, cancel anytime** | "Solvely Unlimited" subscription; plan prices not shown on the pages we could read |
+| Free plan | **No free plan** | Free to install; its extension page says "some features or higher usage limits may depend on your Solvely account or plan." No daily number on pages we read |
+| Paid | **$0.99 the first week, then $8.99/week, cancel anytime** | "Solvely Unlimited" subscription; plan prices not shown on the pages we could read |
 | Step-by-step explanations | **Yes, with every answer** | Yes, step-by-step solutions |
 | Extension platforms named | **Canvas classic quizzes, Google Forms, Pearson MyLab** | Canvas, Blackboard, Moodle, Google Classroom |
 | How you use it | Highlight a question; fills supported answers on the page | Screenshot capture; its store listing also lists "One-Click Solve All" |
@@ -44,7 +44,7 @@ Solvely is a much wider study suite. If you want help on your Canvas classic qui
 
 ## Free plan: know what you get
 
-**AuraSolve:** 10 questions every day, no card. Pro is $8.99 a week for unlimited solves, shown in the [pricing section](/#pricing) before you sign up.
+**AuraSolve:** $0.99 the first week, then $8.99 a week for unlimited solves, shown in the [pricing section](/#pricing) before you sign up.
 
 **Solvely:** the extension is free to install, and its page says limits depend on your account or plan. We couldn't find a daily number on the pages we read.
 
@@ -63,8 +63,7 @@ Solvely is broader: it also does flashcards, exam prep, writing tools and AI not
 ## Where AuraSolve wins
 
 - **Google Forms and Pearson MyLab are named.** Solvely's extension page names Canvas, Blackboard, Moodle and Google Classroom, not Google Forms or MyLab. See our pages for [Google Forms](/google-forms-answer-extension) and [MyLab](/mylab-answers).
-- **A free plan with a number.** 10 a day, no card.
-- **One simple Pro plan.** $8.99 a week, unlimited, cancel anytime.
+- **A posted price.** $0.99 the first week, then $8.99 a week, unlimited, cancel anytime.
 - **Focused.** No suite to learn. Just the quiz page.
 
 ## Made for practice: follow your school's rules
@@ -72,16 +71,16 @@ AuraSolve is a practice and homework tool. It doesn't run in Google Forms locked
 
 ## Who each tool fits
 
-- **Pick AuraSolve** if you're on Canvas classic quizzes, Google Forms or MyLab and want a free plan with a clear limit and explained answers.
+- **Pick AuraSolve** if you're on Canvas classic quizzes, Google Forms or MyLab and want a posted price and explained answers.
 - **Pick Solvely** if you want flashcards, exam prep and writing tools in one place, or a mobile app, or you're on Blackboard, Moodle or Google Classroom.
 
 ## Frequently asked questions
 
 ### Is there a free AuraSolve plan?
-Yes. You get 10 free questions every day with no card required. Want unlimited? Pro is $8.99 a week, cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, cancel anytime.
 
 ### Is Solvely free?
-Solvely's extension is free to install, and its extension page says some features or higher usage limits depend on your account or plan. AuraSolve gives you 10 free questions every day, no card needed.
+Solvely's extension is free to install, and its extension page says some features or higher usage limits depend on your account or plan. AuraSolve gives you $0.99 the first week, then $8.99 a week.
 
 ### Does Solvely work on Google Forms or Pearson MyLab?
 Its extension page names Canvas, Blackboard, Moodle and Google Classroom. It doesn't name Google Forms or MyLab. AuraSolve names Google Forms, Pearson MyLab and Canvas classic quizzes.
@@ -95,8 +94,8 @@ No. AuraSolve never presses the final Submit button. That's always your call.
 ### Is AuraSolve undetectable?
 We don't promise that. AuraSolve doesn't run in Google Forms locked mode or LockDown Browser. Read our guide to [what Canvas and Google Forms actually record](/blog/undetectable-google-forms-canvas-extensions).
 
-## Start free
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · See [how it works](/#how) · Read the [FAQ](/#faq)
+## Get Pro
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](/install) · See [pricing](/#pricing) · See [how it works](/#how) · Read the [FAQ](/#faq)
 
 ## Keep reading
 - [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [Undetectable Google Forms and Canvas extensions: what's real](/blog/undetectable-google-forms-canvas-extensions)

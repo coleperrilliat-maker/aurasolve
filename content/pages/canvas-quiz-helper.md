@@ -1,7 +1,7 @@
 ---
 title: "Canvas Quiz Helper: AI Answers With Steps, Right on the Quiz Page"
 seo_title: "Canvas Quiz Helper: AI Answers and Steps | AuraSolve"
-meta_description: "Canvas quiz helper that answers on the page with step-by-step explanations. Built for classic Canvas quizzes. Start free: 10 questions a day, no card."
+meta_description: "Canvas quiz helper that answers on the page with step-by-step explanations. Built for classic Canvas quizzes. $0.99 the first week, then $8.99 a week."
 canonical_url: "https://aurasolve.io/canvas-quiz-helper"
 primary_keyword: "canvas quiz helper"
 secondary_keywords: 
@@ -15,10 +15,10 @@ checked_on: "2026-12-08"
 ---
 # Canvas Quiz Helper: AI Answers With Steps, Right on the Quiz Page
 
-Take AuraSolve to your Canvas quiz page and get answers with the steps: **10 free questions a day, no card.**
+Take AuraSolve to your Canvas quiz page and get answers with the steps: **$0.99 the first week, then $8.99 a week.**
 
 ## Why students pick AuraSolve
-- **Free to start.** 10 questions a day, no card. Pro is $8.99 a week if you want unlimited.
+- **Limited 90% off.** $0.99 the first week, then $8.99 a week for unlimited.
 - **Built for classic Canvas quizzes.** Highlight a question and AuraSolve fills supported answer fields on the page.
 - **Steps, not just answers.** Every answer comes with a short walkthrough so you can check the work and learn the method.
 - **No tab switching, no API key.** Sign in once. It lives in Chrome, not another window.
@@ -32,7 +32,7 @@ Take AuraSolve to your Canvas quiz page and get answers with the steps: **10 fre
 ## AuraSolve vs the alternatives
 | Tool | Free plan | Paid from | Where it works |
 |---|---|---|---|
-| **AuraSolve** | 10 questions a day, no card | Pro $8.99/week, cancel anytime | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
+| **AuraSolve** | No free plan | $0.99 the first week, then $8.99/week | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
 | QuizAce | 5 answers a day, no card | $6.99/week, $12.99/month, or $4.99 for a 24-hour pass | Canvas (Classic and New), Moodle, Blackboard Ultra, Google Forms, Brightspace, Microsoft Forms; MyLab not listed |
 | StudyOutlaws | 15 credits a week (about 30 answers, per its page) | Pro $3.99/month, 7-day trial | Canvas New Quizzes only; its page says Classic isn't covered |
 | CheatMate | Free trial mentioned (checked Dec 2026) | Pricing not published on its site (checked Dec 2026) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
@@ -43,7 +43,7 @@ Canvas has Classic Quizzes and New Quizzes. AuraSolve is built and tested for **
 
 ## Frequently asked questions
 ### Is there a free plan?
-Yes. You get 10 free questions every day with no card. Pro is $8.99 a week for unlimited solves, and you can cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, and you can cancel anytime.
 
 ### Does AuraSolve work on Canvas New Quizzes?
 AuraSolve is built for Canvas classic quizzes. New Quizzes aren't listed as supported, so check which one your course uses before you rely on it.
@@ -67,7 +67,7 @@ No tool is. AuraSolve checks each answer against the question before it fills it
 - Homepage: [How it works](/#how) · [Features](/#features) · [Pricing](/#pricing)
 - Free tools: [AI math solver](/tools/ai-math-solver) · [Statistics solver](/tools/statistics-ai-solver) · [All free tools](/tools)
 
-## Start free
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
+## Get Pro
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
 
 *Disclosure: AuraSolve is our product. It's independent and isn't affiliated with Canvas, Google, Pearson or any tool in the table. AI answers can be wrong, so check each one and follow your course's rules.*

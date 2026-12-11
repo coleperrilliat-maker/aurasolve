@@ -1,7 +1,7 @@
 ---
 title: "AuraSolve vs Apex Vision AI (2026): Free Plan, Price, Pick"
 seo_title: "AuraSolve vs Apex Vision AI (2026): Free Plan, Pick"
-meta_description: "AuraSolve vs Apex Vision AI: compare free plans, pricing, platforms and apps. AuraSolve gives 10 free questions a day and unlimited Pro with no request caps."
+meta_description: "AuraSolve vs Apex Vision AI: compare pricing, platforms and apps. AuraSolve is $0.99 the first week, then $8.99 a week, with no request caps."
 canonical_url: "https://aurasolve.io/compare/apex-vision"
 date_published: 2026-12-08
 date_modified: 2026-12-08
@@ -23,7 +23,7 @@ note: "Does not link to /tools pages (noindex for now)."
 
 ## The short answer
 
-**Start free with AuraSolve.** You get **10 free questions a day, no card needed**, and Pro at $8.99 a week is unlimited, with no request count to watch.
+**Pro is $0.99 the first week, then $8.99 a week**, unlimited, with no request count to watch.
 
 Apex Vision AI is strong, and we'll say where. If you're on Canvas classic quizzes, Google Forms or Pearson MyLab and want explained answers on the page, **[AuraSolve](/) is built for that.**
 
@@ -31,9 +31,9 @@ Apex Vision AI is strong, and we'll say where. If you're on Canvas classic quizz
 
 | | **AuraSolve** | **Apex Vision AI** |
 |---|---|---|
-| Free plan | **10 questions a day, no card** | 30 requests to start, then a refill every 12 hours, no card |
-| Paid | **Pro $8.99/week, unlimited, cancel anytime** | $7.99/month (500 requests), $14.99/month (1,000), $19.99/month (2,000); extra request packs from $3.99 |
-| Free trial | None; free plan instead | 1-day trial on two of the three plans |
+| Free plan | **No free plan** | 30 requests to start, then a refill every 12 hours, no card |
+| Paid | **$0.99 the first week, then $8.99/week, unlimited, cancel anytime** | $7.99/month (500 requests), $14.99/month (1,000), $19.99/month (2,000); extra request packs from $3.99 |
+| Free trial | None | 1-day trial on two of the three plans |
 | Step-by-step explanations | **Yes, with every answer** | Yes, step-by-step help |
 | Platforms named | **Canvas classic quizzes, Google Forms, Pearson MyLab** | Canvas, Blackboard, Moodle, Top Hat, McGraw Hill, Pearson and "virtually any LMS"; Google Forms not named on its homepage |
 | Where it runs | Chrome on Mac or Windows | Chrome, plus iOS and Android apps |
@@ -49,7 +49,7 @@ Apex has iOS and Android apps, a free plan that refills every 12 hours, a lower 
 
 Apex's paid plans cap you at 500, 1,000 or 2,000 AI requests a month, and one request is each time it generates an answer or explanation. Its Starter plan lists "standard accuracy on MCQs," and higher accuracy sits on pricier tiers.
 
-**AuraSolve:** one Pro plan, $8.99 a week, unlimited solves, cancel anytime. The free plan is 10 questions every day, no card. You can see both in the [pricing section](/#pricing) before you sign up.
+**AuraSolve:** one Pro plan, $0.99 the first week, then $8.99 a week, unlimited solves, cancel anytime. You can see it in the [pricing section](/#pricing) before you sign up.
 
 ## Made for the quiz page
 
@@ -72,10 +72,10 @@ AuraSolve is a practice and homework tool. It doesn't run in Google Forms locked
 ## Frequently asked questions
 
 ### Is there a free AuraSolve plan?
-Yes. You get 10 free questions every day with no card required. Want unlimited? Pro is $8.99 a week, cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, cancel anytime.
 
 ### Is Apex Vision AI free?
-Apex Vision AI says you start with 30 free requests, then get a refill every 12 hours, no card needed. Its paid plans start at $7.99 a month for 500 requests. AuraSolve gives you 10 free questions every day, and Pro is unlimited.
+Apex Vision AI says you start with 30 free requests, then get a refill every 12 hours, no card needed. Its paid plans start at $7.99 a month for 500 requests. AuraSolve has no free plan. Pro is $0.99 the first week, then $8.99 a week, and it is unlimited.
 
 ### Does Apex Vision AI have a mobile app?
 Yes. Apex has iOS and Android apps. AuraSolve is a Chrome extension for Mac or Windows.
@@ -89,8 +89,8 @@ No. AuraSolve never presses the final Submit button. That's always your call.
 ### Is AuraSolve undetectable?
 We don't promise that. AuraSolve doesn't run in Google Forms locked mode or LockDown Browser. Read our guide to [what Canvas and Google Forms actually record](/blog/undetectable-google-forms-canvas-extensions).
 
-## Start free
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · See [how it works](/#how) · Read the [FAQ](/#faq)
+## Get Pro
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](/install) · See [pricing](/#pricing) · See [how it works](/#how) · Read the [FAQ](/#faq)
 
 ## Keep reading
 - [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [Undetectable Google Forms and Canvas extensions: what's real](/blog/undetectable-google-forms-canvas-extensions)

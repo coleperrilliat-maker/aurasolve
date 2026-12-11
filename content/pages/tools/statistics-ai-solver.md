@@ -1,7 +1,7 @@
 ---
 title: "Free AI Statistics Solver: Steps and Answers"
 seo_title: "Free AI Statistics Solver: Steps and Answers | AuraSolve"
-meta_description: "AI statistics solver with steps: see a statistics problem worked out formula by formula, then solve yours on your quiz page with AuraSolve. 10 free a day."
+meta_description: "AI statistics solver with steps: see a statistics problem worked out formula by formula, then solve yours on your quiz page with AuraSolve."
 canonical_url: "https://aurasolve.io/tools/statistics-ai-solver"
 primary_keyword: "statistics ai solver"
 secondary_keywords: 
@@ -33,11 +33,11 @@ See a statistics problem worked out with the formulas and every calculation step
 Mean, variance, standard deviation, probability, z-scores and tests: descriptive statistics, probability, z-scores, confidence intervals and hypothesis tests.
 
 ## Solve it on your quiz page
-AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **10 free questions a day, no card.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
+AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **$0.99 the first week, then $8.99 a week.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
 
 ## Frequently asked questions
 ### Is this statistics solver free?
-This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Free plan: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves.
+This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Pro is $0.99 the first week, then $8.99 a week for unlimited solves.
 
 ### Does AuraSolve show the work?
 Yes. Every answer comes with a short step-by-step walkthrough. Name the formula and check the substitution, like the example above does.
@@ -46,7 +46,7 @@ Yes. Every answer comes with a short step-by-step walkthrough. Name the formula 
 Yes. Check the setup, especially sample vs population and one-tailed vs two-tailed tests.
 
 ### Is there a Chrome extension?
-Yes. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab in Chrome. Free plan: 10 questions a day, no card.
+Yes. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab in Chrome. Pro is $0.99 the first week, then $8.99 a week.
 
 ## More tools
 [AI math solver](/tools/ai-math-solver) · [Physics solver](/tools/physics-ai-solver) · [Chemistry solver](/tools/chemistry-ai-solver) · [Biology solver](/tools/biology-ai-solver) · [Homework help](/tools/ai-homework-helper) · [Google Forms question explainer](/tools/google-forms-answer-helper) · [MyLab math help](/tools/mylab-math-help) · [All free tools](/tools)

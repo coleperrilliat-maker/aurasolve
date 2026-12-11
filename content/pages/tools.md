@@ -8,7 +8,7 @@ checked_on: "2026-12-09"
 ---
 # AuraSolve tools and guides
 
-AuraSolve is a Chrome extension that fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps for each one. Start free: **10 questions a day, no card.**
+AuraSolve is a Chrome extension that fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps for each one. Pro is **$0.99 the first week, then $8.99 a week.**
 
 <!-- catalog -->
 
@@ -21,7 +21,7 @@ AuraSolve is a Chrome extension that fills supported answers on Canvas classic q
 ## Frequently asked questions
 
 ### Are these tools free?
-The guides and subject pages are free to read. AuraSolve itself is free to start: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves, and you can cancel anytime.
+The guides and subject pages are free to read. AuraSolve has no free plan. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, and you can cancel anytime.
 
 ### Can I solve a question on this website?
 Not yet. AuraSolve works as a Chrome extension on your quiz page. Install it, turn on Solve mode with Cmd+Shift+X (Mac) or Ctrl+Shift+X (Windows), and highlight the question.

@@ -61,8 +61,8 @@ To mark up an FAQ, write it as a `##` section with one `###` heading per questio
 ```markdown
 ## Frequently asked questions
 
-### Is there a free plan?
-Yes. You can start free with no card required.
+### How much is Pro?
+$0.99 the first week, then $8.99 a week. Cancel anytime.
 ```
 
 With `faq: frequently-asked-questions`, the page gets `FAQPage` JSON-LD whose questions and answers are read from that visible section, so the structured data can't drift from what readers see. Don't paste FAQ JSON-LD into the article by hand.

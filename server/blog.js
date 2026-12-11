@@ -427,7 +427,7 @@ ${renderFooterGuides()}
   <aside class="install-bar" id="install-bar" aria-label="Add AuraSolve to Chrome" aria-hidden="true">
     <div class="install-bar-inner">
       <img src="/icon.png?v=3" alt="" width="28" height="28">
-      <p class="install-bar-copy"><strong>AuraSolve</strong><span class="install-bar-text"> · AI homework helper for Canvas, Google Forms &amp; MyLab</span><span class="install-bar-note"> · No card required</span></p>
+      <p class="install-bar-copy"><strong>AuraSolve</strong><span class="install-bar-text"> · AI homework helper for Canvas, Google Forms &amp; MyLab</span><span class="install-bar-note"> · Limited 90% off</span></p>
       <a class="btn btn-primary btn-sm" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
       <button type="button" class="install-bar-close" id="install-bar-close" aria-label="Dismiss">×</button>
     </div>
@@ -593,7 +593,7 @@ export function renderPost(post, posts) {
       </header>
       <aside class="post-install" aria-label="Get AuraSolve">
         <img src="/icon.png?v=3" alt="" width="40" height="40">
-        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Start free, no card required.</p>
+        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Pro is $0.99 the first week, then $8.99 a week.</p>
         <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
       </aside>
       ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} fetchpriority="high" decoding="async"></figure>` : ""}
@@ -609,7 +609,7 @@ ${renderGuidesBlock(post)}
 
     <section class="cta post-cta">
       <h2>Get unstuck on tonight’s <em>homework</em></h2>
-      <p class="section-lead">AuraSolve fills supported answers right on the page and shows the steps. Start free, no card required.</p>
+      <p class="section-lead">AuraSolve fills supported answers right on the page and shows the steps. Pro is $0.99 the first week, then $8.99 a week.</p>
       <div class="actions">
         <a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>${ARROW}</a>
         <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener">Add to Chrome</a>

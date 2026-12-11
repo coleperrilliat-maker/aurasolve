@@ -1,7 +1,7 @@
 ---
 title: "Google Forms Question Explainer: Worked Steps"
 seo_title: "Google Forms Question Explainer: Steps | AuraSolve"
-meta_description: "See how a Google Forms question is explained step by step, then get answers right in your form with the AuraSolve extension. Free plan: 10 questions a day."
+meta_description: "See how a Google Forms question is explained step by step, then get answers right in your form with the AuraSolve extension. $0.99 the first week."
 canonical_url: "https://aurasolve.io/tools/google-forms-answer-helper"
 primary_keyword: "google forms question explainer"
 secondary_keywords: 
@@ -30,11 +30,11 @@ Open your quiz page, turn on Solve mode with Cmd+Shift+X (Mac) or Ctrl+Shift+X (
 Multiple choice, checkboxes, short answer and dropdown-style questions. On your form, AuraSolve reads the question and its answer choices for you.
 
 ## Solve it on your quiz page
-AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **10 free questions a day, no card.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
+AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **$0.99 the first week, then $8.99 a week.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
 
 ## Frequently asked questions
 ### Is this free?
-This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Free plan: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves.
+This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Pro is $0.99 the first week, then $8.99 a week for unlimited solves.
 
 ### Can I paste a question into this page?
 Not yet. This page shows a worked example. The [Google Forms answer extension](/google-forms-answer-extension) works inside your form and can fill supported answers.

@@ -20,24 +20,23 @@
     <button id="pay-retry" class="btn btn-ghost" type="button" hidden>Try again</button>
     <div class="pay-grid" id="pay-content" hidden>
       <section class="pay-card">
-        <h1 id="pay-title">AuraSolve Pro · $8.99/week</h1>
+        <h1 id="pay-title">AuraSolve Pro · $0.99 first week</h1>
         <p class="pay-lead" id="pay-account"></p>
-        <p class="pay-lead" id="pay-description">Unlimited solves every day. No trial. Cancel anytime.</p>
+        <p class="pay-lead" id="pay-description">$0.99 today, then $8.99 every week. Unlimited solves. Cancel anytime.</p>
         <ul class="pay-points">
           <li>Unlimited solves on Canvas, Google Forms, and MyMathLab</li>
           <li>Instant highlight-to-solve, screenshot fill, and AutoPilot</li>
           <li>Apple Pay, Google Pay, Link, and cards supported by Stripe</li>
           <li>Cancel anytime in one click from your account</li>
         </ul>
-        <button id="pay" class="pay-go" type="button">Upgrade to Pro · $8.99/week</button>
-        <p class="pay-lead">Promo code <strong>AURAFREE</strong> makes checkout $0 — enter it on the Stripe page.</p>
+        <button id="pay" class="pay-go" type="button">Get Pro · $0.99</button>
         <button id="pay-logout" class="pay-logout" type="button">Sign out</button>
       </section>
       <aside class="pay-card pay-summary">
         <h2>Your order</h2>
-        <div class="pay-line"><span id="line-label">AuraSolve Pro</span><strong id="line-price">$8.99</strong></div>
-        <div class="pay-line"><span>Billed</span><strong>Every week</strong></div>
-        <div class="pay-due"><span>Total due today</span><strong id="due">$8.99</strong></div>
+        <div class="pay-line"><span id="line-label">AuraSolve Pro</span><strong id="line-price">$0.99</strong></div>
+        <div class="pay-line"><span>Billed</span><strong id="line-renew">Then $8.99 every week</strong></div>
+        <div class="pay-due"><span>Total due today</span><strong id="due">$0.99</strong></div>
         <p class="pay-secure">Hosted securely by Stripe · Your extension unlocks automatically</p>
       </aside>
     </div>

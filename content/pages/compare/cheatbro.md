@@ -1,7 +1,7 @@
 ---
 title: "AuraSolve vs CheatBro (2026): Free Plan, Price, Platforms"
 seo_title: "AuraSolve vs CheatBro (2026): Free Plan, Price, Pick"
-meta_description: "AuraSolve vs CheatBro: 10 free questions a day, step-by-step explanations and a clear price up front. See how the two compare on free plan, platforms and more."
+meta_description: "AuraSolve vs CheatBro: step-by-step explanations and a clear price up front. Pro is $0.99 the first week, then $8.99 a week."
 canonical_url: "https://aurasolve.io/compare/cheatbro"
 date_published: 2026-12-08
 date_modified: 2026-12-08
@@ -24,16 +24,16 @@ note: "Does not link to /tools pages (noindex for now)."
 
 ## The short answer
 
-**Start free with AuraSolve.** You get **10 free questions a day, no card needed**, a published Pro price, and a step-by-step walkthrough with every answer.
+**Pro is $0.99 the first week, then $8.99 a week.** You get a published price and a step-by-step walkthrough with every answer.
 
-CheatBro's free plan is "a few AI questions a day," and its Chrome Web Store listing says 4. With [AuraSolve](/), you get more free questions and a plan that explains the work.
+CheatBro's free plan is "a few AI questions a day," and its Chrome Web Store listing says 4. With [AuraSolve](/), the price is published and every answer comes with the steps.
 
 ## AuraSolve vs CheatBro at a glance
 
 | | **AuraSolve** | **CheatBro** |
 |---|---|---|
-| Free plan | **10 questions a day, no card** | "A few AI questions a day" on its site; store listing says 4 a day after Google sign-in |
-| Paid | **Pro $8.99/week, cancel anytime** | Weekly and monthly unlimited plans; prices load by script (the homepage's limited "Winter deal" showed €14.99 for 30 days, "normally €17.99 a month") |
+| Free plan | **No free plan** | "A few AI questions a day" on its site; store listing says 4 a day after Google sign-in |
+| Paid | **$0.99 the first week, then $8.99/week, cancel anytime** | Weekly and monthly unlimited plans; prices load by script (the homepage's limited "Winter deal" showed €14.99 for 30 days, "normally €17.99 a month") |
 | Step-by-step explanations | **Yes, with every answer** | Not mentioned on its homepage |
 | Platforms | Canvas classic quizzes, Google Forms, Pearson MyLab | "72 supported sites" (its help center); we couldn't read the full list |
 | Where it runs | Chrome on Mac or Windows | Chrome, Edge and Brave; Windows desktop app; no phones or iPads yet (its help center) |
@@ -42,13 +42,13 @@ CheatBro's free plan is "a few AI questions a day," and its Chrome Web Store lis
 
 **Checked on Dec 8, 2026.** Sources: [aurasolve.io](/), [AuraSolve Chrome Web Store listing](https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm), [cheatbro.io](https://cheatbro.io/), [CheatBro help center](https://cheatbro.io/support/), [CheatBro's Chrome Web Store listing ("Study Bro")](https://chromewebstore.google.com/detail/fgalkcgkldlckdegjfldedkgbgdoocgh).
 
-## Free plan: more questions, no card
+## Price: published before you sign up
 
-**AuraSolve:** 10 questions every day, no card. Pro is $8.99 a week for unlimited solves, and it's on the [pricing section](/#pricing) before you sign up.
+**AuraSolve:** $0.99 the first week, then $8.99 a week for unlimited solves. The price is on the [pricing section](/#pricing) before you sign up.
 
 **CheatBro:** its help center says "there is a free plan, no card needed," with "a few AI questions a day." Its paid plans unlock unlimited questions and its Minimal and Phantom modes. Its prices are filled in by a script in your local currency, so you don't see a number until the page loads.
 
-Want to see a price and a real free plan first? [Start with AuraSolve](/install).
+Want to see a price first? [Start with AuraSolve](/install).
 
 ## Learn the steps, not just the answer
 
@@ -78,16 +78,16 @@ AuraSolve is a practice and homework tool. It doesn't run in Google Forms locked
 
 ## Who each tool fits
 
-- **Pick AuraSolve** if you want a bigger free plan, a posted price and explanations on Canvas classic quizzes, Google Forms or MyLab.
+- **Pick AuraSolve** if you want a posted price and explanations on Canvas classic quizzes, Google Forms or MyLab.
 - **Pick CheatBro** if you need one of its 72 listed sites, a Windows desktop app, or the Edge and Brave support its help center lists.
 
 ## Frequently asked questions
 
 ### Is there a free AuraSolve plan?
-Yes. You get 10 free questions every day with no card required. Want unlimited? Pro is $8.99 a week, cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, cancel anytime.
 
 ### Is CheatBro free?
-CheatBro has a free plan with a few AI questions a day, and its Chrome Web Store listing says 4 a day after Google sign-in. AuraSolve gives you 10 free questions a day, no card needed.
+CheatBro has a free plan with a few AI questions a day, and its Chrome Web Store listing says 4 a day after Google sign-in. AuraSolve gives you $0.99 the first week, then $8.99 a week.
 
 ### Is CheatBro the same as Study Bro?
 Its Chrome Web Store listing, which cheatbro.io links to, is named "Study Bro" and points to getstudybro.com. The listing and cheatbro.io describe the same extension.
@@ -101,8 +101,8 @@ No. AuraSolve never presses the final Submit button. That's always your call.
 ### Does AuraSolve work on Pearson MyLab?
 Yes, on Pearson MyLab practice pages in Chrome. See [Pearson MyLab answers](/mylab-answers).
 
-## Start free
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · See [how it works](/#how) · Read the [FAQ](/#faq)
+## Get Pro
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](/install) · See [pricing](/#pricing) · See [how it works](/#how) · Read the [FAQ](/#faq)
 
 ## Keep reading
 - [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [Undetectable Google Forms and Canvas extensions: what's real](/blog/undetectable-google-forms-canvas-extensions)

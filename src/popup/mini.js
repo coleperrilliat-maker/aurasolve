@@ -337,7 +337,7 @@ async function startUpgrade(button) {
 function drawHomeReset(state) {
   clearInterval(homeResetTimer);
   homeResetTimer = 0;
-  const limited = Boolean(state?.signedIn && state.paywall && !state.paid && !(state.freeLeft > 0));
+  const limited = Boolean(state?.signedIn && state.paywall && !state.paid && !(state.freeLeft > 0) && Number(state.freeTotal) > 0);
   $('home-reset').hidden = !limited;
   if (!limited) return;
   const tick = () => {
@@ -354,8 +354,8 @@ function drawHomeAccount() {
   drawHomeReset(state);
   if (!showBanner) return;
   const left = Math.max(0, Number(state.freeLeft) || 0);
-  $('home-account-title').textContent = left > 0 ? 'Free plan active' : 'Daily limit reached';
-  $('home-account-text').textContent = 'Upgrade to Pro · $8.99/week for unlimited';
+  $('home-account-title').textContent = left > 0 ? 'Free plan active' : 'Choose Pro';
+  $('home-account-text').textContent = '$0.99 first week, then $8.99/week';
 }
 $('home-account').onclick = () => startUpgrade($('home-account'));
 function drawAccount() {
@@ -370,7 +370,9 @@ function drawAccount() {
   if (state.paywall === false) $('who-detail').textContent = 'Everything is unlocked';
   else if (state.paid) $('who-detail').textContent = state.comped ? 'Pro · active' : state.plan === 'weekly' ? 'Pro · $8.99/week' : state.plan ? `${state.plan} plan · active` : 'Pro · active';
   else if (left > 0) $('who-detail').textContent = 'Free plan · active';
-  else $('who-detail').textContent = 'Daily limit reached';
+  else $('who-detail').textContent = 'Choose Pro';
+  const subscribeLabel = $('subscribe')?.querySelector('span');
+  if (subscribeLabel) subscribeLabel.textContent = state.introEligible === false ? 'Upgrade to Pro · $8.99/week' : 'Get Pro · $0.99';
   const canUpgrade = Boolean(state.paywall && !state.paid);
   $('plans').hidden = true;
   $('subscribe').hidden = !canUpgrade;

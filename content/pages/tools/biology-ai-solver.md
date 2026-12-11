@@ -1,7 +1,7 @@
 ---
 title: "Free AI Biology Solver and Homework Help"
 seo_title: "Free AI Biology Solver and Homework Help | AuraSolve"
-meta_description: "AI biology solver with steps: see a Punnett square worked out, then solve yours on your quiz page with AuraSolve. Free plan: 10 questions a day, no card."
+meta_description: "AI biology solver with steps: see a Punnett square worked out, then solve yours on your quiz page with AuraSolve. Pro is $0.99 the first week, then $8.99 a week."
 canonical_url: "https://aurasolve.io/tools/biology-ai-solver"
 primary_keyword: "biology ai solver"
 secondary_keywords: 
@@ -33,11 +33,11 @@ See a biology question explained step by step, then solve your own on your quiz 
 Genetics, Punnett squares, cell biology, ecology and more: Punnett squares, genetics ratios, cell processes, ecology and short explanations of key terms.
 
 ## Solve it on your quiz page
-AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **10 free questions a day, no card.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
+AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **$0.99 the first week, then $8.99 a week.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
 
 ## Frequently asked questions
 ### Is this biology solver free?
-This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Free plan: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves.
+This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Pro is $0.99 the first week, then $8.99 a week for unlimited solves.
 
 ### Does AuraSolve explain genetics questions?
 Every AuraSolve answer comes with a short step-by-step walkthrough, including genetics and ratio questions on your quiz page. Check the ratios yourself, like the example above does.
@@ -46,7 +46,7 @@ Every AuraSolve answer comes with a short step-by-step walkthrough, including ge
 Yes. For key facts, check your textbook or lecture notes.
 
 ### Is there a Chrome extension?
-Yes. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab in Chrome. Free plan: 10 questions a day, no card.
+Yes. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab in Chrome. Pro is $0.99 the first week, then $8.99 a week.
 
 ## More tools
 [AI math solver](/tools/ai-math-solver) · [Physics solver](/tools/physics-ai-solver) · [Chemistry solver](/tools/chemistry-ai-solver) · [Statistics solver](/tools/statistics-ai-solver) · [Homework help](/tools/ai-homework-helper) · [Google Forms question explainer](/tools/google-forms-answer-helper) · [MyLab math help](/tools/mylab-math-help) · [All free tools](/tools)

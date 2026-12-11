@@ -4,7 +4,7 @@ export function accessState(account) {
   return account.paywall && !account.paid && !(account.freeLeft>0)?'plan':'ready';
 }
 export function upgradeMessage(_account) {
-  return "You've hit today's free limit. Upgrade to Pro for $8.99/week for unlimited questions, or wait for the reset below.";
+  return "Pro is $0.99 your first week, then $8.99/week for unlimited questions. Cancel anytime.";
 }
 export function accessError(account) {
   const state=accessState(account);

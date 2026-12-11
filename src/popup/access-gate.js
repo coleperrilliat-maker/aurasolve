@@ -13,7 +13,7 @@ export function createAccessGate({onChange=()=>{}}={}) {
     $('gate-title').textContent=({signin:'Sign in to use AuraSolve',plan:'Upgrade to Pro',error:'Unable to connect'})[kind] || '';
     $('gate-copy').textContent=kind==='signin'?'Sign in to start solving homework in Chrome.':kind==='plan'?upgradeMessage(state):'Your tools stay locked until your account can be checked.';
     $('gate-login').hidden=!['signin','plan'].includes(kind);$('gate-login').disabled=loginPending || checkoutPending;
-    $('gate-login').textContent=kind==='plan'?(checkoutPending?'Opening checkout…':'Upgrade to Pro'):loginPending?'Continue in your browser':'Sign in';
+    $('gate-login').textContent=kind==='plan'?(checkoutPending?'Opening checkout…':'Get Pro · $0.99'):loginPending?'Continue in your browser':'Sign in';
     $('gate-retry').hidden=!(kind==='error' || kind==='plan' || loginPending);
     $('gate-retry').textContent=loginPending?'Open sign-in again':kind==='plan'?'Already upgraded? Refresh':'Try again';
     $('gate-signout').hidden=kind!=='plan';
@@ -23,7 +23,7 @@ export function createAccessGate({onChange=()=>{}}={}) {
     stopTimer=null;
     const timer=$('gate-timer');
     if(timer){
-      if(kind==='plan') stopTimer=startResetCountdown(timer,state,{prefix:'Free resets in'});
+      if(kind==='plan' && Number(state?.freeTotal)>0) stopTimer=startResetCountdown(timer,state,{prefix:'Free resets in'});
       else{timer.hidden=true;timer.textContent='';}
     }
     onChange(kind==='ready' || kind==='plan' || kind==='signin'?state:null);

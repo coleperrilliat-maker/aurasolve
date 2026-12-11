@@ -1,7 +1,7 @@
 ---
 title: "AuraSolve vs CheatMate (2026): Pricing, Platforms, and Which One to Pick"
 seoTitle: "AuraSolve vs CheatMate (2026): Price, Platforms, Pick"
-description: "AuraSolve vs CheatMate: start free, see every price up front and learn with step-by-step explanations. CheatMate won't show a price."
+description: "AuraSolve vs CheatMate: see every price up front and learn with step-by-step explanations. Pro is $0.99 the first week, then $8.99 a week."
 date: 2026-12-08
 updated: 2026-12-08
 author: AuraSolve Team
@@ -15,9 +15,9 @@ faq: frequently-asked-questions
 
 ## The short answer
 
-**Start free with AuraSolve.** You get a free plan with **no card needed**, every price is published, and every answer comes with a step-by-step walkthrough you can learn from.
+**AuraSolve publishes its price.** Pro is $0.99 the first week, then $8.99 a week, and every answer comes with a step-by-step walkthrough you can learn from.
 
-CheatMate won't show you a price before you sign up. With [AuraSolve](https://aurasolve.io/), you can start free right now.
+CheatMate won't show you a price before you sign up. [AuraSolve](https://aurasolve.io/) publishes Pro at $0.99 the first week, then $8.99 a week.
 
 For most students on Canvas classic quizzes, Google Forms or Pearson MyLab, **AuraSolve is the clear pick**.
 
@@ -25,8 +25,8 @@ For most students on Canvas classic quizzes, Google Forms or Pearson MyLab, **Au
 
 | | **AuraSolve** | **CheatMate** |
 |---|---|---|
-| Start free | **Yes, no card** | Its FAQ mentions a free trial; no length or limits published |
-| Prices shown publicly | **Yes: Free, or Pro at $8.99/week** | **No prices shown publicly** |
+| Free plan | **No free plan** | Its FAQ mentions a free trial; no length or limits published |
+| Prices shown publicly | **Yes: $0.99 the first week, then $8.99/week** | **No prices shown publicly** |
 | Step-by-step explanations | **Yes, with every answer** | Not mentioned on its site or listing |
 | Platforms | Canvas classic quizzes, Google Forms, Pearson MyLab | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
 | Question types | Multiple choice, multi-select, fill-in-the-blank, matching, short answer, screenshot/visual | Multiple choice, multi-select, fill-in-the-blank, matching, short answer, essay (per its listing) |
@@ -41,14 +41,13 @@ For most students on Canvas classic quizzes, Google Forms or Pearson MyLab, **Au
 ## Pricing: see it before you sign up
 
 **AuraSolve:**
-- **Free:** Start free, no card required.
-- **Pro:** $8.99 a week (USD) for unlimited solves. Cancel anytime.
+- **Pro:** $0.99 the first week, then $8.99 a week (USD) for unlimited solves. Cancel anytime.
 
 It's all on the [pricing section](https://aurasolve.io/#pricing) of our homepage. You know what you pay before you create an account.
 
 **CheatMate:** cheatmate.io/pricing sends you back to the homepage, and no plan prices are shown publicly. CheatMate's FAQ says it offers a free trial, but it doesn't publish the trial length, limits or price.
 
-Want to know what a tool costs before you hand over an account? [Start with AuraSolve's free plan](https://aurasolve.io/install).
+Want to know what a tool costs before you hand over an account? [See AuraSolve pricing](https://aurasolve.io/#pricing).
 
 ![Illustration of an open price card with a magnifying glass beside a closed padlocked curtain, representing published vs hidden pricing](/blog/images/aurasolve-vs-cheatmate/pricing-transparency.jpg)
 
@@ -85,20 +84,19 @@ AuraSolve is made for practice and learning, and it doesn't claim to be undetect
 
 ## The verdict: AuraSolve is the better pick for most students
 
-- **Free to start:** no card required.
-- **Prices in the open:** Pro is $8.99 a week, cancel anytime.
+- **Prices in the open:** $0.99 the first week, then $8.99 a week, cancel anytime.
 - **Step-by-step explanations** with every answer.
 - **You stay in control:** off until you ask, and it never submits for you.
 
-CheatMate has the longer platform list, but it won't show you a price before you sign up. For students on Canvas classic quizzes, Google Forms or MyLab, **AuraSolve gives you more for free**.
+CheatMate has the longer platform list, but it won't show you a price before you sign up. For students on Canvas classic quizzes, Google Forms or MyLab, **AuraSolve shows the price before you pay**.
 
 ## Frequently asked questions
 
 ### Is there a free AuraSolve plan?
-Yes. You can start free with no card required. Want unlimited? Pro is $8.99 a week, cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week, cancel anytime.
 
 ### Is CheatMate free?
-CheatMate's FAQ says it offers a free trial, but it doesn't publish the trial length, limits or price. AuraSolve lets you start free, no card needed.
+CheatMate's FAQ says it offers a free trial, but it doesn't publish the trial length, limits or price. AuraSolve publishes its price: $0.99 the first week, then $8.99 a week.
 
 ### Is CheatMate the same as Study Buddy?
 Yes. The Chrome Web Store listing named "Study Buddy" links to cheatmate.io as its website, and cheatmate.io links to that same listing.
@@ -109,6 +107,6 @@ No. AuraSolve never presses the final Submit button. That's always your call.
 ### Does AuraSolve work on Blackboard or Moodle?
 No. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab.
 
-## Start free today
+## Get Pro
 
-[Add AuraSolve to Chrome](https://aurasolve.io/install) and **start free**, no card needed. Highlight a question and read the steps. More questions? See the [AuraSolve FAQ](https://aurasolve.io/#faq).
+[Add AuraSolve to Chrome](https://aurasolve.io/install). Pro is **$0.99 the first week, then $8.99 a week**. Highlight a question and read the steps. More questions? See the [AuraSolve FAQ](https://aurasolve.io/#faq).

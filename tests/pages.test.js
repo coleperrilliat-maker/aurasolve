@@ -143,7 +143,7 @@ test('tool pages are noindex, out of the sitemap, and show the solve-on-your-qui
     const html = await (await get(path)).text();
     assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), path);
     assert.ok(!locs.includes(path), `${path} is not in the sitemap`);
-    assert.match(html, /<section class="post-install solver-slot" id="solver" data-solver-slot="[a-z0-9-]+"[^>]*>[\s\S]*?Free plan: 10 questions a day, no card\.[\s\S]*?Add to Chrome<\/a>\s*<\/section>/, `${path} solver slot`);
+    assert.match(html, /<section class="post-install solver-slot" id="solver" data-solver-slot="[a-z0-9-]+"[^>]*>[\s\S]*?Pro is \$0\.99 the first week, then \$8\.99 a week\.[\s\S]*?Add to Chrome<\/a>\s*<\/section>/, `${path} solver slot`);
     for (const banned of [/upload/i, /Daily limits may apply/, /press solve/i, /Paste your question/]) assert.doesNotMatch(html, banned, `${path} ${banned}`);
     if (overlap[path]) assert.ok(html.includes(`href="${overlap[path]}"`), `${path} links its keyword page ${overlap[path]}`);
   }
@@ -193,9 +193,11 @@ test('the /tools and /compare hubs are built from the catalog', async t => {
   assert.ok(table.includes('<a href="/blog/aurasolve-vs-cheatmate">CheatMate</a>'), 'the CheatMate row links the blog comparison');
 });
 
-test('no page repeats the unsourced CheatMate price', async t => {
+test('guide pages state the Pro intro price', async t => {
   const get = await start(t);
-  for (const {path} of served) assert.doesNotMatch(await (await get(path)).text(), /\$0\.99|first week/i, path);
+  for (const path of ['/tools', '/compare', '/canvas-quiz-helper']) {
+    assert.match(await (await get(path)).text(), /\$0\.99 the first week, then \$8\.99/, path);
+  }
 });
 
 test('page URLs have one form: trailing slashes, .html and /compare/cheatmate are 301s', async t => {

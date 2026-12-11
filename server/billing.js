@@ -5,8 +5,8 @@ import crypto from "node:crypto";
 // Nothing about payments is kept on this server, so redeploys lose nothing.
 
 export const PLANS = {
-  weekly: {lookup: "aurasolve_weekly", amount: 899, interval: "week",
-    title: "Pro", price: "$8.99/week", then: "Unlimited solves · Cancel anytime"},
+  weekly: {lookup: "aurasolve_weekly", amount: 899, interval: "week", introCoupon: "aurasolve_first_week", introOff: 800,
+    title: "Pro", price: "$0.99 first week", then: "then $8.99/week · Cancel anytime"},
   monthly: {lookup: "aurasolve_monthly", amount: 999, interval: "month", introCoupon: "aurasolve_first_month", introOff: 500,
     title: "Monthly", price: "$4.99 first month", then: "then $9.99/month"},
   yearly: {lookup: "aurasolve_yearly", amount: 4000, interval: "year",
@@ -27,8 +27,8 @@ export function dayKey(now = Date.now()) {
 }
 export function freeSolves() {
   const value = Number(process.env.FREE_SOLVES);
-  // Ten free questions every day, unless FREE_SOLVES overrides it.
-  return Number.isInteger(value) && value >= 0 ? value : 10;
+  // No free plan. FREE_SOLVES can still grant a daily allowance.
+  return Number.isInteger(value) && value >= 0 ? value : 0;
 }
 export function freeAllowance({used = 0, day = "", now = Date.now(), total = freeSolves()} = {}) {
   const today = dayKey(now);
@@ -44,7 +44,7 @@ export function freeAllowance({used = 0, day = "", now = Date.now(), total = fre
   };
 }
 export function upgradeMessage(_account) {
-  return "You've hit today's free limit. Upgrade to Pro for $8.99/week for unlimited questions, or wait for the daily reset.";
+  return "Pro is $0.99 your first week, then $8.99/week for unlimited questions. Cancel anytime.";
 }
 
 function secret() {
@@ -366,7 +366,7 @@ export function createStripe(fetcher = fetch) {
       const plan = PLANS[planName];
       if (!plan) throw Object.assign(new Error("Pick a plan."), {status: 400});
       const ids = await prices();
-      // Users get 10 free questions per day. Pro ($8.99/week) charges up front with no trial.
+      // First subscription gets $0.99 for week one ($8 off the $8.99 price), then $8.99/week.
       const first = !account.hadSubscription;
       const intro = plan.introCoupon && first;
       const suffix = Array.from(crypto.randomBytes(8), byte => "abcdefghijklmnopqrstuvwxyz"[byte % 26]).join("");
