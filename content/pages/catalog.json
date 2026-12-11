@@ -13,6 +13,7 @@
     {"path": "/mylab-answers", "template": "landing", "category": "guides", "title": "Pearson MyLab answers", "description": "Answers with the work shown on Pearson MyLab practice pages.", "keyword": "pearson mylab answers"},
     {"path": "/ai-homework-helper", "template": "landing", "category": "guides", "title": "AI homework helper", "description": "An AI homework helper Chrome extension that works on your homework page.", "keyword": "ai homework helper chrome extension"},
     {"path": "/quiz-solver-extension", "template": "landing", "category": "guides", "title": "AI quiz solver extension", "description": "An AI quiz solver for Chrome that answers on the page and explains each step.", "keyword": "ai quiz solver extension"},
+    {"path": "/blog/canvas-classic-vs-new-quizzes", "template": "link", "category": "guides", "title": "Canvas Classic vs New Quizzes (2026)", "description": "How to tell which you have, what's different, and which helpers work on each."},
 
     {"path": "/blog/best-ai-quiz-solver-extensions", "template": "link", "category": "compare", "title": "Best AI quiz solver extensions (2026)", "description": "8 tools compared: free tiers, prices and platforms."},
     {"path": "/blog/aurasolve-vs-cheatmate", "template": "link", "category": "compare", "title": "AuraSolve vs CheatMate", "description": "Pricing, platforms and which one to pick.", "aliases": ["/compare/cheatmate"]},

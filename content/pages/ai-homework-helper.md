@@ -15,7 +15,7 @@ checked_on: "2026-12-08"
 ---
 # AI Homework Helper That Works on Your Homework Page
 
-Keep AuraSolve pinned in Chrome so help is one shortcut away: **10 free questions a day, no card.**
+Keep AuraSolve (also searched as Aura Solve) pinned in Chrome so help is one shortcut away: **10 free questions a day, no card.**
 
 ## Why students pick AuraSolve
 - **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.

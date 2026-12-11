@@ -17,7 +17,7 @@ checked_on: "2026-12-08"
 
 Add the extension and answer right inside your Google Form: **10 free questions a day, no card.**
 
-## Why students pick AuraSolve
+## Why students pick AuraSolve (also searched as Aura Solve)
 - **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.
 - **AutoPilot.** On supported Google Forms, AutoPilot works through every question in one pass. The final Submit stays yours.
 - **Answers where you are.** The extension reads the question on the form and fills the field, so you aren't copying and pasting into another tab.

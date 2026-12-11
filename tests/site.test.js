@@ -15,11 +15,12 @@ async function start(t) {
   return (path, headers = {}) => fetch(base + path, {redirect: 'manual', headers});
 }
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+const tag = (html, pattern) => (html.match(pattern) || [])[1];
 
 test('homepage has its SEO title, share tags, valid structured data and the latest blog posts', async t => {
   const get = await start(t);
   const html = await (await get('/')).text();
-  const title = 'AuraSolve: AI Homework Helper for Canvas, Google Forms &amp; MyLab';
+  const title = 'AuraSolve (Aura Solve): AI Homework Helper for Canvas, Google Forms &amp; MyLab';
   assert.ok(html.includes(`<title>${title}</title>`));
   assert.ok(html.includes(`<meta property="og:title" content="${title}">`));
   assert.ok(html.includes(`<meta name="twitter:title" content="${title}">`));
@@ -40,6 +41,48 @@ test('homepage has its SEO title, share tags, valid structured data and the late
   assert.doesNotMatch(html, /class="install-bar"/, 'homepage keeps its own promo banner, not the content install bar');
   const og = await readFile(new URL('../docs/og-image.jpg', import.meta.url));
   assert.deepEqual(imageSize(og), {width: 1200, height: 630});
+});
+
+test('the "Aura Solve" spelling is in the homepage title, structured data, brand line and every footer', async t => {
+  const get = await start(t);
+  const store = 'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm';
+  const names = ['Aura Solve', 'AuraSolve AI', 'aurasolve'];
+  const html = await (await get('/')).text();
+  assert.match(tag(html, /<title>([^<]+)<\/title>/), /Aura Solve/);
+  assert.match(html, /<meta property="og:title" content="[^"]*Aura Solve[^"]*">/);
+  assert.match(html, /<meta name="twitter:title" content="[^"]*Aura Solve[^"]*">/);
+  assert.ok(html.includes('<meta name="description" content="Chrome extension that fills in answers and shows the steps on Canvas quizzes, Google Forms, and Pearson MyLab. No card required to start.">'), 'meta description unchanged');
+  const graph = jsonLd(html).flatMap(entry => entry['@graph'] || [entry]);
+  const org = graph.find(entry => entry['@type'] === 'Organization');
+  const site = graph.find(entry => entry['@type'] === 'WebSite');
+  assert.deepEqual(org.alternateName, names);
+  assert.deepEqual(org.sameAs, [store]);
+  assert.deepEqual(site.alternateName, names);
+  assert.equal(site.name, 'AuraSolve');
+  assert.equal(site.url, 'https://aurasolve.io/');
+  const brandLine = 'AuraSolve (Aura Solve) is a free Chrome extension that gives step-by-step answers for Canvas quizzes, Google Forms and MyLab.';
+  assert.ok(html.indexOf(brandLine) > html.indexOf('<section class="hero">') && html.indexOf(brandLine) < html.indexOf('<section class="schools"'), 'brand line sits right under the hero');
+
+  const footerLine = '<span>AuraSolve, also searched as Aura Solve. © 2026 aurasolve.io</span>';
+  for (const path of ['/', '/privacy', '/terms', '/blog', '/blog/canvas-classic-vs-new-quizzes', '/canvas-quiz-helper', '/compare/solvely', '/tools', '/tools/ai-math-solver', '/no-such-page']) {
+    const page = await (await get(path)).text();
+    const from = page.indexOf('<footer class="footer">');
+    const footer = page.slice(from, page.indexOf('</footer>', from));
+    assert.ok(footer.includes(footerLine), `${path} footer`);
+    assert.doesNotMatch(footer, /© \d{4} AuraSolve\./, `${path} has no old copyright line`);
+  }
+
+  for (const path of ['/blog', '/blog/canvas-classic-vs-new-quizzes', '/canvas-quiz-helper']) {
+    const nodes = jsonLd(await (await get(path)).text());
+    const publishers = nodes.map(node => node.publisher).filter(Boolean);
+    assert.ok(publishers.length, `${path} has a publisher`);
+    for (const publisher of publishers) {
+      assert.deepEqual(publisher.alternateName, names, `${path} publisher`);
+      assert.deepEqual(publisher.sameAs, [store], `${path} publisher sameAs`);
+    }
+  }
+  const page = jsonLd(await (await get('/canvas-quiz-helper')).text()).find(node => node['@type'] === 'WebPage');
+  assert.deepEqual(page.isPartOf, {'@type': 'WebSite', name: 'AuraSolve', alternateName: names, url: 'https://aurasolve.io/'});
 });
 
 test('content templates ship a sticky install bar; login and install pages do not', async t => {

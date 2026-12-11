@@ -11,7 +11,7 @@ tags: [Guides, Chrome extensions]
 faq: frequently-asked-questions
 ---
 
-*Disclosure: AuraSolve makes one of the tools mentioned.*
+*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools mentioned.*
 
 ## The short answer
 

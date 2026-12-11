@@ -11,7 +11,7 @@ tags: [Comparisons, Chrome extensions]
 faq: frequently-asked-questions
 ---
 
-*Disclosure: AuraSolve makes one of the tools compared. We ranked it #1 for students on Canvas classic quizzes, Google Forms and Pearson MyLab, and we say below when each other tool is the better pick.*
+*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools compared. We ranked it #1 for students on Canvas classic quizzes, Google Forms and Pearson MyLab, and we say below when each other tool is the better pick.*
 
 ## The short answer
 
@@ -115,6 +115,9 @@ Several of these tools market themselves that way, but we don't promise it for A
 
 ### How much does AuraSolve cost?
 Free is 10 questions a day, no card. Pro is $8.99 a week, unlimited, cancel anytime. See [pricing](https://aurasolve.io/#pricing).
+
+### Is it AuraSolve or Aura Solve?
+Same product: the AuraSolve Chrome extension at aurasolve.io.
 
 ## Try AuraSolve free
 
