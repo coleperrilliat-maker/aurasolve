@@ -73,7 +73,7 @@ Check which one your course uses before you pay. **AuraSolve is built for Classi
 
 **2. QuizAce.** Free is 5 answers a day. Its $4.99 24-hour pass is a single payment with no renewal. Its site names Google Forms and Canvas but not MyLab.
 
-**3. FastSolve.** Free is 10 a day but multiple choice only. Pro runs $9.99 a week up to $99 a year. Its Chrome Web Store listing shows 4.2 from 30 ratings. It markets itself as "The Invisible AI."
+**3. FastSolve.** Free is 10 a day but multiple choice only. Pro runs $9.99 a week up to $99 a year. Its Chrome Web Store listing shows 4.2 from 30 ratings. It markets itself as "The Invisible AI." See [AuraSolve vs FastSolve](https://aurasolve.io/blog/aurasolve-vs-fastsolve).
 
 **4. Apex Vision AI.** It has iOS and Android apps, and its Chrome listing shows 5.0 from 2.3K ratings, far more than the other listings we checked. The trade-off is request caps on every paid plan. See [AuraSolve vs Apex Vision AI](https://aurasolve.io/compare/apex-vision).
 
