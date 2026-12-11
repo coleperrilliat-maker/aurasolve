@@ -16,6 +16,7 @@ const DEFAULT_AUTHOR = "AuraSolve Team";
 const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
+export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
 const STYLE_VERSION = "78";
 const BLOG_STYLE_VERSION = "5";
 const INSTALL_BAR_VERSION = "1";
@@ -340,6 +341,13 @@ function relatedPosts(post, posts, limit = 3) {
     .map(entry => entry.other);
 }
 
+export function organization() {
+  return {"@type": "Organization", name: "AuraSolve", alternateName: ALTERNATE_NAMES, url: `${siteUrl()}/`, logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}, sameAs: [CHROME_STORE]};
+}
+export function website() {
+  return {"@type": "WebSite", name: "AuraSolve", alternateName: ALTERNATE_NAMES, url: `${siteUrl()}/`};
+}
+
 export function jsonLd(value) {
   return `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, "\\u003c")}</script>`;
 }
@@ -421,7 +429,7 @@ ${renderFooterGuides()}
       <a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a>
     </nav>
-    <span>© ${new Date().getUTCFullYear()} AuraSolve. Not affiliated with Pearson.</span>
+    <span>AuraSolve, also searched as Aura Solve. © 2026 aurasolve.io</span>
   </footer>
 
   <aside class="install-bar" id="install-bar" aria-label="Add AuraSolve to Chrome" aria-hidden="true">
@@ -497,7 +505,7 @@ export function renderIndex(posts, {tag = ""} = {}) {
     name: BLOG_TITLE,
     description: BLOG_DESCRIPTION,
     url: canonical,
-    publisher: {"@type": "Organization", name: "AuraSolve", url: siteUrl(), logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+    publisher: organization(),
     blogPost: posts.filter(indexable).slice(0, 20).map(post => ({"@type": "BlogPosting", headline: post.title, url: siteUrl() + post.url, datePublished: post.date})),
   }];
   return layout({
@@ -542,7 +550,7 @@ export function renderPost(post, posts) {
       datePublished: post.date,
       dateModified: modified,
       author: {"@type": post.author === DEFAULT_AUTHOR ? "Organization" : "Person", name: post.author},
-      publisher: {"@type": "Organization", name: "AuraSolve", url: siteUrl(), logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+      publisher: organization(),
       ...(post.tags.length ? {keywords: post.tags.map(tag => tag.name).join(", ")} : {}),
       url: canonical,
     },
