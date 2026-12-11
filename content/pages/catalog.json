@@ -17,6 +17,7 @@
 
     {"path": "/blog/best-ai-quiz-solver-extensions", "template": "link", "category": "compare", "title": "Best AI quiz solver extensions (2026)", "description": "8 tools compared: free tiers, prices and platforms."},
     {"path": "/blog/aurasolve-vs-cheatmate", "template": "link", "category": "compare", "title": "AuraSolve vs CheatMate", "description": "Pricing, platforms and which one to pick.", "aliases": ["/compare/cheatmate"]},
+    {"path": "/blog/aurasolve-vs-fastsolve", "template": "link", "category": "compare", "title": "AuraSolve vs FastSolve", "description": "Price, platforms, free plan and which one to pick."},
     {"path": "/compare/cheatbro", "template": "compare", "category": "compare", "title": "AuraSolve vs CheatBro", "description": "Free plan, price, platforms and who each tool fits.", "keyword": "aurasolve vs cheatbro"},
     {"path": "/compare/solvely", "template": "compare", "category": "compare", "title": "AuraSolve vs Solvely", "description": "A focused quiz-page tool vs a wider study suite.", "keyword": "aurasolve vs solvely"},
     {"path": "/compare/apex-vision", "template": "compare", "category": "compare", "title": "AuraSolve vs Apex Vision AI", "description": "Free plans, request caps, platforms and apps.", "keyword": "aurasolve vs apex vision ai"},
