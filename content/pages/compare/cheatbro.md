@@ -20,7 +20,7 @@ note: "Does not link to /tools pages (noindex for now)."
 ---
 # AuraSolve vs CheatBro (2026): Free Plan, Price, Platforms
 
-*Disclosure: AuraSolve makes one of the tools compared.*
+*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools compared.*
 
 ## The short answer
 

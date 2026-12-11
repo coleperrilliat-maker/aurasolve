@@ -15,7 +15,7 @@ checked_on: "2026-12-08"
 ---
 # Pearson MyLab Answers With Steps: AI Help in Your Browser
 
-Use AuraSolve right on your MyLab page and see the work: **10 free questions a day, no card.**
+Use AuraSolve (also searched as Aura Solve) right on your MyLab page and see the work: **10 free questions a day, no card.**
 
 ## Why students pick AuraSolve
 - **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.

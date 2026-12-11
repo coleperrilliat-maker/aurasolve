@@ -17,7 +17,7 @@ checked_on: "2026-12-08"
 
 Add the quiz solver extension to Chrome and get answers with the steps: **10 free questions a day, no card.**
 
-## Why students pick AuraSolve
+## Why students pick AuraSolve (also searched as Aura Solve)
 - **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.
 - **Answers on the page.** Highlight a question and AuraSolve fills supported fields on Canvas classic quizzes, Google Forms and Pearson MyLab.
 - **Step-by-step explanations** with every answer, so you can check it and learn.

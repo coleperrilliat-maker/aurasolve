@@ -15,7 +15,7 @@ checked_on: "2026-12-08"
 ---
 # Canvas Quiz Helper: AI Answers With Steps, Right on the Quiz Page
 
-Take AuraSolve to your Canvas quiz page and get answers with the steps: **10 free questions a day, no card.**
+Take AuraSolve (also searched as Aura Solve) to your Canvas quiz page and get answers with the steps: **10 free questions a day, no card.**
 
 ## Why students pick AuraSolve
 - **Free to start.** 10 questions a day, no card. Pro is $8.99 a week if you want unlimited.
