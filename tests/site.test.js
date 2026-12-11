@@ -37,7 +37,7 @@ test('homepage has its SEO title, share tags, valid structured data and the late
   assert.ok(!('aggregateRating' in app) && !('review' in app), 'no invented ratings');
 
   assert.doesNotMatch(html, /<!-- blog:latest -->/);
-  assert.match(html, /<section class="home-blog"[\s\S]*href="\/blog\/aurasolve-vs-cheatmate"[\s\S]*href="\/blog">All posts/);
+  assert.match(html, /<section class="home-blog"[\s\S]*href="\/blog\/aurasolve-vs-fastsolve"[\s\S]*href="\/blog">All posts/);
   assert.doesNotMatch(html, /class="install-bar"/, 'homepage keeps its own promo banner, not the content install bar');
   const og = await readFile(new URL('../docs/og-image.jpg', import.meta.url));
   assert.deepEqual(imageSize(og), {width: 1200, height: 630});

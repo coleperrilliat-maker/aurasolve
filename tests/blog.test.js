@@ -206,6 +206,77 @@ test('the Canvas Classic vs New Quizzes post is published with its SEO title, im
   assert.ok(tools.includes(`<li class="tool-card"><a href="${path}">`), '/tools lists the post');
 });
 
+test('the AuraSolve vs FastSolve post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/aurasolve-vs-fastsolve';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'AuraSolve vs FastSolve (2026): Price, Platforms, Free Plan, and Which to Pick';
+  const description = 'Compare AuraSolve and FastSolve on price, free plan, supported platforms and explanations. Is FastSolve legit? Sources checked Dec 2026.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const hero = 'https://aurasolve.io/blog/images/aurasolve-vs-fastsolve/hero-aurasolve-vs-fastsolve.jpg';
+  for (const tag of [
+    '<title>AuraSolve vs FastSolve (2026): Price, Platforms, Pick</title>',
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.doesNotMatch(html, /\$0\.99|first week/i);
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/aurasolve-vs-fastsolve\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-aurasolve-vs-fastsolve.jpg', 'weekly-vs-long-plans.jpg', 'is-it-legit-checklist.jpg']);
+  assert.match(images.find(img => img.includes('hero-aurasolve-vs-fastsolve.jpg')), /width="1200" height="630"/);
+  for (const src of local) {
+    assert.match(images.find(img => img.includes(src)), /alt="Illustration of [^"]+"/);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+  }
+  const prose = html.slice(html.indexOf('<div class="prose">'));
+  const pricing = prose.indexOf('>Price: ');
+  assert.ok(pricing > 0 && prose.indexOf('weekly-vs-long-plans.jpg') > pricing && prose.indexOf('weekly-vs-long-plans.jpg') < prose.indexOf('<table>', pricing), 'pricing image sits above the pricing table');
+  const legit = prose.indexOf('>Is FastSolve legit? Is it safe?</h2>');
+  assert.ok(legit > 0 && prose.indexOf('is-it-legit-checklist.jpg') > legit && prose.indexOf('is-it-legit-checklist.jpg') < prose.indexOf('a real product with a real listing', legit), 'checklist image sits under the legit heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-11');
+  assert.equal(posting.dateModified, '2026-12-11');
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  assert.equal(faq.mainEntity.length, 7);
+  for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name}</h3>`), question.name);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-11</lastmod>`));
+  assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+
+  const compare = await (await get('/compare')).text();
+  assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
+  const related = (await (await get('/compare/solvely')).text()).split('<section class="guide-links related-pages"')[1];
+  assert.ok(related.includes(`<a href="${path}">`), '/compare/solvely Related pages lists the post');
+  const roundup = await (await get('/blog/best-ai-quiz-solver-extensions')).text();
+  const fastsolve = roundup.slice(roundup.indexOf('<strong>3. FastSolve.</strong>'), roundup.indexOf('<strong>4. Apex Vision AI.</strong>'));
+  assert.ok(fastsolve.includes(`<a href="${url}">AuraSolve vs FastSolve</a>`), 'the roundup links the post from its FastSolve entry');
+});
+
 test('internal links in every published post resolve', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
