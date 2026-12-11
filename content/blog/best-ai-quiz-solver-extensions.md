@@ -1,7 +1,7 @@
 ---
 title: "Best AI Quiz Solver Extensions (2026): 8 Tools Compared, Prices Checked"
 seoTitle: "Best AI Quiz Solver Extensions (2026): 8 Compared"
-description: "8 AI quiz solver extensions compared for Canvas, Google Forms and MyLab: free tiers, prices, platforms. Start free: 10 questions a day. Checked Dec 2026."
+description: "8 AI quiz solver extensions compared for Canvas, Google Forms and MyLab: free tiers, prices, platforms. Pro is $0.99 the first week, then $8.99 a week. Checked Dec 2026."
 date: 2026-12-09
 updated: 2026-12-09
 author: AuraSolve Team
@@ -15,7 +15,7 @@ faq: frequently-asked-questions
 
 ## The short answer
 
-**Start free with AuraSolve.** You get **10 free questions a day, no card needed**, and every answer comes with the steps. Pro is $8.99 a week for unlimited solves, cancel anytime, so you can pay for just the week you need.
+**Pro is $0.99 the first week, then $8.99 a week.** Every answer comes with the steps, and you can cancel anytime.
 
 There's no single best AI quiz solver extension, because they differ on where they run, how they charge and whether they show their work. For Canvas classic quizzes, Google Forms or Pearson MyLab, [AuraSolve's quiz solver extension](https://aurasolve.io/quiz-solver-extension) is our #1. Other cases:
 
@@ -33,7 +33,7 @@ We read each tool's own pricing page, site and Chrome Web Store listing on **Dec
 
 | # | Tool | What it is | Runs on | Free tier | Paid from | Shows working? | Skip it if... |
 |---|---|---|---|---|---|---|---|
-| 1 | **AuraSolve** | Chrome extension that fills answers on the quiz page | Canvas classic quizzes, Google Forms, Pearson MyLab | **10 questions a day, no card** | **Pro $8.99/week, unlimited, cancel anytime** | **Yes, with every answer** | You're on Blackboard, Moodle or Canvas New Quizzes, want a phone app, or need it in LockDown Browser or a proctored exam |
+| 1 | **AuraSolve** | Chrome extension that fills answers on the quiz page | Canvas classic quizzes, Google Forms, Pearson MyLab | **No free plan** | **$0.99 the first week, then $8.99/week, unlimited, cancel anytime** | **Yes, with every answer** | You're on Blackboard, Moodle or Canvas New Quizzes, want a phone app, or need it in LockDown Browser or a proctored exam |
 | 2 | QuizAce | Chrome extension, double-click to fill | Canvas, Blackboard, Moodle, Google Forms, Brightspace, Microsoft Forms | 5 answers a day, no card | $4.99 for 24 hours; $6.99/week; $12.99/month; $89.99/year | Not stated on its site | You need MyLab (not listed) or want more than 5 free answers a day |
 | 3 | FastSolve | Chrome extension, double-click to fill | Canvas, Blackboard, Moodle, Brightspace, Schoology, ALEKS, Knewton, Learnosity | 10 solves a day, multiple choice only, no card | $9.99/week; $19.99/month; $49/semester; $99/year | Explanation and confidence score (per its site) | You need Google Forms or MyLab (not listed) or other question types on the free plan |
 | 4 | Apex Vision AI | AI study platform with Chrome, iOS and Android apps | Canvas, Blackboard, Moodle, Top Hat, McGraw Hill, Pearson, "virtually any LMS" | 30 requests to start, then a refill every 12 hours, no card | $7.99/month (500 requests); $14.99 (1,000); $19.99 (2,000) | Yes, step-by-step help | You want unlimited solves, since paid plans cap requests |
@@ -69,7 +69,7 @@ Check which one your course uses before you pay. **AuraSolve is built for Classi
 
 ## Tool-by-tool notes
 
-**1. AuraSolve.** Highlight a question, press Cmd+Shift+X (Mac) or Ctrl+Shift+X (Windows), and supported answers fill in with a short walkthrough. It's off until you ask, needs no API key, and AutoPilot works through supported Google Forms in one pass. Free is 10 questions a day. See [Google Forms](https://aurasolve.io/google-forms-answer-extension) and [Pearson MyLab](https://aurasolve.io/mylab-answers) pages.
+**1. AuraSolve.** Highlight a question, press Cmd+Shift+X (Mac) or Ctrl+Shift+X (Windows), and supported answers fill in with a short walkthrough. It's off until you ask, needs no API key, and AutoPilot works through supported Google Forms in one pass. Pro is $0.99 the first week, then $8.99 a week. See [Google Forms](https://aurasolve.io/google-forms-answer-extension) and [Pearson MyLab](https://aurasolve.io/mylab-answers) pages.
 
 **2. QuizAce.** Free is 5 answers a day. Its $4.99 24-hour pass is a single payment with no renewal. Its site names Google Forms and Canvas but not MyLab.
 
@@ -89,17 +89,17 @@ More one-on-one pages: [all comparisons](https://aurasolve.io/compare), [AuraSol
 
 ## Where AuraSolve fits, and where it doesn't
 
-**It fits** if you're on Canvas classic quizzes, Google Forms or Pearson MyLab and want to start free and see the steps.
+**It fits** if you're on Canvas classic quizzes, Google Forms or Pearson MyLab and want the steps with every answer.
 
 **It doesn't** if you need Blackboard, Moodle or Canvas New Quizzes, a phone app, or a tool for LockDown Browser or proctored exams. AuraSolve is for practice and homework, so follow your school's rules on outside help.
 
 ## Frequently asked questions
 
 ### What is the best AI for Canvas quizzes?
-It depends on the quiz type. For Canvas classic quizzes, AuraSolve is our #1: 10 free questions a day, no card, with steps. For New Quizzes, StudyOutlaws and Canvas Quiz Solver say they cover them.
+It depends on the quiz type. For Canvas classic quizzes, AuraSolve is our #1: $0.99 the first week, then $8.99 a week, with steps. For New Quizzes, StudyOutlaws and Canvas Quiz Solver say they cover them.
 
 ### Is there a free AI quiz solver extension?
-Yes, several. AuraSolve gives 10 free questions a day, FastSolve 10 a day (multiple choice only), QuizAce 5 a day, and Apex Vision AI 30 requests to start with a refill every 12 hours.
+Yes, several. FastSolve gives 10 a day (multiple choice only), QuizAce 5 a day, and Apex Vision AI 30 requests to start with a refill every 12 hours. AuraSolve has no free plan: Pro is $0.99 the first week, then $8.99 a week.
 
 ### Which extension works on Google Forms?
 AuraSolve (with AutoPilot on supported forms), QuizAce, StudyOutlaws and Canvas Quiz Solver all name Google Forms. See our [Google Forms answer extension](https://aurasolve.io/google-forms-answer-extension) page.
@@ -114,11 +114,11 @@ No. AuraSolve doesn't run in Google Forms locked mode or LockDown Browser and is
 Several of these tools market themselves that way, but we don't promise it for AuraSolve, and no honest tool can. Read [what Canvas and Google Forms actually record](https://aurasolve.io/blog/undetectable-google-forms-canvas-extensions).
 
 ### How much does AuraSolve cost?
-Free is 10 questions a day, no card. Pro is $8.99 a week, unlimited, cancel anytime. See [pricing](https://aurasolve.io/#pricing).
+There is no free plan. Pro is $0.99 the first week, then $8.99 a week, unlimited, cancel anytime. See [pricing](https://aurasolve.io/#pricing).
 
-## Try AuraSolve free
+## Try AuraSolve
 
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](https://aurasolve.io/install) · See [pricing](https://aurasolve.io/#pricing) · See [how it works](https://aurasolve.io/#how) · Read the [FAQ](https://aurasolve.io/#faq)
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](https://aurasolve.io/install) · See [pricing](https://aurasolve.io/#pricing) · See [how it works](https://aurasolve.io/#how) · Read the [FAQ](https://aurasolve.io/#faq)
 
 ## Sources (retrieved Dec 9, 2026)
 

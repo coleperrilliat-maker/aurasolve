@@ -1,7 +1,7 @@
 ---
 title: "Free AI Chemistry Solver With Steps"
 seo_title: "Free AI Chemistry Solver With Steps | AuraSolve"
-meta_description: "AI chemistry solver with steps: see an equation balanced atom by atom, then solve yours on your quiz page with AuraSolve. Free plan: 10 questions a day."
+meta_description: "AI chemistry solver with steps: see an equation balanced atom by atom, then solve yours on your quiz page with AuraSolve. $0.99 the first week."
 canonical_url: "https://aurasolve.io/tools/chemistry-ai-solver"
 primary_keyword: "chemistry ai solver"
 secondary_keywords: 
@@ -33,11 +33,11 @@ See a chemistry problem worked out with balanced equations and calculations, the
 Balancing equations, moles, molarity, stoichiometry and more: balancing equations, mole conversions, molarity, limiting reactants and gas laws.
 
 ## Solve it on your quiz page
-AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **10 free questions a day, no card.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
+AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **$0.99 the first week, then $8.99 a week.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
 
 ## Frequently asked questions
 ### Is this chemistry solver free?
-This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Free plan: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves.
+This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Pro is $0.99 the first week, then $8.99 a week for unlimited solves.
 
 ### Does AuraSolve show the work?
 Yes. Every answer comes with a short step-by-step walkthrough. When you balance an equation, count the atoms of each element on both sides, like the example above does.
@@ -46,7 +46,7 @@ Yes. Every answer comes with a short step-by-step walkthrough. When you balance 
 Yes. Check molar masses and significant figures against your course materials.
 
 ### Is there a Chrome extension?
-Yes. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab in Chrome. Free plan: 10 questions a day, no card.
+Yes. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab in Chrome. Pro is $0.99 the first week, then $8.99 a week.
 
 ## More tools
 [AI math solver](/tools/ai-math-solver) · [Physics solver](/tools/physics-ai-solver) · [Biology solver](/tools/biology-ai-solver) · [Statistics solver](/tools/statistics-ai-solver) · [Homework help](/tools/ai-homework-helper) · [Google Forms question explainer](/tools/google-forms-answer-helper) · [MyLab math help](/tools/mylab-math-help) · [All free tools](/tools)

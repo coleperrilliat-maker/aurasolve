@@ -14,12 +14,12 @@ function notifyExtensionCheckout() {
 }
 function paint(state) {
   current=state;
-  const total=state.freeTotal || 10;
   const left=Math.max(0, Number(state.freeLeft) || 0);
   const onFree=Boolean(state.paywall && !state.paid && left>0);
+  const intro=state.introEligible !== false;
   const ready=!state.paywall || state.paid || onFree;
   $('account-email').textContent=state.email;
-  $('account-status').textContent=ready?(state.paid?'Active':onFree?'Free':'Ready'):awaitingCheckout?'Payment processing':'Daily limit reached';
+  $('account-status').textContent=ready?(state.paid?'Active':onFree?'Free':'Ready'):awaitingCheckout?'Payment processing':'Choose Pro';
   const title=$('account-title');
   title.replaceChildren();
   if(ready){
@@ -35,14 +35,16 @@ function paint(state) {
   }else title.textContent=awaitingCheckout?'Confirming your payment':'Upgrade to Pro';
   title.setAttribute('data-ready',String(ready));
   $('account-detail').textContent=onFree
-    ? 'Your account is ready. Use the same account in the extension. Upgrade to Pro ($8.99/week) for unlimited solves.'
+    ? 'Your account is ready. Use the same account in the extension. Pro is $0.99 your first week, then $8.99/week.'
     : ready
       ? 'Your account is ready. Use the same account in the extension.'
       : awaitingCheckout
         ? 'Your payment is still processing. Check again in a moment.'
-        : 'Upgrade to Pro for $8.99/week for unlimited questions.';
+        : intro
+          ? 'Pro is $0.99 your first week, then $8.99/week for unlimited questions.'
+          : 'Pro is $8.99/week for unlimited questions. Cancel anytime.';
   const primary=$('account-primary');
-  primary.textContent=ready?'Add to Chrome':'Upgrade to Pro · $8.99/week';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
+  primary.textContent=ready?'Add to Chrome':intro?'Get Pro · $0.99':'Upgrade to Pro · $8.99/week';primary.href=ready?STORE_URL:'/pay';primary.hidden=awaitingCheckout && !ready;
   if(ready){primary.target='_blank';primary.rel='noopener';}else{primary.removeAttribute('target');primary.removeAttribute('rel');}
   $('manage-billing').hidden=!state.paid || Boolean(state.comped);$('manage-billing').disabled=billingPending;
   $('extension-hint').hidden=!ready;

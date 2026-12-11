@@ -561,14 +561,14 @@ $('save-inspection').onclick = () => {
 };
 
 /* ---------- Account and plans ---------- */
-const PAYWALL = /Choose a plan|Sign in to use AuraSolve|pick a plan|paused until you upgrade|Upgrade to Pro|free questions for today|Daily limit|free limit/i;
+const PAYWALL = /Choose a plan|Sign in to use AuraSolve|pick a plan|paused until you upgrade|Upgrade to Pro|free questions for today|Daily limit|free limit|\$0\.99|first week/i;
 let accountState = null;
 let planResetTimer = 0;
 const accountError = message => { $('account-error').textContent = message || ''; $('account-error').hidden = !message; };
 function drawPlanReset(state) {
   clearInterval(planResetTimer);
   planResetTimer = 0;
-  const limited = Boolean(state?.signedIn && state.paywall && !state.paid && !(state.freeLeft > 0));
+  const limited = Boolean(state?.signedIn && state.paywall && !state.paid && !(state.freeLeft > 0) && Number(state.freeTotal) > 0);
   const box = $('plan-reset');
   if (!box) return;
   box.hidden = !limited;
@@ -598,11 +598,14 @@ function drawAccount() {
     $('plan-detail').textContent = state.comped ? `${state.email} · Active` : `${state.email} · ${state.cancelAtPeriodEnd ? `Ends ${date}` : state.status === 'past_due' ? 'Payment failed: update your card in Manage subscription' : `Renews ${date}`}`;
   } else if (left > 0) {
     $('plan-title').textContent = 'Free plan';
-    $('plan-detail').textContent = 'Upgrade to Pro ($8.99/week) for unlimited solves';
+    $('plan-detail').textContent = 'Upgrade to Pro ($0.99 first week, then $8.99/week) for unlimited solves';
   } else {
-    $('plan-title').textContent = 'Daily limit reached';
+    $('plan-title').textContent = 'Choose Pro';
     $('plan-detail').textContent = upgradeMessage(state);
   }
+  const intro = state.introEligible !== false;
+  const subscribe = $('subscribe');
+  if (subscribe) subscribe.textContent = intro ? 'Get Pro · $0.99' : 'Upgrade to Pro · $8.99/week';
 }
 const accessGate=createAccessGate({onChange:state=>{accountState=state;drawAccount();}});
 function refreshAccount(){return accessGate.refresh();}

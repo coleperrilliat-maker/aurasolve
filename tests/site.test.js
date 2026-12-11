@@ -32,7 +32,9 @@ test('homepage has its SEO title, share tags, valid structured data and the late
   assert.ok(graph.some(entry => entry['@type'] === 'Organization'));
   assert.equal(app.name, 'AuraSolve');
   assert.match(app.installUrl, /^https:\/\/chromewebstore\.google\.com\/detail\/aurasolve\//);
-  assert.deepEqual(app.offers.map(offer => [offer.name, offer.price, offer.priceCurrency]), [['Free', '0', 'USD'], ['Pro', '8.99', 'USD']]);
+  assert.deepEqual(app.offers.map(offer => [offer.name, offer.price, offer.priceCurrency]), [['Pro', '0.99', 'USD']]);
+  assert.match(html, /Limited 90% off offer/);
+  assert.doesNotMatch(html, /Free to start|Download free version|No card required/);
   assert.ok(!('aggregateRating' in app) && !('review' in app), 'no invented ratings');
 
   assert.doesNotMatch(html, /<!-- blog:latest -->/);
@@ -52,7 +54,7 @@ test('content templates ship a sticky install bar; login and install pages do no
     assert.match(html, /<aside class="install-bar" id="install-bar"[^>]*aria-label="Add AuraSolve to Chrome"/, path);
     assert.match(html, new RegExp(`class="install-bar"[\\s\\S]*?href="${'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm'}"[^>]*target="_blank"[^>]*rel="noopener"[\\s\\S]*?Add to Chrome`), path);
     assert.match(html, /id="install-bar-close"[^>]*aria-label="Dismiss"/, path);
-    assert.match(html, /No card required/, path);
+    assert.match(html, /Limited 90% off/, path);
     assert.match(html, /<script src="\/install-bar\.js\?v=\d+" defer><\/script>/, path);
     assert.match(html, /<script type="application\/ld\+json">/, `${path} keeps JSON-LD`);
   }

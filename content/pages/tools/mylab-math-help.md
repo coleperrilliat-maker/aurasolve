@@ -30,11 +30,11 @@ Open your quiz page, turn on Solve mode with Cmd+Shift+X (Mac) or Ctrl+Shift+X (
 Algebra, precalculus, calculus and introductory statistics problems.
 
 ## Solve it on your quiz page
-AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **10 free questions a day, no card.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
+AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **$0.99 the first week, then $8.99 a week.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
 
 ## Frequently asked questions
 ### Is this free?
-This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Free plan: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves.
+This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Pro is $0.99 the first week, then $8.99 a week for unlimited solves.
 
 ### Is this affiliated with Pearson?
 No. AuraSolve is independent and isn't affiliated with Pearson or MyLab.

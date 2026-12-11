@@ -1,7 +1,7 @@
 ---
 title: "Free AI Physics Solver: Step-by-Step Answers"
 seo_title: "Free AI Physics Solver: Step-by-Step | AuraSolve"
-meta_description: "AI physics solver with steps: a kinematics problem worked out with formulas and units. Solve yours on your quiz page with AuraSolve, 10 free questions a day."
+meta_description: "AI physics solver with steps: a kinematics problem worked out with formulas and units. Solve yours on your quiz page with AuraSolve. $0.99 the first week."
 canonical_url: "https://aurasolve.io/tools/physics-ai-solver"
 primary_keyword: "physics ai solver"
 secondary_keywords: 
@@ -33,11 +33,11 @@ See a physics problem worked out with the formulas, substitutions and units, the
 Kinematics, forces, energy, momentum, circuits and more: kinematics, Newton's laws, work and energy, momentum, simple circuits and unit conversions.
 
 ## Solve it on your quiz page
-AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **10 free questions a day, no card.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
+AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **$0.99 the first week, then $8.99 a week.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
 
 ## Frequently asked questions
 ### Is this physics solver free?
-This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Free plan: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves.
+This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Pro is $0.99 the first week, then $8.99 a week for unlimited solves.
 
 ### Does AuraSolve show the work?
 Yes. Every answer comes with a short step-by-step walkthrough. Check the formula and the units yourself, like the example above does.

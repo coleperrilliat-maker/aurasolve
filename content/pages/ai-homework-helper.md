@@ -1,7 +1,7 @@
 ---
 title: "AI Homework Helper That Works on Your Homework Page"
 seo_title: "AI Homework Helper Chrome Extension | AuraSolve"
-meta_description: "An AI homework helper that lives on your homework page. Get answers with step-by-step explanations on Canvas, Google Forms and MyLab. Start free, no card."
+meta_description: "An AI homework helper on your homework page. Answers and steps on Canvas, Google Forms and MyLab. $0.99 the first week, then $8.99 a week."
 canonical_url: "https://aurasolve.io/ai-homework-helper"
 primary_keyword: "ai homework helper"
 secondary_keywords: 
@@ -15,10 +15,10 @@ checked_on: "2026-12-08"
 ---
 # AI Homework Helper That Works on Your Homework Page
 
-Keep AuraSolve pinned in Chrome so help is one shortcut away: **10 free questions a day, no card.**
+Keep AuraSolve pinned in Chrome so help is one shortcut away: **$0.99 the first week, then $8.99 a week.**
 
 ## Why students pick AuraSolve
-- **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.
+- **Limited 90% off.** $0.99 the first week, then $8.99 a week for unlimited.
 - **On the page, not in another tab.** Highlight the problem on Canvas, Google Forms or Pearson MyLab and get the answer there.
 - **Explains the how.** A short walkthrough comes with every answer, so the next problem is easier.
 - **Many question types:** multiple choice, multi-select, fill-in-the-blank, matching, short answer and image questions.
@@ -32,7 +32,7 @@ Keep AuraSolve pinned in Chrome so help is one shortcut away: **10 free question
 ## AuraSolve vs the alternatives
 | Tool | Free plan | Paid from | Where it works |
 |---|---|---|---|
-| **AuraSolve** | 10 questions a day, no card | Pro $8.99/week, cancel anytime | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
+| **AuraSolve** | No free plan | $0.99 the first week, then $8.99/week | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
 | Apex Vision AI | 30 free requests to start, refilled every 12 hours, no card | $7.99/month for 500 requests | Canvas, Blackboard, Moodle, Top Hat, McGraw Hill, Pearson and "virtually any LMS" (per its homepage); Google Forms not named |
 | QuizAce | 5 answers a day, no card | $6.99/week, $12.99/month, or $4.99 for a 24-hour pass | Canvas (Classic and New), Moodle, Blackboard Ultra, Google Forms, Brightspace, Microsoft Forms; MyLab not listed |
 | CheatMate | Free trial mentioned (checked Dec 2026) | Pricing not published on its site (checked Dec 2026) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
@@ -43,7 +43,7 @@ Want to see how a worked answer looks first? The [homework help page](/tools/ai-
 
 ## Frequently asked questions
 ### Is there a free plan?
-Yes. You get 10 free questions every day with no card. Pro is $8.99 a week for unlimited solves, and you can cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, and you can cancel anytime.
 
 ### Which sites does the extension work on?
 Canvas classic quizzes, Google Forms and Pearson MyLab. It isn't built for every homework site, so check the list before you rely on it.
@@ -67,7 +67,7 @@ No tool is. AuraSolve checks each answer against the question before it fills it
 - Homepage: [How it works](/#how) · [Features](/#features) · [Pricing](/#pricing)
 - Free tools: [Homework help](/tools/ai-homework-helper) · [AI math solver](/tools/ai-math-solver) · [All free tools](/tools)
 
-## Start free
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
+## Get Pro
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
 
 *Disclosure: AuraSolve is our product. It's independent and isn't affiliated with Canvas, Google, Pearson or any tool in the table. AI answers can be wrong, so check each one and follow your course's rules.*

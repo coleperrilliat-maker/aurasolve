@@ -3,17 +3,21 @@ process.env.INSTALL_SECRET = 'unit-test-secret';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createServer, setBillingDeps} from '../server/index.js';
-import {createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, pkceChallenge, createStripe, normalizeEmail, verifyStripeEvent, freeAllowance, upgradeMessage, dayKey} from '../server/billing.js';
+import {createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, pkceChallenge, createStripe, normalizeEmail, verifyStripeEvent, freeAllowance, freeSolves, upgradeMessage, dayKey} from '../server/billing.js';
 import crypto from 'node:crypto';
 
 test('free allowance gives 10 questions every day and resets the next day', () => {
+  const previous = process.env.FREE_SOLVES;
+  delete process.env.FREE_SOLVES;
+  assert.equal(freeSolves(), 0);
+  if (previous === undefined) delete process.env.FREE_SOLVES; else process.env.FREE_SOLVES = previous;
   const day1 = Date.UTC(2026, 0, 10, 15, 0, 0);
   const day2 = Date.UTC(2026, 0, 11, 0, 1, 0);
   assert.equal(freeAllowance({used: 0, day: '', now: day1, total: 10}).freeLeft, 10);
   assert.equal(freeAllowance({used: 9, day: dayKey(day1), now: day1, total: 10}).freeLeft, 1);
   const usedUp = freeAllowance({used: 10, day: dayKey(day1), now: day1, total: 10});
   assert.equal(usedUp.freeLeft, 0);
-  assert.match(upgradeMessage(usedUp), /free limit/i);
+  assert.match(upgradeMessage(usedUp), /\$0\.99/);
   assert.match(upgradeMessage(usedUp), /\$8\.99\/week/);
   const nextDay = freeAllowance({used: 10, day: dayKey(day1), now: day2, total: 10});
   assert.equal(nextDay.freeUsed, 0);
@@ -119,7 +123,7 @@ test('checkout charges the weekly price up front and keeps the monthly intro on 
   };
   const stripe = createStripe(fake);
   const first = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: false}, 'weekly', 'https://x');
-  assert.equal(first, 'https://checkout.test/price_aurasolve_weekly/full');
+  assert.equal(first, 'https://checkout.test/price_aurasolve_weekly/aurasolve_first_week');
   const returning = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: true}, 'weekly', 'https://x');
   assert.equal(returning, 'https://checkout.test/price_aurasolve_weekly/full');
   const monthly = await stripe.checkout({email: 'a@b.co', customerId: 'cus_1', hadSubscription: false}, 'monthly', 'https://x');
@@ -283,5 +287,5 @@ test('with no Stripe key sign-in is still required but a plan is not', async t =
   const signed = await fetch(base + '/api/v1/solve', {method: 'POST', body: JSON.stringify({mode: 'field', snapshot: {}}), headers: {authorization: `Bearer ${token}`, 'x-aurasolve-session': issueSession('signed@example.com')}});
   assert.notEqual(signed.status, 402);
   const plans = await (await fetch(base + '/api/v1/plans')).json();
-  assert.deepEqual(plans.plans.map(plan => plan.price), ['$8.99/week', '$4.99 first month', '$40.00/year']);
+  assert.deepEqual(plans.plans.map(plan => plan.price), ['$0.99 first week', '$4.99 first month', '$40.00/year']);
 });

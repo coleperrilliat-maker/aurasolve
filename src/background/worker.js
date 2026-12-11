@@ -1589,7 +1589,7 @@ async function promptUpgradeFromCommand(tabId, error) {
   await chrome.scripting.executeScript({
     target: {tabId, frameIds: [0]},
     func: msg => globalThis.__auraShowPaywall?.(msg),
-    args: [error?.message || "You've hit today's free limit. Upgrade to Pro for $8.99/week for unlimited questions, or wait for the reset below."],
+    args: [error?.message || "Pro is $0.99 your first week, then $8.99/week for unlimited questions. Cancel anytime."],
   }).catch(() => {});
 }
 chrome.runtime.onMessageExternal?.addListener((message, sender, reply) => {

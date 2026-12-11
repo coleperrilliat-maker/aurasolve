@@ -1,7 +1,7 @@
 ---
 title: "Pearson MyLab Answers With Steps: AI Help in Your Browser"
 seo_title: "Pearson MyLab Answers With Steps | AuraSolve"
-meta_description: "Get Pearson MyLab answers with step-by-step explanations in Chrome. AuraSolve reads the problem on the page and shows the work. 10 free a day, no card."
+meta_description: "Get Pearson MyLab answers with step-by-step explanations in Chrome. AuraSolve reads the problem and shows the work. $0.99 the first week, then $8.99."
 canonical_url: "https://aurasolve.io/mylab-answers"
 primary_keyword: "pearson mylab answers"
 secondary_keywords: 
@@ -15,10 +15,10 @@ checked_on: "2026-12-08"
 ---
 # Pearson MyLab Answers With Steps: AI Help in Your Browser
 
-Use AuraSolve right on your MyLab page and see the work: **10 free questions a day, no card.**
+Use AuraSolve right on your MyLab page and see the work: **$0.99 the first week, then $8.99 a week.**
 
 ## Why students pick AuraSolve
-- **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.
+- **Limited 90% off.** $0.99 the first week, then $8.99 a week for unlimited.
 - **Answers with the work shown.** Every answer includes a short walkthrough, like "distribute the 3, subtract 2x, add 12," so you see how to get there.
 - **Reads the page for you.** Select the problem on MyLab and AuraSolve reads the fields and any diagram it needs.
 - **Screenshot fill** helps when page text alone isn't enough.
@@ -32,7 +32,7 @@ Use AuraSolve right on your MyLab page and see the work: **10 free questions a d
 ## AuraSolve vs the alternatives
 | Tool | Free plan | Paid from | Where it works |
 |---|---|---|---|
-| **AuraSolve** | 10 questions a day, no card | Pro $8.99/week, cancel anytime | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
+| **AuraSolve** | No free plan | $0.99 the first week, then $8.99/week | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
 | Canvas Quiz Solver | Not checked | Not checked | Listing title: "Canvas Quiz Solver: AI Answers for Canvas, McGraw Hill, Pearson & More" |
 | QuizAce | 5 answers a day, no card | $6.99/week, $12.99/month, or $4.99 for a 24-hour pass | Canvas (Classic and New), Moodle, Blackboard Ultra, Google Forms, Brightspace, Microsoft Forms; MyLab not listed |
 | Apex Vision AI | 30 free requests to start, refilled every 12 hours, no card | $7.99/month for 500 requests | Canvas, Blackboard, Moodle, Top Hat, McGraw Hill, Pearson and "virtually any LMS" (per its homepage); Google Forms not named |
@@ -44,7 +44,7 @@ Want to see a MyLab-style problem worked out first? See [MyLab math help](/tools
 
 ## Frequently asked questions
 ### Is there a free plan?
-Yes. You get 10 free questions every day with no card. Pro is $8.99 a week for unlimited solves, and you can cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, and you can cancel anytime.
 
 ### Does AuraSolve work on Pearson MyLab?
 Yes, on Pearson MyLab practice pages in Chrome. Pearson changes its pages, so tell us if a problem type doesn't fill right.
@@ -68,7 +68,7 @@ No tool is. AuraSolve checks each answer against the question before it fills it
 - Homepage: [How it works](/#how) · [Features](/#features) · [Pricing](/#pricing)
 - Free tools: [MyLab math help](/tools/mylab-math-help) · [AI math solver](/tools/ai-math-solver) · [All free tools](/tools)
 
-## Start free
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
+## Get Pro
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
 
 *Disclosure: AuraSolve is our product. It's independent and isn't affiliated with Canvas, Google, Pearson or any tool in the table. AI answers can be wrong, so check each one and follow your course's rules.*

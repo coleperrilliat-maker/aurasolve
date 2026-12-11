@@ -1,7 +1,7 @@
 ---
 title: "Is There an Undetectable Google Forms Extension or Undetectable Canvas Extension? (2026)"
 seoTitle: "Is an Undetectable Google Forms Extension Real? (2026)"
-description: "Want an undetectable Google Forms extension or undetectable Canvas extension? Get answers and step-by-step explanations on the page. Start free, no card required."
+description: "Want an undetectable Google Forms extension or undetectable Canvas extension? Get answers and step-by-step explanations on the page. Pro is $0.99 the first week, then $8.99 a week."
 date: 2026-12-08
 updated: 2026-12-08
 author: AuraSolve Team
@@ -15,7 +15,7 @@ faq: frequently-asked-questions
 
 ## The short answer
 
-Searching for an **undetectable Google Forms extension** or **undetectable Canvas extension**? Here's what you should really be looking for: a study tool that works right on the quiz page, explains every answer, shows you its price and **lets you start free**. That's [AuraSolve](https://aurasolve.io/): **start free, no card needed**.
+Searching for an **undetectable Google Forms extension** or **undetectable Canvas extension**? Here's what you should really be looking for: a study tool that works right on the quiz page, explains every answer, shows you its price. That's [AuraSolve](https://aurasolve.io/): **$0.99 the first week, then $8.99 a week**.
 
 No tool can honestly promise you it can't be detected. What a school records depends on its settings, and Google Forms locked mode disables some extensions while LockDown Browser blocks other applications. We don't make that promise. We give you a better tool for practice.
 
@@ -26,7 +26,7 @@ No tool can honestly promise you it can't be detected. What a school records dep
 - **Off until you ask.** One shortcut, Cmd+Shift+X (Mac) or Ctrl+Shift+X (Windows), turns on Solve mode.
 - **No API key.** Sign in once and go.
 - **Never presses the final Submit.** That's always your call.
-- **Start free.** No card required. Pro is $8.99 a week for unlimited solves, cancel anytime.
+- **Limited 90% off.** $0.99 the first week, then $8.99 a week for unlimited solves, cancel anytime.
 
 See [features](https://aurasolve.io/#features) and [how it works](https://aurasolve.io/#how), or check [pricing](https://aurasolve.io/#pricing).
 
@@ -63,7 +63,7 @@ Locked mode disables some extensions, and [Respondus LockDown Browser](https://c
 
 ## Why "undetectable" is a sales line
 
-CheatMate's homepage says "100% Undetectable," and its Chrome Web Store listing says it "bypasses all cheating monitors." Those are the seller's own claims, and they clash with Google's documentation of locked mode and how LockDown Browser works. AuraSolve skips the big promises and shows you what you get: a free plan, open prices and explanations for every answer. See the full [AuraSolve vs CheatMate comparison](https://aurasolve.io/blog/aurasolve-vs-cheatmate).
+CheatMate's homepage says "100% Undetectable," and its Chrome Web Store listing says it "bypasses all cheating monitors." Those are the seller's own claims, and they clash with Google's documentation of locked mode and how LockDown Browser works. AuraSolve skips the big promises and shows you what you get: a published price and explanations for every answer. See the full [AuraSolve vs CheatMate comparison](https://aurasolve.io/blog/aurasolve-vs-cheatmate).
 
 ## Made for practice
 
@@ -84,11 +84,11 @@ Google's help pages document no extension detection for a normal Forms quiz. In 
 In Classic Quizzes with quiz logs on, opening another tab or application can produce "Stopped viewing the Canvas quiz-taking page" and "Resumed" entries, according to UW-IT.
 
 ### Is there a free AuraSolve plan?
-Yes. You can start free with no card required. Pro is $8.99 a week for unlimited solves, cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, cancel anytime.
 
 ### Do extensions work in Google Forms locked mode?
 Google says some extensions and keyboard shortcuts are disabled in locked mode. AuraSolve does not run in locked mode.
 
-## Start free today
+## Get Pro
 
-[Add AuraSolve to Chrome](https://aurasolve.io/install) and **start free**, no card needed. Highlight a question, get the answer, and read the steps.
+[Add AuraSolve to Chrome](https://aurasolve.io/install). Pro is **$0.99 the first week, then $8.99 a week**. Highlight a question, get the answer, and read the steps.

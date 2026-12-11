@@ -1,7 +1,7 @@
 ---
 title: "Google Forms Answer Extension: Free AI Answers With Steps"
 seo_title: "Google Forms Answer Extension (Free) | AuraSolve"
-meta_description: "A Google Forms answer extension for Chrome that fills supported answers and explains each step. 10 free questions a day, no card. AutoPilot included."
+meta_description: "A Google Forms answer extension for Chrome that fills supported answers and explains each step. $0.99 the first week, then $8.99 a week. AutoPilot included."
 canonical_url: "https://aurasolve.io/google-forms-answer-extension"
 primary_keyword: "google forms answer extension"
 secondary_keywords: 
@@ -15,10 +15,10 @@ checked_on: "2026-12-08"
 ---
 # Google Forms Answer Extension: Free AI Answers With Steps
 
-Add the extension and answer right inside your Google Form: **10 free questions a day, no card.**
+Add the extension and answer right inside your Google Form: **$0.99 the first week, then $8.99 a week.**
 
 ## Why students pick AuraSolve
-- **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.
+- **Limited 90% off.** $0.99 the first week, then $8.99 a week for unlimited.
 - **AutoPilot.** On supported Google Forms, AutoPilot works through every question in one pass. The final Submit stays yours.
 - **Answers where you are.** The extension reads the question on the form and fills the field, so you aren't copying and pasting into another tab.
 - **Every answer shows its steps,** so you can check it and learn the method.
@@ -32,7 +32,7 @@ Add the extension and answer right inside your Google Form: **10 free questions 
 ## AuraSolve vs the alternatives
 | Tool | Free plan | Paid from | Where it works |
 |---|---|---|---|
-| **AuraSolve** | 10 questions a day, no card | Pro $8.99/week, cancel anytime | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
+| **AuraSolve** | No free plan | $0.99 the first week, then $8.99/week | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome on Mac or Windows) |
 | QuizAce | 5 answers a day, no card | $6.99/week, $12.99/month, or $4.99 for a 24-hour pass | Canvas (Classic and New), Moodle, Blackboard Ultra, Google Forms, Brightspace, Microsoft Forms; MyLab not listed |
 | Apex Vision AI | 30 free requests to start, refilled every 12 hours, no card | $7.99/month for 500 requests | Canvas, Blackboard, Moodle, Top Hat, McGraw Hill, Pearson and "virtually any LMS" (per its homepage); Google Forms not named |
 | CheatMate | Free trial mentioned (checked Dec 2026) | Pricing not published on its site (checked Dec 2026) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
@@ -43,7 +43,7 @@ Want to see how a Forms question is explained first? The [Google Forms question 
 
 ## Frequently asked questions
 ### Is there a free plan?
-Yes. You get 10 free questions every day with no card. Pro is $8.99 a week for unlimited solves, and you can cancel anytime.
+No. Pro is $0.99 the first week, then $8.99 a week for unlimited solves, and you can cancel anytime.
 
 ### What is AutoPilot?
 On supported Google Forms, AutoPilot works through every question in one pass. It never presses the final Submit, so you always review and submit yourself.
@@ -67,7 +67,7 @@ No tool is. AuraSolve checks each answer against the question before it fills it
 - Homepage: [How it works](/#how) · [Features](/#features) · [Pricing](/#pricing)
 - Free tools: [Google Forms question explainer](/tools/google-forms-answer-helper) · [All free tools](/tools)
 
-## Start free
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
+## Get Pro
+**Add AuraSolve to Chrome. Pro is $0.99 the first week, then $8.99 a week.** [Add to Chrome](/install) · See [pricing](/#pricing) · Read the [FAQ](/#faq)
 
 *Disclosure: AuraSolve is our product. It's independent and isn't affiliated with Canvas, Google, Pearson or any tool in the table. AI answers can be wrong, so check each one and follow your course's rules.*

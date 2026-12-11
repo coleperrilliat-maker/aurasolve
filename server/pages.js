@@ -234,7 +234,7 @@ function relatedSection(links) {
 function installBar() {
   return `<aside class="post-install" aria-label="Get AuraSolve">
         <img src="/icon.png?v=3" alt="" width="40" height="40">
-        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Free plan: 10 questions a day, no card.</p>
+        <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Pro is $0.99 the first week, then $8.99 a week.</p>
         <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
       </aside>`;
 }
@@ -243,7 +243,7 @@ function installBar() {
 function solverSlot(page) {
   return `<section class="post-install solver-slot" id="solver" data-solver-slot="${escapeHtml(page.path.split("/").pop())}"${page.solver ? ` data-solver="${escapeHtml(page.solver)}"` : ""} aria-label="Solve it with AuraSolve">
         <img src="/icon.png?v=3" alt="" width="40" height="40">
-        <p><strong>Solve it on your quiz page.</strong> This page doesn't have a solver box yet. AuraSolve answers right on Canvas classic quizzes, Google Forms and Pearson MyLab, with the steps. Free plan: 10 questions a day, no card.</p>
+        <p><strong>Solve it on your quiz page.</strong> This page doesn't have a solver box yet. AuraSolve answers right on Canvas classic quizzes, Google Forms and Pearson MyLab, with the steps. Pro is $0.99 the first week, then $8.99 a week.</p>
         <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
       </section>`;
 }
@@ -324,7 +324,7 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
 ${relatedSection(relatedLinks(page, catalog, posts))}
     <section class="cta post-cta">
       <h2>Solve it on your <em>quiz page</em></h2>
-      <p class="section-lead">AuraSolve fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps. Free plan: 10 questions a day, no card.</p>
+      <p class="section-lead">AuraSolve fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps. Pro is $0.99 the first week, then $8.99 a week.</p>
       <div class="actions">
         <a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>${ARROW}</a>
         <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener">Add to Chrome</a>

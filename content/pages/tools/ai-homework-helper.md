@@ -1,7 +1,7 @@
 ---
 title: "Free Homework Solver: Any Subject, With Steps"
 seo_title: "Free Homework Solver: Any Subject, With Steps | AuraSolve"
-meta_description: "Homework help with steps: see a worked example, then get answers and explanations on your quiz page with AuraSolve. Free plan: 10 questions a day, no card."
+meta_description: "Homework help with steps: see a worked example, then get answers and explanations on your quiz page with AuraSolve. Pro is $0.99 the first week, then $8.99 a week."
 canonical_url: "https://aurasolve.io/tools/ai-homework-helper"
 primary_keyword: "free homework solver"
 secondary_keywords: 
@@ -28,11 +28,11 @@ Open your quiz page, turn on Solve mode with Cmd+Shift+X (Mac) or Ctrl+Shift+X (
 On supported pages, AuraSolve handles multiple choice, multi-select, fill-in-the-blank, matching and short answer questions, plus image questions through screenshot fill.
 
 ## Solve it on your quiz page
-AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **10 free questions a day, no card.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
+AuraSolve is a Chrome extension for Canvas classic quizzes, Google Forms and Pearson MyLab. It fills supported answers on the page and shows the steps. **$0.99 the first week, then $8.99 a week.** [Add AuraSolve to Chrome](/install) · See [how it works](/#how) · [Pricing](/#pricing)
 
 ## Frequently asked questions
 ### Is this homework solver free?
-This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Free plan: 10 questions a day, no card. Pro is $8.99 a week for unlimited solves.
+This page is free. It doesn't have a solver box yet, so to solve your own question, use AuraSolve on your quiz page. Pro is $0.99 the first week, then $8.99 a week for unlimited solves.
 
 ### Can I paste a question into this page?
 Not yet. This page shows a worked example. The [AI homework helper extension](/ai-homework-helper) reads the question on your homework page and fills supported answers.

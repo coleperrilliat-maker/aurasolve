@@ -89,7 +89,7 @@ test('the best AI quiz solver extensions roundup is published with its SEO tags,
   const res = await get('/blog/best-ai-quiz-solver-extensions');
   assert.equal(res.status, 200);
   const html = await res.text();
-  const description = '8 AI quiz solver extensions compared for Canvas, Google Forms and MyLab: free tiers, prices, platforms. Start free: 10 questions a day. Checked Dec 2026.';
+  const description = '8 AI quiz solver extensions compared for Canvas, Google Forms and MyLab: free tiers, prices, platforms. Pro is $0.99 the first week, then $8.99 a week. Checked Dec 2026.';
   const hero = 'https://aurasolve.io/blog/images/best-ai-quiz-solver-extensions/hero-best-ai-quiz-solver-extensions.jpg';
   for (const tag of [
     '<title>Best AI Quiz Solver Extensions (2026): 8 Compared</title>',

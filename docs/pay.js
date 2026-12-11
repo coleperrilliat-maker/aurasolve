@@ -53,6 +53,14 @@ try {
     location.replace('/account');
   } else {
     $('pay-account').textContent = `Signed in as ${session.email}`;
+    if (session.introEligible === false) {
+      $('pay-title').textContent = 'AuraSolve Pro · $8.99/week';
+      $('pay-description').textContent = 'Unlimited solves every week. $8.99 every week. Cancel anytime.';
+      $('line-price').textContent = '$8.99';
+      $('due').textContent = '$8.99';
+      $('line-renew').textContent = 'Every week';
+      $('pay').textContent = 'Upgrade to Pro · $8.99/week';
+    }
     if (new URLSearchParams(location.search || '').get('canceled') === '1') {
       showError('Checkout was canceled. You can continue anytime below.');
     }
