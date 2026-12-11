@@ -27,7 +27,96 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=75">
+  <link rel="stylesheet" href="style.css?v=78">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://aurasolve.io/install#webpage",
+        "url": "https://aurasolve.io/install",
+        "name": "Install AuraSolve: Add the AI Homework Helper to Chrome",
+        "description": "Add AuraSolve to Chrome from the Chrome Web Store, then sign in inside the extension. No card required to start.",
+        "inLanguage": "en-US",
+        "isPartOf": {
+          "@id": "https://aurasolve.io/#website"
+        },
+        "about": {
+          "@id": "https://aurasolve.io/#app"
+        },
+        "mainEntity": {
+          "@id": "https://aurasolve.io/#app"
+        },
+        "breadcrumb": {
+          "@id": "https://aurasolve.io/install#breadcrumb"
+        },
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://aurasolve.io/og-image.jpg",
+          "width": 1200,
+          "height": 630
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://aurasolve.io/install#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://aurasolve.io/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Install",
+            "item": "https://aurasolve.io/install"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://aurasolve.io/install#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I install AuraSolve?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Click Get started, sign in, and add AuraSolve from the Chrome Web Store. Open the extension and sign in with the same account."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which browsers does it work in?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Google Chrome on a Mac or Windows computer. Other Chromium browsers like Edge or Brave may work, but Chrome is what it's built and tested for."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where does it work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Canvas classic quizzes, Google Forms, and Pearson MyLab. More platforms as we expand. It isn’t affiliated with Canvas, Google, or Pearson."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will it submit my assignment?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. AutoPilot can press Check answer and move to the next question, but it never presses the final Submit assignment button. That's always your call."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -52,16 +141,162 @@
     </div>
   </header>
 
-  <main class="login-wrap under-bar">
-    <section class="login-card">
-      <span class="chip" id="chip">Chrome Web Store</span>
-      <h1 id="title" style="margin-top:18px">Install AuraSolve</h1>
-      <p class="lead" id="lead">Add AuraSolve to Chrome, then sign in inside the extension with this account.</p>
-      <div class="stack">
-        <a class="btn btn-primary btn-lg" id="primary" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener">Add to Chrome</a>
+  <main>
+    <div class="login-wrap under-bar">
+      <section class="login-card">
+        <span class="chip" id="chip">Chrome Web Store</span>
+        <h1 id="title" style="margin-top:18px">Install AuraSolve</h1>
+        <p class="lead" id="lead">Add AuraSolve to Chrome, then sign in inside the extension with this account.</p>
+        <div class="stack">
+          <a class="btn btn-primary btn-lg" id="primary" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener">Add to Chrome</a>
+        </div>
+      </section>
+    </div>
+
+    <section class="how" id="how">
+      <h2>How to <em>install</em> AuraSolve</h2>
+      <p class="section-lead">Install from the Chrome Web Store, then keep Solve mode off until you need it. No zip. No developer mode.</p>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-art" aria-hidden="true">
+            <span class="mock-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+              Add to Chrome
+            </span>
+            <span class="mock-url">Chrome Web Store</span>
+          </div>
+          <span class="step-num">Step 1</span>
+          <h3>Add to Chrome</h3>
+          <p>Add AuraSolve from the Chrome Web Store. No zip. No developer mode.</p>
+        </li>
+        <li class="step">
+          <div class="step-art art-fill" aria-hidden="true">
+            <span class="mock-fill"><img src="icon.png?v=3" alt="" width="128" height="128" loading="lazy" decoding="async">AuraSolve</span>
+            <span class="mock-btn mock-btn-ghost">Sign in</span>
+          </div>
+          <span class="step-num">Step 2</span>
+          <h3>Pin it and sign in</h3>
+          <p>Pin AuraSolve to your Chrome toolbar. Open the extension and sign in with the same account. No card required to start.</p>
+        </li>
+        <li class="step">
+          <div class="step-art" aria-hidden="true">
+            <img class="step-shot" src="steps/fill-answers.webp?v=1" alt="" width="768" height="432" loading="lazy" decoding="async">
+          </div>
+          <span class="step-num">Step 3</span>
+          <h3>Turn on Solve mode</h3>
+          <p>On a supported page, hit ⌘⇧X on Mac or Ctrl+Shift+X on Windows, or flip Solve on in the popup. Nothing runs until you ask.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="features" id="works-on">
+      <h2>Where it <em>works</em></h2>
+      <p class="section-lead">Works on classic Canvas quizzes, Google Forms, and Pearson MyLab practice.</p>
+      <ul class="feature-grid">
+        <li class="step">
+          <a href="/canvas-quiz-helper">
+            <div class="step-art" aria-hidden="true">
+              <img src="apps/canvas.webp" alt="" width="96" height="96" loading="lazy" decoding="async">
+            </div>
+            <span class="step-num">Works on</span>
+            <h3>Canvas quizzes</h3>
+            <p>Classic Canvas quizzes.</p>
+          </a>
+        </li>
+        <li class="step">
+          <a href="/google-forms-answer-extension">
+            <div class="step-art" aria-hidden="true">
+              <img src="apps/forms.webp" alt="" width="96" height="108" loading="lazy" decoding="async">
+            </div>
+            <span class="step-num">Works on</span>
+            <h3>Google Forms</h3>
+            <p>On supported Google Forms, AutoPilot works through every question in one pass. Final submit stays yours.</p>
+          </a>
+        </li>
+        <li class="step">
+          <a href="/mylab-answers">
+            <div class="step-art" aria-hidden="true">
+              <img src="apps/pearson.webp" alt="" width="96" height="50" loading="lazy" decoding="async">
+            </div>
+            <span class="step-num">Works on</span>
+            <h3>Pearson MyLab</h3>
+            <p>Pearson MyLab practice.</p>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="faq" id="faq">
+      <h2>Questions, <em>answered</em></h2>
+      <div class="faq-list">
+        <details>
+          <summary>How do I install AuraSolve?</summary>
+          <p>Click Get started, sign in, and add AuraSolve from the Chrome Web Store. Open the extension and sign in with the same account.</p>
+        </details>
+        <details>
+          <summary>Which browsers does it work in?</summary>
+          <p>Google Chrome on a Mac or Windows computer. Other Chromium browsers like Edge or Brave may work, but Chrome is what it's built and tested for.</p>
+        </details>
+        <details>
+          <summary>Where does it work?</summary>
+          <p>Canvas classic quizzes, Google Forms, and Pearson MyLab. More platforms as we expand. It isn’t affiliated with Canvas, Google, or Pearson.</p>
+        </details>
+        <details>
+          <summary>Will it submit my assignment?</summary>
+          <p>No. AutoPilot can press Check answer and move to the next question, but it never presses the final Submit assignment button. That's always your call.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="cta">
+      <h2>Finish tonight’s set <em>faster</em></h2>
+      <p class="section-lead">Sign in, then add AuraSolve from the Chrome Web Store. Highlight a question whenever you need it.</p>
+      <div class="actions">
+        <a class="btn btn-primary btn-lg btn-chrome" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+          Add to Chrome
+        </a>
       </div>
     </section>
   </main>
+
+  <footer class="footer">
+    <div class="footer-guides">
+      <nav class="footer-col" aria-label="Guides">
+        <p class="footer-head">Guides</p>
+        <ul>
+          <li><a href="/canvas-quiz-helper">Canvas quiz helper</a></li>
+          <li><a href="/google-forms-answer-extension">Google Forms answer extension</a></li>
+          <li><a href="/mylab-answers">Pearson MyLab answers</a></li>
+          <li><a href="/ai-homework-helper">AI homework helper</a></li>
+          <li><a href="/quiz-solver-extension">AI quiz solver extension</a></li>
+        </ul>
+      </nav>
+      <nav class="footer-col" aria-label="Compare">
+        <p class="footer-head">Compare</p>
+        <ul>
+          <li><a href="/compare/cheatbro">AuraSolve vs CheatBro</a></li>
+          <li><a href="/compare/solvely">AuraSolve vs Solvely</a></li>
+          <li><a href="/compare/apex-vision">AuraSolve vs Apex Vision AI</a></li>
+          <li><a href="/compare">Compare AuraSolve with other quiz helpers</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer-left">
+      <span class="brand brand-sm"><img src="icon.png?v=3" alt="" width="20" height="20">AuraSolve</span>
+      <span>Chrome extension for quizzes and homework.</span>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/#how">How it works</a>
+      <a href="/tools">Tools</a>
+      <a href="/compare">Compare</a>
+      <a href="/blog">Blog</a>
+      <a href="/#faq">FAQ</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
+    <span>AuraSolve, also searched as Aura Solve. © 2026 aurasolve.io</span>
+  </footer>
   <script type="module" src="nav.js?v=3"></script>
   <script src="analytics.js?v=7"></script>
   <script type="module" src="install.js?v=1"></script>
