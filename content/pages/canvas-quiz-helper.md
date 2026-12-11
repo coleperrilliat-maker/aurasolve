@@ -39,7 +39,7 @@ Take AuraSolve (also searched as Aura Solve) to your Canvas quiz page and get an
 
 **Checked on Dec 8, 2026; CheatMate row re-checked Dec 9, 2026.** Sources: [aurasolve.io](/), [quizace.ai](https://quizace.ai/), [StudyOutlaws Canvas page](https://studyoutlaws.com/canvas), [cheatmate.io](https://www.cheatmate.io/). Plans and prices change, so check each site before you pay.
 
-Canvas has Classic Quizzes and New Quizzes. AuraSolve is built and tested for **classic** quizzes. Not sure which one you have? Check with your instructor.
+Canvas has Classic Quizzes and New Quizzes. AuraSolve is built and tested for **classic** quizzes. [Not sure which one you have?](/blog/canvas-classic-vs-new-quizzes) Check with your instructor.
 
 ## Frequently asked questions
 ### Is there a free plan?
