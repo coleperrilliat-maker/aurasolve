@@ -1,7 +1,7 @@
 ---
-title: "AI Quiz Solver Extension for Chrome: Free to Start, Steps Included"
-seo_title: "AI Quiz Solver Extension for Chrome | AuraSolve"
-meta_description: "An AI quiz solver extension for Chrome that answers on the page and explains every step. Works on Canvas classic quizzes, Google Forms and MyLab. Start free."
+title: "Free AI Quiz Solver Extension for Chrome: Canvas, Google Forms, MyLab"
+seo_title: "Free AI Quiz Solver Extension for Canvas & Google Forms"
+meta_description: "Free AI quiz solver Chrome extension: 10 questions a day, no card. Solves multiple choice (QCM) on Canvas classic quizzes, Google Forms and MyLab, with steps."
 canonical_url: "https://aurasolve.io/quiz-solver-extension"
 primary_keyword: "ai quiz solver extension"
 secondary_keywords: 
@@ -10,12 +10,18 @@ secondary_keywords:
   - online quiz solver
   - quiz answer extension
   - best ai quiz solver
+  - ai quiz solver free
+  - quiz solver ai extension
+  - canvas quiz solver extension
+  - qcm solver
+  - multiple choice solver extension
 disclosure: "AuraSolve is our product."
 checked_on: "2026-12-08"
+date_modified: "2026-12-12"
 ---
-# AI Quiz Solver Extension for Chrome: Free to Start, Steps Included
+# Free AI Quiz Solver Extension for Chrome: Canvas, Google Forms, MyLab
 
-Add the quiz solver extension to Chrome and get answers with the steps: **10 free questions a day, no card.**
+Add the free quiz solver extension to Chrome and get answers with the steps: **10 free questions a day, no card.**
 
 ## Why students pick AuraSolve (also searched as Aura Solve)
 - **Free to start.** 10 questions a day, no card. Pro is $8.99 a week for unlimited.
@@ -23,6 +29,14 @@ Add the quiz solver extension to Chrome and get answers with the steps: **10 fre
 - **Step-by-step explanations** with every answer, so you can check it and learn.
 - **Clear prices.** Free and Pro are shown on the homepage before you sign up.
 - **Off until you ask,** with a shortcut you control. It never presses the final Submit.
+
+## Multiple choice (QCM), multi-select and more
+Most quizzes are multiple choice, also called MCQ or QCM. AuraSolve handles them, plus the other question types students hit every week:
+- **Multiple choice and multi-select:** highlight the question and AuraSolve selects the answer on the page.
+- **Fill-in-the-blank and short answer:** typed into the answer field.
+- **Matching:** pairs filled in on the page.
+
+Every answer comes with the steps, so you can see why it's right before you submit. Comparing tools for multiple-choice quizzes? Read about the best [MCQ solver extensions](/blog/ai-multiple-choice-solver-extension), compared.
 
 ## How it works in 3 steps
 1. **Add AuraSolve to Chrome** and sign in once.
@@ -38,32 +52,38 @@ Add the quiz solver extension to Chrome and get answers with the steps: **10 fre
 | CheatMate | Free trial mentioned (checked Dec 2026) | Pricing not published on its site (checked Dec 2026) | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
 | Canvas Quiz Solver | Not checked | Not checked | Listing title: "Canvas Quiz Solver: AI Answers for Canvas, McGraw Hill, Pearson & More" |
 
-**Checked on Dec 8, 2026; CheatMate row re-checked Dec 9, 2026.** Sources: [aurasolve.io](/), [quizace.ai](https://quizace.ai/), [StudyOutlaws Canvas page](https://studyoutlaws.com/canvas), [cheatmate.io](https://www.cheatmate.io/), [Canvas Quiz Solver Chrome Web Store listing (title only)](https://chromewebstore.google.com/search/Canvas%20Quiz%20Solver). Plans and prices change, so check each site before you pay.
+**Checked on Dec 8, 2026; CheatMate row re-checked Dec 9, 2026; AuraSolve and QuizAce re-checked Dec 12, 2026.** Sources: [aurasolve.io](/), [quizace.ai](https://quizace.ai/), [StudyOutlaws Canvas page](https://studyoutlaws.com/canvas), [cheatmate.io](https://www.cheatmate.io/), [Canvas Quiz Solver Chrome Web Store listing (title only)](https://chromewebstore.google.com/search/Canvas%20Quiz%20Solver). Plans and prices change, so check each site before you pay.
 
-Looking for the platform-specific page? See the [Canvas quiz helper](/canvas-quiz-helper), [Google Forms answer extension](/google-forms-answer-extension) or [MyLab answers](/mylab-answers) pages.
+Looking for the platform-specific page? See the [Canvas quiz helper](/canvas-quiz-helper), [Google Forms answer extension](/google-forms-answer-extension) or [MyLab answers](/mylab-answers) pages. Want the full field? See [the best AI quiz solver extensions, 8 compared](/blog/best-ai-quiz-solver-extensions).
 
 ## Frequently asked questions
-### Is there a free plan?
-Yes. You get 10 free questions every day with no card. Pro is $8.99 a week for unlimited solves, and you can cancel anytime.
+### Is there a free AI quiz solver extension?
+Yes. AuraSolve is free to start: **10 questions a day, no card.** When you need unlimited solves, Pro is $8.99 a week and you can cancel anytime.
+
+### Does it solve multiple-choice (QCM) questions?
+Yes. AuraSolve handles multiple choice, multi-select, fill-in-the-blank, matching and short answer questions, and shows the steps with every answer.
 
 ### What platforms does the quiz solver extension support?
 Canvas classic quizzes, Google Forms and Pearson MyLab, in Chrome on Mac or Windows.
 
-### Does it work in Edge or Brave?
-Other Chromium browsers may work, but Chrome is what AuraSolve is built and tested for.
+### Does it work on Canvas New Quizzes?
+AuraSolve is built for Canvas classic quizzes, and New Quizzes isn't on its supported list. Not sure which one your course uses? Here's [how to tell Canvas Classic from New Quizzes](/blog/canvas-classic-vs-new-quizzes).
 
-### How do I cancel Pro?
-Open the AuraSolve panel, go to Account and press Manage subscription. You keep your plan until the end of the period you paid for.
+### Does it work on Coursera quizzes?
+Coursera isn't on AuraSolve's supported list. AuraSolve is built for Canvas classic quizzes, Google Forms and Pearson MyLab.
 
 ### Does AuraSolve work on proctored exams or in LockDown Browser?
 No. AuraSolve doesn't run in Google Forms locked mode or LockDown Browser, and it isn't built for proctored exams. It's a practice and homework tool, so follow your course's rules on outside help.
 
-### Is AuraSolve always right?
-No tool is. AuraSolve checks each answer against the question before it fills it in, but it can still miss, especially on blurry diagrams or unusual question types. Read the steps and check the work.
+## Good to know
+- **Edge or Brave?** Other Chromium browsers may work, but Chrome is what AuraSolve is built and tested for.
+- **Cancelling Pro:** open the AuraSolve panel, go to Account and press Manage subscription. You keep your plan until the end of the period you paid for.
+- **Is it always right?** No tool is. AuraSolve checks each answer against the question before it fills it in, but it can still miss, especially on blurry diagrams or unusual question types. Read the steps and check the work.
 
 ## Keep going
-- [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate)
-- [MCQ solver extensions](/blog/ai-multiple-choice-solver-extension) compared
+- [Best AI quiz solver extensions, 8 compared](/blog/best-ai-quiz-solver-extensions) · Best [MCQ solver extensions](/blog/ai-multiple-choice-solver-extension)
+- [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [AuraSolve vs FastSolve](/blog/aurasolve-vs-fastsolve) · [AuraSolve vs Solvely](/compare/solvely)
+- [Canvas Classic vs New Quizzes: how to tell](/blog/canvas-classic-vs-new-quizzes)
 - [Is there an undetectable Google Forms or Canvas extension?](/blog/undetectable-google-forms-canvas-extensions)
 - [Canvas quiz helper](/canvas-quiz-helper) · [Google Forms answer extension](/google-forms-answer-extension) · [Pearson MyLab answers](/mylab-answers) · [AI homework helper](/ai-homework-helper)
 - Homepage: [How it works](/#how) · [Features](/#features) · [Pricing](/#pricing)
