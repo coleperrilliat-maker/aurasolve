@@ -63,6 +63,7 @@ No tool is. AuraSolve checks each answer against the question before it fills it
 
 ## Keep going
 - [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate)
+- [MCQ solver extensions](/blog/ai-multiple-choice-solver-extension) compared
 - [Is there an undetectable Google Forms or Canvas extension?](/blog/undetectable-google-forms-canvas-extensions)
 - [Canvas quiz helper](/canvas-quiz-helper) · [Google Forms answer extension](/google-forms-answer-extension) · [Pearson MyLab answers](/mylab-answers) · [AI homework helper](/ai-homework-helper)
 - Homepage: [How it works](/#how) · [Features](/#features) · [Pricing](/#pricing)
