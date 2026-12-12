@@ -48,7 +48,7 @@ We read each tool's own pricing page, site and Chrome Web Store listing on **Dec
 
 ## Which type of tool do you need?
 
-- **Quiz-page fillers** (AuraSolve, QuizAce, FastSolve, Canvas Quiz Solver, CheatMate): you highlight or double-click a question and the answer lands on the page.
+- **Quiz-page fillers** (AuraSolve, QuizAce, FastSolve, Canvas Quiz Solver, CheatMate): you highlight or double-click a question and the answer lands on the page. See [MCQ solver extensions](https://aurasolve.io/blog/ai-multiple-choice-solver-extension).
 - **Study suites with request caps** (Apex Vision AI): homework help, flashcards and apps, paid by monthly request count.
 - **K-12 and game-site tools** (StudyOutlaws): built around Kahoot, Blooket, IXL and similar.
 - **Done-for-you agents** (Silent Student): it runs its own browser and does the work, so there's no free tier and it costs more.

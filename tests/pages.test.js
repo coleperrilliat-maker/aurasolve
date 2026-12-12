@@ -185,7 +185,7 @@ test('the /tools and /compare hubs are built from the catalog', async t => {
   for (const entry of catalog.pages.filter(entry => entry.template !== 'hub')) assert.ok(tools.includes(`<li class="tool-card"><a href="${entry.path}">`), `/tools lists ${entry.path}`);
   const compare = await (await get('/compare')).text();
   const cards = [...compare.slice(0, compare.indexOf('</article>')).matchAll(/<li class="tool-card"><a href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(cards, ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-cheatmate', '/blog/aurasolve-vs-fastsolve', ...COMPARE_PAGES]);
+  assert.deepEqual(cards, ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-cheatmate', '/blog/aurasolve-vs-fastsolve', '/blog/ai-multiple-choice-solver-extension', ...COMPARE_PAGES]);
   assert.match(compare, /Prices checked December 2026\./);
   const table = compare.slice(compare.indexOf('<table>'), compare.indexOf('</table>'));
   for (const column of ['Free tier', 'Starting price', 'Platforms', 'Shows steps', 'Skip it if']) assert.ok(table.includes(`>${column}</th>`), column);
