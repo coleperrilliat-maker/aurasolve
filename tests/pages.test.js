@@ -260,6 +260,64 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', asy
   for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-12</lastmod>`), `${path} sitemap lastmod`);
 });
 
+test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh', async t => {
+  const get = await start(t);
+  const refreshed = {
+    '/mylab-answers': {
+      title: 'Pearson MyLab &amp; MyMathLab Answers With Steps | AuraSolve',
+      description: 'Get Pearson MyLab and MyMathLab homework answers with steps. AuraSolve fills supported fields in Chrome and shows the work. 10 free a day, no card.',
+      h1: 'Pearson MyLab &amp; MyMathLab Answers With Steps',
+      sections: ['MyMathLab homework answers, with the work shown', 'Good to know'],
+      faq: ['Does AuraSolve work on MyMathLab?', 'Can AuraSolve auto-answer MyLab problems?', 'Does AuraSolve work on Pearson MyLab?'],
+      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-cheatmate'],
+      schema: 'WebPage',
+    },
+    '/blog/aurasolve-vs-cheatmate': {
+      title: 'AuraSolve vs CheatMate (2026): Free Plan vs Hidden Price',
+      description: 'CheatMate review: its site lists no plan prices. AuraSolve lets you start free, no card, with Pro at $8.99/week and steps with every answer.',
+      h1: 'AuraSolve vs CheatMate (2026): Pricing, Platforms, and Which One to Pick',
+      sections: ['Keep reading'],
+      faq: ['Is CheatMate free?', 'Is it AuraSolve or Aura Solve?'],
+      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/mylab-answers'],
+      schema: 'BlogPosting',
+    },
+  };
+  for (const [path, want] of Object.entries(refreshed)) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    const html = await res.text();
+    assert.equal(tag(html, /<title>([^<]+)<\/title>/), want.title, path);
+    assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), want.description, path);
+    assert.ok(want.description.length >= 110 && want.description.length <= 165, `${path} description is ${want.description.length} characters`);
+    assert.equal(tag(html, /<link rel="canonical" href="([^"]+)">/), `https://aurasolve.io${path}`, path);
+    assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${path} has one H1`);
+    assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), want.h1, path);
+    for (const section of want.sections) assert.ok(html.includes(`>${section}</h2>`), `${path} has "${section}"`);
+    assert.match(html, /Aura Solve/, `${path} keeps the spaced "Aura Solve" spelling`);
+    assert.doesNotMatch(html, /\$0\.99|first week|solver above/i, path);
+    const ld = jsonLd(html);
+    assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, `${path} has one FAQPage`);
+    assert.equal(ld.filter(entry => entry['@type'] === want.schema).length, 1, `${path} has one ${want.schema}`);
+    assert.equal(ld.find(entry => entry['@type'] === want.schema).dateModified, '2026-12-13', path);
+    const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
+    assert.ok(questions.length >= 3 && questions.length <= 6, `${path} has ${questions.length} FAQ questions`);
+    for (const question of want.faq) {
+      assert.ok(questions.includes(question), `${path} FAQPage has "${question}"`);
+      assert.ok(html.includes(`>${question.replace(/'/g, '&#39;')}</h3>`), `${path} shows "${question}"`);
+    }
+    for (const link of want.links) assert.ok(html.includes(`href="${link}"`), `${path} links ${link}`);
+    assert.doesNotMatch(html, /<a href="https:\/\/aurasolve\.io\/(?:blog\/(?:best-ai-quiz-solver-extensions|ai-multiple-choice-solver-extension|aurasolve-vs-fastsolve)|mylab-answers)"/, `${path} links the refreshed pages with relative URLs`);
+  }
+  const post = await (await get('/blog/aurasolve-vs-cheatmate')).text();
+  assert.match(post, /Updated <time datetime="2026-12-13">/, 'the post shows its updated date');
+  assert.doesNotMatch(post, /10 free questions/i, 'the post keeps the Dec 8 start-free wording');
+  assert.ok(post.includes('/blog/images/aurasolve-vs-cheatmate/hero-aurasolve-vs-cheatmate.jpg'), 'the post keeps its cover image');
+  const keepReading = post.slice(post.indexOf('>Keep reading</h2>'), post.indexOf('>Start free today</h2>'));
+  for (const link of refreshed['/blog/aurasolve-vs-cheatmate'].links) assert.ok(keepReading.includes(`href="${link}"`), `Keep reading links ${link}`);
+  const xml = await (await get('/sitemap.xml')).text();
+  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-13</lastmod>`), `${path} sitemap lastmod`);
+});
+
 test('page URLs have one form: trailing slashes, .html and /compare/cheatmate are 301s', async t => {
   const get = await start(t);
   for (const {path} of served) {
