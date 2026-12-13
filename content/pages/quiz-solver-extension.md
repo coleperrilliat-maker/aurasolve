@@ -82,6 +82,7 @@ No. AuraSolve doesn't run in Google Forms locked mode or LockDown Browser, and i
 
 ## Keep going
 - [Best AI quiz solver extensions, 8 compared](/blog/best-ai-quiz-solver-extensions) · Best [MCQ solver extensions](/blog/ai-multiple-choice-solver-extension)
+- AI [extensions that answer questions on screen](/blog/ai-extension-that-answers-questions-on-screen), compared
 - [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [AuraSolve vs FastSolve](/blog/aurasolve-vs-fastsolve) · [AuraSolve vs Solvely](/compare/solvely)
 - [Canvas Classic vs New Quizzes: how to tell](/blog/canvas-classic-vs-new-quizzes)
 - [Is there an undetectable Google Forms or Canvas extension?](/blog/undetectable-google-forms-canvas-extensions)
