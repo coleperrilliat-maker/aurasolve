@@ -95,6 +95,8 @@ test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${path} has one H1`);
     for (const img of html.match(/<img\b[^>]*>/g)) assert.match(img, /width="\d+" height="\d+"/, `${path} ${img}`);
     assert.ok(html.includes(`href="${STORE}"`) && />[^<]*Add to Chrome<\/a>/.test(html), `${path} links to the Chrome Web Store`);
+    assert.match(html, /<aside class="install-bar" id="install-bar"/, `${path} has the sticky install bar`);
+    assert.match(html, /<script src="\/install-bar\.js\?v=\d+" defer><\/script>/, `${path} loads the install-bar script`);
     assert.match(html, /<script src="\/analytics.js\?v=\d+"><\/script>/, `${path} loads GA4`);
     assert.match(html, /<nav class="footer-links"[^>]*>[\s\S]*href="\/tools"[\s\S]*href="\/compare"/, `${path} footer links the hubs`);
 
@@ -183,7 +185,7 @@ test('the /tools and /compare hubs are built from the catalog', async t => {
   for (const entry of catalog.pages.filter(entry => entry.template !== 'hub')) assert.ok(tools.includes(`<li class="tool-card"><a href="${entry.path}">`), `/tools lists ${entry.path}`);
   const compare = await (await get('/compare')).text();
   const cards = [...compare.slice(0, compare.indexOf('</article>')).matchAll(/<li class="tool-card"><a href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(cards, ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-cheatmate', ...COMPARE_PAGES]);
+  assert.deepEqual(cards, ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-cheatmate', '/blog/aurasolve-vs-fastsolve', '/blog/ai-multiple-choice-solver-extension', ...COMPARE_PAGES]);
   assert.match(compare, /Prices checked December 2026\./);
   const table = compare.slice(compare.indexOf('<table>'), compare.indexOf('</table>'));
   for (const column of ['Free tier', 'Starting price', 'Platforms', 'Shows steps', 'Skip it if']) assert.ok(table.includes(`>${column}</th>`), column);
@@ -191,9 +193,71 @@ test('the /tools and /compare hubs are built from the catalog', async t => {
   assert.ok(table.includes('<a href="/blog/aurasolve-vs-cheatmate">CheatMate</a>'), 'the CheatMate row links the blog comparison');
 });
 
+// Solvely's verified pricing page says "$3.99 first week", so /compare/solvely may
+// say that and only that; "first week" stays banned everywhere else.
+const SOLVELY_FIRST_WEEK = /\$3\.99 (?:for the |the )?first week/gi;
 test('no page repeats the unsourced CheatMate price', async t => {
   const get = await start(t);
-  for (const {path} of served) assert.doesNotMatch(await (await get(path)).text(), /\$0\.99|first week/i, path);
+  for (const {path} of served) {
+    const html = await (await get(path)).text();
+    assert.doesNotMatch(html, /\$0\.99/, path);
+    assert.doesNotMatch(html, /\$0\.99[^<]{0,40}first week|first week[^<]{0,40}\$0\.99/i, path);
+    if (path === '/compare/solvely') {
+      assert.match(html, SOLVELY_FIRST_WEEK, `${path} states Solvely's verified first-week price`);
+      assert.doesNotMatch(html.replace(SOLVELY_FIRST_WEEK, ''), /first week/i, `${path} only uses "first week" for Solvely's $3.99 price`);
+    } else {
+      assert.doesNotMatch(html, /first week/i, path);
+    }
+  }
+});
+
+test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', async t => {
+  const get = await start(t);
+  const refreshed = {
+    '/quiz-solver-extension': {
+      title: 'Free AI Quiz Solver Extension for Canvas &amp; Google Forms',
+      description: 'Free AI quiz solver Chrome extension: 10 questions a day, no card. Solves multiple choice (QCM) on Canvas classic quizzes, Google Forms and MyLab, with steps.',
+      h1: 'Free AI Quiz Solver Extension for Chrome: Canvas, Google Forms, MyLab',
+      sections: ['Multiple choice (QCM), multi-select and more', 'Why students pick AuraSolve (also searched as Aura Solve)'],
+      faq: ['Is there a free AI quiz solver extension?', 'Does it solve multiple-choice (QCM) questions?', 'Does it work on Canvas New Quizzes?', 'Does it work on Coursera quizzes?'],
+      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/blog/canvas-classic-vs-new-quizzes', '/compare/solvely'],
+    },
+    '/compare/solvely': {
+      title: 'Is Solvely Free? AuraSolve vs Solvely (2026) Compared',
+      description: 'Is Solvely free? Its free tier is limited; Unlimited is $3.99 the first week, then $8.99/week. AuraSolve: 10 free questions a day, no card. Compare both.',
+      h1: 'AuraSolve vs Solvely (2026): Free Plan, Platforms, Which to Pick',
+      sections: ['Is Solvely free? What each free plan gets you'],
+      faq: ['Is Solvely free?', 'How much is Solvely per week?'],
+      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve'],
+    },
+  };
+  for (const [path, want] of Object.entries(refreshed)) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    const html = await res.text();
+    assert.equal(tag(html, /<title>([^<]+)<\/title>/), want.title, path);
+    assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), want.description, path);
+    assert.equal(tag(html, /<link rel="canonical" href="([^"]+)">/), `https://aurasolve.io${path}`, path);
+    assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), want.h1, path);
+    for (const section of want.sections) assert.ok(html.includes(`>${section}</h2>`), `${path} has "${section}"`);
+    assert.match(html, /Aura Solve/, `${path} keeps the spaced "Aura Solve" spelling`);
+    const ld = jsonLd(html);
+    assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, `${path} has one FAQPage`);
+    assert.equal(ld.filter(entry => entry['@type'] === 'WebPage').length, 1, `${path} has one WebPage`);
+    assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-12', path);
+    const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
+    for (const question of want.faq) {
+      assert.ok(questions.includes(question), `${path} FAQPage has "${question}"`);
+      assert.ok(html.includes(`>${question.replace(/'/g, '&#39;')}</h3>`), `${path} shows "${question}"`);
+    }
+    for (const link of want.links) assert.ok(html.includes(`href="${link}"`), `${path} links ${link}`);
+    assert.doesNotMatch(html, /href="[^"]*\/compare-solvely"/, `${path} doesn't link the 404 /compare-solvely`);
+  }
+  const solvely = await (await get('/compare/solvely')).text();
+  assert.ok(solvely.includes('$3.99 first week, then $8.99/week'), 'comparison table shows Solvely\'s verified price');
+  assert.equal((await get('/compare-solvely')).status, 404, 'the route stays /compare/solvely');
+  const xml = await (await get('/sitemap.xml')).text();
+  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-12</lastmod>`), `${path} sitemap lastmod`);
 });
 
 test('page URLs have one form: trailing slashes, .html and /compare/cheatmate are 301s', async t => {

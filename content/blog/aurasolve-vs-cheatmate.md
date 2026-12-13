@@ -11,7 +11,7 @@ tags: [Comparisons, Chrome extensions]
 faq: frequently-asked-questions
 ---
 
-*Disclosure: AuraSolve makes one of the tools compared.*
+*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools compared.*
 
 ## The short answer
 
@@ -108,6 +108,9 @@ No. AuraSolve never presses the final Submit button. That's always your call.
 
 ### Does AuraSolve work on Blackboard or Moodle?
 No. AuraSolve works on Canvas classic quizzes, Google Forms and Pearson MyLab.
+
+### Is it AuraSolve or Aura Solve?
+Same product: the AuraSolve Chrome extension at aurasolve.io.
 
 ## Start free today
 

@@ -16,8 +16,11 @@ const DEFAULT_AUTHOR = "AuraSolve Team";
 const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
+export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
 const STYLE_VERSION = "78";
-const BLOG_STYLE_VERSION = "4";
+const BLOG_STYLE_VERSION = "5";
+const INSTALL_BAR_VERSION = "1";
+const ANALYTICS_VERSION = "7";
 const WORDS_PER_MINUTE = 220;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIELDS = new Set(["title", "seoTitle", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical", "faq"]);
@@ -338,6 +341,13 @@ function relatedPosts(post, posts, limit = 3) {
     .map(entry => entry.other);
 }
 
+export function organization() {
+  return {"@type": "Organization", name: "AuraSolve", alternateName: ALTERNATE_NAMES, url: `${siteUrl()}/`, logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}, sameAs: [CHROME_STORE]};
+}
+export function website() {
+  return {"@type": "WebSite", name: "AuraSolve", alternateName: ALTERNATE_NAMES, url: `${siteUrl()}/`};
+}
+
 export function jsonLd(value) {
   return `<script type="application/ld+json">${JSON.stringify(value).replace(/</g, "\\u003c")}</script>`;
 }
@@ -419,11 +429,21 @@ ${renderFooterGuides()}
       <a href="/terms">Terms</a>
       <a href="/privacy">Privacy</a>
     </nav>
-    <span>© ${new Date().getUTCFullYear()} AuraSolve. Not affiliated with Pearson.</span>
+    <span>AuraSolve, also searched as Aura Solve. © 2026 aurasolve.io</span>
   </footer>
 
+  <aside class="install-bar" id="install-bar" aria-label="Add AuraSolve to Chrome" aria-hidden="true">
+    <div class="install-bar-inner">
+      <img src="/icon.png?v=3" alt="" width="28" height="28">
+      <p class="install-bar-copy"><strong>AuraSolve</strong><span class="install-bar-text"> · AI homework helper for Canvas, Google Forms &amp; MyLab</span><span class="install-bar-note"> · No card required</span></p>
+      <a class="btn btn-primary btn-sm" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
+      <button type="button" class="install-bar-close" id="install-bar-close" aria-label="Dismiss">×</button>
+    </div>
+  </aside>
+
   <script type="module" src="/nav.js?v=3"></script>
-  <script src="/analytics.js?v=6"></script>
+  <script src="/install-bar.js?v=${INSTALL_BAR_VERSION}" defer></script>
+  <script src="/analytics.js?v=${ANALYTICS_VERSION}"></script>
 </body>
 </html>
 `;
@@ -485,7 +505,7 @@ export function renderIndex(posts, {tag = ""} = {}) {
     name: BLOG_TITLE,
     description: BLOG_DESCRIPTION,
     url: canonical,
-    publisher: {"@type": "Organization", name: "AuraSolve", url: siteUrl(), logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+    publisher: organization(),
     blogPost: posts.filter(indexable).slice(0, 20).map(post => ({"@type": "BlogPosting", headline: post.title, url: siteUrl() + post.url, datePublished: post.date})),
   }];
   return layout({
@@ -530,7 +550,7 @@ export function renderPost(post, posts) {
       datePublished: post.date,
       dateModified: modified,
       author: {"@type": post.author === DEFAULT_AUTHOR ? "Organization" : "Person", name: post.author},
-      publisher: {"@type": "Organization", name: "AuraSolve", url: siteUrl(), logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+      publisher: organization(),
       ...(post.tags.length ? {keywords: post.tags.map(tag => tag.name).join(", ")} : {}),
       url: canonical,
     },

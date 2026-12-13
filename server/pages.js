@@ -8,7 +8,7 @@ import {readFileSync, statSync} from "node:fs";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
 import {Marked} from "marked";
-import {ARROW, CHROME_ICON, CHROME_STORE, escapeHtml, extractFaq, jsonLd, layout, parseFrontmatter, renderMarkdown, renderSitemap, siteUrl, slugify, visiblePosts} from "./blog.js";
+import {ARROW, CHROME_ICON, CHROME_STORE, escapeHtml, extractFaq, jsonLd, layout, organization, parseFrontmatter, renderMarkdown, renderSitemap, siteUrl, slugify, visiblePosts, website} from "./blog.js";
 
 const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", import.meta.url)));
 const CANONICAL_ORIGIN = "https://aurasolve.io";
@@ -270,8 +270,8 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
       inLanguage: "en",
       ...(page.modified ? {dateModified: page.modified} : {}),
       primaryImageOfPage: {"@type": "ImageObject", url: siteUrl() + OG_IMAGE, width: 1200, height: 630},
-      isPartOf: {"@type": "WebSite", name: "AuraSolve", url: `${siteUrl()}/`},
-      publisher: {"@type": "Organization", name: "AuraSolve", url: `${siteUrl()}/`, logo: {"@type": "ImageObject", url: `${siteUrl()}/app-icon.png`}},
+      isPartOf: website(),
+      publisher: organization(),
       ...(page.keywords.length ? {keywords: page.keywords.join(", ")} : {}),
     },
     {

@@ -1,0 +1,20 @@
+html.ami-open,html.ami-open body{overflow:hidden}
+.ami-root[hidden]{display:none}
+.ami-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
+.ami-backdrop{position:absolute;inset:0;background:rgba(15,18,34,.45);opacity:0;transition:opacity .2s ease}
+.ami-sheet{position:relative;box-sizing:border-box;width:100%;max-width:480px;max-height:90vh;overflow:auto;margin:0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#fff;color:var(--ink,#0f1222);box-shadow:0 -10px 40px rgba(15,18,34,.18);transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.7,.2,1);outline:none}
+.ami-visible .ami-backdrop{opacity:1}
+.ami-visible .ami-sheet{transform:none}
+.ami-close{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:999px;background:transparent;color:var(--ink-2,#4b5268);font-size:26px;line-height:1;cursor:pointer}
+.ami-title{margin:0 44px 8px 0;font-size:20px;line-height:1.25;font-weight:700}
+.ami-desc{margin:0 0 16px;color:var(--ink-2,#4b5268);font-size:15px;line-height:1.5}
+.ami-url{box-sizing:border-box;width:100%;height:44px;margin:0 0 12px;padding:0 12px;border:1px solid rgba(15,18,34,.14);border-radius:12px;background:#f6f7fb;color:var(--ink,#0f1222);font:inherit;font-size:15px}
+.ami-actions{display:flex;gap:10px}
+.ami-btn{flex:1;min-height:48px;padding:0 16px;border:1px solid rgba(15,18,34,.14);border-radius:12px;background:#fff;color:var(--ink,#0f1222);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.ami-primary{border-color:var(--blue,#3b6cff);background:var(--blue,#3b6cff);color:#fff}
+.ami-primary.ami-done{border-color:#15803d;background:#15803d}
+.ami-close:focus-visible,.ami-btn:focus-visible,.ami-anyway:focus-visible,.ami-url:focus-visible{outline:2px solid var(--blue,#3b6cff);outline-offset:2px}
+.ami-status{min-height:20px;margin:10px 0 4px;color:var(--ink-2,#4b5268);font-size:14px}
+.ami-status:empty{margin:6px 0 0;min-height:0}
+.ami-anyway{display:inline-block;padding:10px 0 0;color:var(--ink-3,#8a90a3);font-size:13.5px;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.ami-backdrop,.ami-sheet{transition:none}}

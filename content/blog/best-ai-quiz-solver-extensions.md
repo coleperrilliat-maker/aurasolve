@@ -11,7 +11,7 @@ tags: [Comparisons, Chrome extensions]
 faq: frequently-asked-questions
 ---
 
-*Disclosure: AuraSolve makes one of the tools compared. We ranked it #1 for students on Canvas classic quizzes, Google Forms and Pearson MyLab, and we say below when each other tool is the better pick.*
+*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools compared. We ranked it #1 for students on Canvas classic quizzes, Google Forms and Pearson MyLab, and we say below when each other tool is the better pick.*
 
 ## The short answer
 
@@ -48,7 +48,7 @@ We read each tool's own pricing page, site and Chrome Web Store listing on **Dec
 
 ## Which type of tool do you need?
 
-- **Quiz-page fillers** (AuraSolve, QuizAce, FastSolve, Canvas Quiz Solver, CheatMate): you highlight or double-click a question and the answer lands on the page.
+- **Quiz-page fillers** (AuraSolve, QuizAce, FastSolve, Canvas Quiz Solver, CheatMate): you highlight or double-click a question and the answer lands on the page. See [MCQ solver extensions](https://aurasolve.io/blog/ai-multiple-choice-solver-extension).
 - **Study suites with request caps** (Apex Vision AI): homework help, flashcards and apps, paid by monthly request count.
 - **K-12 and game-site tools** (StudyOutlaws): built around Kahoot, Blooket, IXL and similar.
 - **Done-for-you agents** (Silent Student): it runs its own browser and does the work, so there's no free tier and it costs more.
@@ -73,7 +73,7 @@ Check which one your course uses before you pay. **AuraSolve is built for Classi
 
 **2. QuizAce.** Free is 5 answers a day. Its $4.99 24-hour pass is a single payment with no renewal. Its site names Google Forms and Canvas but not MyLab.
 
-**3. FastSolve.** Free is 10 a day but multiple choice only. Pro runs $9.99 a week up to $99 a year. Its Chrome Web Store listing shows 4.2 from 30 ratings. It markets itself as "The Invisible AI."
+**3. FastSolve.** Free is 10 a day but multiple choice only. Pro runs $9.99 a week up to $99 a year. Its Chrome Web Store listing shows 4.2 from 30 ratings. It markets itself as "The Invisible AI." See [AuraSolve vs FastSolve](https://aurasolve.io/blog/aurasolve-vs-fastsolve).
 
 **4. Apex Vision AI.** It has iOS and Android apps, and its Chrome listing shows 5.0 from 2.3K ratings, far more than the other listings we checked. The trade-off is request caps on every paid plan. See [AuraSolve vs Apex Vision AI](https://aurasolve.io/compare/apex-vision).
 
@@ -115,6 +115,9 @@ Several of these tools market themselves that way, but we don't promise it for A
 
 ### How much does AuraSolve cost?
 Free is 10 questions a day, no card. Pro is $8.99 a week, unlimited, cancel anytime. See [pricing](https://aurasolve.io/#pricing).
+
+### Is it AuraSolve or Aura Solve?
+Same product: the AuraSolve Chrome extension at aurasolve.io.
 
 ## Try AuraSolve free
 
