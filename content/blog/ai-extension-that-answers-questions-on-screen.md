@@ -1,0 +1,122 @@
+---
+title: "AI Extensions That Answer Questions on Your Screen (2026): Free and Paid Compared"
+seoTitle: "AI Extensions That Answer Questions on Screen (2026)"
+description: "Compare AI Chrome extensions that answer questions on your screen: screenshot vs page-text tools, free limits and prices. Vendor pages checked Dec 2026."
+date: 2026-12-13
+updated: 2026-12-13
+author: AuraSolve Team
+cover: /blog/images/ai-extension-that-answers-questions-on-screen/hero-ai-extension-answers-questions-on-screen.jpg
+coverAlt: "Illustration of a browser window with a dashed blue selection box around a question, four answer circles below, and a glowing checkmark speech bubble beside it, representing an AI extension that answers questions on your screen"
+tags: [Comparisons, Chrome extensions]
+faq: frequently-asked-questions
+---
+
+*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools compared, and we rank it first for quiz pages. We haven't tested any competitor hands-on. Every fact below comes from each tool's own pages, checked Dec 13, 2026.*
+
+## The short answer
+
+"An extension that answers questions on your screen" can mean three different things, so pick by where your questions live.
+
+- **Canvas classic quizzes, Google Forms or Pearson MyLab practice: AuraSolve.** Start free with 10 questions a day and no card. It reads the question on the page, fills supported answers, and shows the steps. Pro is $8.99 a week, unlimited, cancel anytime.
+- **Any web page, answer shown beside it:** PhantomAI, SnapGPT, Vezz me or Snip & Ask.
+- **Outside the browser, in any app:** Guidy.
+
+## How this comparison works
+
+We read each vendor's site, pricing page and Chrome Web Store listing on **Dec 13, 2026**. Where a page doesn't say something we write "not stated". We don't repeat any tool's accuracy, speed or user-count claims, and plans change, so check before you pay.
+
+## Screen-answer extensions at a glance
+
+| Tool | How it reads the question | Where it runs | Fills or shows? | Free tier | Paid from | Steps? | Skip it if… |
+|---|---|---|---|---|---|---|---|
+| **AuraSolve** | Page text, plus Screenshot fill when text isn't enough | Canvas classic quizzes, Google Forms, Pearson MyLab (Chrome, Mac or Windows) | Fills; never presses the final Submit | 10 questions a day, no card | $8.99/week, unlimited, cancel anytime | Yes, step by step | your questions are on Blackboard, Moodle, Canvas New Quizzes, a PDF or a random website |
+| PhantomAI | Highlight, or capture part of a page | Chrome | Shows the answer; you paste it with a shortcut | 20 queries a day, no card | $6/month for 200 a day (promo, listed as 25% off $8); $15/month unlimited | Not stated | you want answers filled in |
+| SnapGPT | Screenshot, highlight, or Smart Scan; Autopilot answers a whole page | Chrome and Firefox | Shows; Autopilot fills per its listing | 5 screenshots + 5 chat messages a day, no card | $7.99/week, $9.99/month, or $7.49/month billed annually | "Explain Last Answer" | 5 free screenshots a day is too few |
+| Snip & Ask | Draw a box on screen | Chrome | Shows | Free guest mode (daily quota not stated), or your own API key | Free and open source | Not stated | you don't want to manage an API key past the guest quota |
+| Ask Screen | Highlight or capture, sent to ChatGPT, Claude, Gemini, Grok or Perplexity | Chromium browsers | Opens your chosen AI; you press send | 30 questions a day | $6.99/month; Pro $11.99/month "coming soon" | Depends on the AI you pick | you want the answer on the page without another AI window |
+| Guidy | Select any part of your screen | Windows and Mac apps, plus Chrome | Answers and points to where to click | 100 credits a day, no card | $9.99/month unlimited | Guided steps | you only need quiz answers; it's built for software walkthroughs |
+| Vezz me | Highlight selectable text | Chrome, Firefox, Edge | Shows beside the source | 10 answers a month, no card | $12/month, unlimited | Follow-ups built in | you need more than 10 free a month, or image-based questions |
+| WhatsTheAnswer | Reads the question from your screen | Chromium browsers, Windows and Mac | Shows | 10 free credits | Pay as you go, $2 for 50 credits | One-line reason, confidence rating | you want a subscription or a daily allowance |
+| AI Quiz Solve | Double-click, or screenshot | Canvas, Moodle, Blackboard and "20+ more" | Fills on the page | 5 questions + 2 screenshot solves a day | $4.99/week; $12.99/month | Yes, per its site | you want more than 5 free a day |
+
+**Checked Dec 13, 2026.** Sources: [aurasolve.io](https://aurasolve.io/), [PhantomAI](https://phantom-ai.app/pricing), [SnapGPT](https://www.snapgpt.me/pricing), [Snip & Ask](https://chromewebstore.google.com/detail/snip-ask-ai-screen-assist/bhbmfojjmimjpdkebhhipkffjkcglofo), [Ask Screen](https://askscreen.com/pricing), [Guidy](https://guidy.ai/pricing), [Vezz me](https://vezz.me/pricing), [WhatsTheAnswer](https://whatstheanswer.app/), [AI Quiz Solve](https://www.getquizsolve.com/pricing).
+
+## Is there an AI that can see my screen and answer questions?
+
+![Illustration of three connected icons: a browser window with an extension icon, a desktop monitor with several app windows, and a browser window with a glowing checkmark badge, representing browser, desktop and quiz-page screen helpers](/blog/images/ai-extension-that-answers-questions-on-screen/three-kinds-of-screen-helpers.jpg)
+
+Yes, in three flavors:
+
+1. **Browser helpers** (PhantomAI, Snip & Ask, Ask Screen, Vezz me). They see the tab you're on, and you use the answer yourself.
+2. **Desktop assistants** (Guidy). They see any app on Windows or Mac. Great for software questions, more than a quiz needs.
+3. **Quiz-page extensions** (AuraSolve, AI Quiz Solve, SnapGPT's Autopilot). They read the question and fill the answer on the page. Our [AI quiz solver extension](https://aurasolve.io/quiz-solver-extension) page covers AuraSolve's version, and our guide to [MCQ solver extensions](https://aurasolve.io/blog/ai-multiple-choice-solver-extension) goes deeper on multiple choice.
+
+## Page text or screenshot?
+
+![Illustration of a text document with a highlighted line and an arrow pointing to a camera-frame image capture, representing reading page text first and using a screenshot as a fallback](/blog/images/ai-extension-that-answers-questions-on-screen/page-text-vs-screenshot.jpg)
+
+Screenshot tools work almost anywhere, but you aim and crop each question. Reading the page text is cleaner on a supported quiz page: no cropping, and the answer lands in the field. A screenshot is the fallback when text isn't enough. AuraSolve does both: it reads the page and has Screenshot fill for questions the text alone can't cover.
+
+## Free plans compared
+
+The catch is that nobody measures free the same way.
+
+- **Per day:** Ask Screen 30 questions, PhantomAI 20 queries, AuraSolve 10 questions, SnapGPT 5 screenshots plus 5 chat messages, AI Quiz Solve 5 questions plus 2 screenshot solves.
+- **Credits:** Guidy 100 a day, WhatsTheAnswer 10 to start.
+- **Per month:** Vezz me, 10 answers.
+- **Not stated:** Snip & Ask's guest quota.
+
+Ask Screen and PhantomAI give more free queries a day, but they show an answer for you to copy. AuraSolve's 10 are fills with the steps, on the pages it supports.
+
+## Use it to learn
+
+Don't just take the answer. Read the explanation before you move on, and try the next question yourself first. AuraSolve shows step-by-step explanations with every answer, so a practice set turns into studying.
+
+## Is an AI screen-answer extension undetectable?
+
+We haven't tested any vendor's stealth claims, and we don't make that promise for AuraSolve. Lockdown browsers such as Respondus LockDown Browser disable extensions, per FastSolve's own FAQ. Use any of these for practice and homework, and follow your school's rules. See what Canvas and Google Forms record in our [undetectable extensions guide](https://aurasolve.io/blog/undetectable-google-forms-canvas-extensions).
+
+## Five questions to ask before you pick
+
+1. **Where do my questions live?** A quiz page or any web page or any app?
+2. **Filled in or just shown?** Filled saves clicks. Shown works on more pages.
+3. **Text or images?** Highlight tools need selectable text. Screenshot tools handle images.
+4. **How many a day?** Compare the free allowances above.
+5. **What do my school's rules allow?** Check before using any AI tool on graded work.
+
+## Where AuraSolve fits, and where it doesn't
+
+**It fits** if your questions are on Canvas classic quizzes, Google Forms or Pearson MyLab practice. It lives on the quiz page, not another tab, with no tab switching and no API key. It stays off until you press Ctrl+Shift+X (Cmd+Shift+X on Mac), and it never presses the final Submit. Free is 10 questions a day, and Pro is $8.99 a week. Unsure which Canvas quiz engine you have? Read [Classic vs New Quizzes](https://aurasolve.io/blog/canvas-classic-vs-new-quizzes).
+
+**It doesn't** if your questions are on Blackboard, Moodle, Canvas New Quizzes, a PDF or a random website, or you need something for LockDown Browser or proctored exams. AuraSolve is for practice and homework. For more, see the [full roundup](https://aurasolve.io/blog/best-ai-quiz-solver-extensions), our [AI homework helper](https://aurasolve.io/ai-homework-helper), the [free tools](https://aurasolve.io/tools) or our [comparisons](https://aurasolve.io/compare).
+
+## Frequently asked questions
+
+### Is there a free AI extension that answers questions on screen?
+Several. Ask Screen gives 30 questions a day, PhantomAI 20 queries a day, and AuraSolve 10 questions a day with no card. SnapGPT gives 5 screenshots a day, and Snip & Ask is free with a guest quota.
+
+### Can an extension answer questions from a screenshot?
+Yes. PhantomAI, SnapGPT, Snip & Ask, Ask Screen, WhatsTheAnswer and AI Quiz Solve all take screenshots. AuraSolve's Screenshot fill captures what's on screen when the page text alone isn't enough.
+
+### Is there a Chrome extension that answers Canvas questions?
+AuraSolve works on Canvas classic quizzes. See the [Canvas quiz helper](https://aurasolve.io/canvas-quiz-helper).
+
+### Does it work on Google Forms?
+AuraSolve does, with AutoPilot on supported forms and the final submit left to you. See the [Google Forms answer extension](https://aurasolve.io/google-forms-answer-extension).
+
+### Do these extensions press Submit?
+AuraSolve never presses the final Submit. Most of the others show an answer for you to use yourself, and Ask Screen says you press send. We found nothing stating it either way for AI Quiz Solve or SnapGPT's Autopilot.
+
+### Do I need an API key?
+Not for AuraSolve. Sign in once and it handles the model calls on its servers. Snip & Ask works without a key in guest mode, or with your own.
+
+### How much does AuraSolve cost?
+Free is 10 questions a day, no card. Pro is $8.99 a week, unlimited, cancel anytime. See [pricing](https://aurasolve.io/#pricing).
+
+## Try AuraSolve free
+
+**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](https://aurasolve.io/install) · See [pricing](https://aurasolve.io/#pricing) · Also see [MyLab answers](https://aurasolve.io/mylab-answers)
+
+## Sources (retrieved Dec 13, 2026)
+
+[aurasolve.io](https://aurasolve.io/) · [AuraSolve Chrome listing](https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm) · [PhantomAI](https://phantom-ai.app/) and [pricing](https://phantom-ai.app/pricing) · [SnapGPT pricing](https://www.snapgpt.me/pricing), [docs](https://www.snapgpt.me/docs/) and [Chrome listing](https://chromewebstore.google.com/detail/snapgpt-ai-homework-help/hfkialeflompnefhcibnaabjpmimablh) · [Snip & Ask listing](https://chromewebstore.google.com/detail/snip-ask-ai-screen-assist/bhbmfojjmimjpdkebhhipkffjkcglofo) · [Ask Screen](https://askscreen.com/) and [pricing](https://askscreen.com/pricing) · [Guidy](https://guidy.ai/use-cases/ai-screen-assistant/) and [pricing](https://guidy.ai/pricing) · [Vezz me](https://vezz.me/ai-chrome-extension/) and [pricing](https://vezz.me/pricing) · [WhatsTheAnswer](https://whatstheanswer.app/) · [AI Quiz Solve](https://www.getquizsolve.com/) and [pricing](https://www.getquizsolve.com/pricing) · [FastSolve FAQ](https://fastsolve.app/)
