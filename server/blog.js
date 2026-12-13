@@ -684,6 +684,18 @@ export function renderLatestSection(posts, limit = 3) {
       <a class="home-blog-all" href="/blog">All posts${ARROW}</a>
     </section>`;
 }
+const FAQ_SCHEMA_MARKER = "<!-- home:faq-schema -->";
+// Pricing and billing answers stay out of structured data.
+const FAQ_SCHEMA_EXCLUDED = new Set(["Is AuraSolve free?", "How do I cancel?"]);
+
+// Built from the visible #faq section so the schema can't drift from the page.
+export function homeFaq(html) {
+  const section = (html.match(/<section class="faq" id="faq">([\s\S]*?)<\/section>/) || [])[1] || "";
+  return [...section.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
+    .map(match => ({question: plainText(match[1]), answer: plainText(match[2])}))
+    .filter(entry => entry.question && entry.answer && !FAQ_SCHEMA_EXCLUDED.has(entry.question));
+}
+
 export async function renderHome(html) {
   let section = "";
   try { section = renderLatestSection(await visiblePosts()); }
@@ -691,7 +703,14 @@ export async function renderHome(html) {
   let guides = "";
   try { guides = renderHomeGuides(); }
   catch { guides = ""; }
-  return html.replace(GUIDES_MARKER, guides).replace(HOME_MARKER, section);
+  const faq = homeFaq(html);
+  const faqSchema = faq.length ? jsonLd({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${siteUrl()}/#faq`,
+    mainEntity: faq.map(entry => ({"@type": "Question", name: entry.question, acceptedAnswer: {"@type": "Answer", text: entry.answer}})),
+  }) : "";
+  return html.replace(FAQ_SCHEMA_MARKER, faqSchema).replace(GUIDES_MARKER, guides).replace(HOME_MARKER, section);
 }
 
 function xmlEscape(value) {

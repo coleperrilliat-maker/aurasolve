@@ -43,6 +43,40 @@ test('homepage has its SEO title, share tags, valid structured data and the late
   assert.deepEqual(imageSize(og), {width: 1200, height: 630});
 });
 
+test('homepage FAQPage JSON-LD matches the visible FAQ word for word and leaves out pricing questions', async t => {
+  const get = await start(t);
+  const res = await get('/');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => match[1]);
+  for (const block of blocks) assert.doesNotThrow(() => JSON.parse(block), 'every JSON-LD block is valid JSON');
+  assert.doesNotMatch(html, /<!-- home:faq-schema -->/);
+
+  const text = value => value.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const section = html.match(/<section class="faq" id="faq">([\s\S]*?)<\/section>/)[1];
+  const visible = [...section.matchAll(/<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)].map(match => ({question: text(match[1]), answer: text(match[2])}));
+  assert.equal(visible.length, 10);
+
+  const faqPages = blocks.map(block => JSON.parse(block)).flatMap(entry => entry['@graph'] || [entry]).filter(entry => entry['@type'] === 'FAQPage');
+  assert.equal(faqPages.length, 1);
+  const questions = faqPages[0].mainEntity;
+  assert.equal(questions.length, 8);
+  for (const entry of questions) {
+    assert.equal(entry['@type'], 'Question');
+    assert.equal(entry.acceptedAnswer['@type'], 'Answer');
+    const match = visible.find(item => item.question === entry.name);
+    assert.ok(match, `schema question "${entry.name}" is a visible <summary> in #faq`);
+    assert.equal(entry.acceptedAnswer.text, match.answer, `answer to "${entry.name}" matches the visible answer`);
+  }
+  const names = questions.map(entry => entry.name);
+  for (const pricing of ['Is AuraSolve free?', 'How do I cancel?']) {
+    assert.ok(visible.some(item => item.question === pricing), `"${pricing}" is still on the page`);
+    assert.ok(!names.includes(pricing), `"${pricing}" stays out of the schema`);
+  }
+  assert.deepEqual(names, visible.map(item => item.question).filter(name => !['Is AuraSolve free?', 'How do I cancel?'].includes(name)));
+  assert.doesNotMatch(JSON.stringify(faqPages[0]), /\$\d|subscription|charged/i, 'no price or billing wording in the FAQ schema');
+});
+
 test('the "Aura Solve" spelling is in the homepage title, structured data, brand line and every footer', async t => {
   const get = await start(t);
   const store = 'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm';
