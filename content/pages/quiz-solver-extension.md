@@ -56,6 +56,8 @@ Every answer comes with the steps, so you can see why it's right before you subm
 
 Looking for the platform-specific page? See the [Canvas quiz helper](/canvas-quiz-helper), [Google Forms answer extension](/google-forms-answer-extension) or [MyLab answers](/mylab-answers) pages. Want the full field? See [the best AI quiz solver extensions, 8 compared](/blog/best-ai-quiz-solver-extensions).
 
+Comparing free plans? See our [best free AI quiz solver](/blog/free-ai-quiz-solver-extension) breakdown.
+
 ## Frequently asked questions
 ### Is there a free AI quiz solver extension?
 Yes. AuraSolve is free to start: **10 questions a day, no card.** When you need unlimited solves, Pro is $8.99 a week and you can cancel anytime.
