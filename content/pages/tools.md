@@ -1,12 +1,12 @@
 ---
-title: "AuraSolve Tools: Quiz Helpers, Comparisons and Subject Guides"
-seo_title: "AuraSolve Tools: Quiz Helpers, Guides and Comparisons"
-meta_description: "Every AuraSolve guide in one place: Canvas, Google Forms and MyLab helpers, honest comparisons with other quiz tools, and worked examples by subject."
+title: "Free AI Answer Extension & Tools for Canvas | AuraSolve"
+seo_title: "Free AI Answer Extension & Tools for Canvas | AuraSolve"
+meta_description: "Free AI answer extension for Canvas quizzes, Google Forms and MyLab. Step-by-step answers in Chrome, free to start, no card. Try it free."
 canonical_url: "https://aurasolve.io/tools"
 primary_keyword: "aurasolve tools"
 checked_on: "2026-12-09"
 ---
-# AuraSolve tools and guides
+# Free AI Answer Tools + Canvas AI Extension
 
 AuraSolve is a Chrome extension that fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps for each one. Start free: **10 questions a day, no card.**
 
