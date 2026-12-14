@@ -318,7 +318,7 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh',
   for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-13</lastmod>`), `${path} sitemap lastmod`);
 });
 
-test('page URLs have one form: trailing slashes, .html and /compare/cheatmate are 301s', async t => {
+test('page URLs have one form: trailing slashes, .html, /compare/cheatmate and /compare/fastsolve are 301s', async t => {
   const get = await start(t);
   for (const {path} of served) {
     for (const variant of [`${path}/`, `${path}.html`]) {
@@ -328,18 +328,24 @@ test('page URLs have one form: trailing slashes, .html and /compare/cheatmate ar
     }
   }
   assert.equal((await get('/mylab-answers/?ref=x')).headers.get('location'), '/mylab-answers?ref=x');
-  for (const old of ['/compare/cheatmate', '/compare/cheatmate/', '/compare/cheatmate.html']) {
-    const res = await get(old);
-    assert.equal(res.status, 301, old);
-    assert.equal(res.headers.get('location'), '/blog/aurasolve-vs-cheatmate', old);
+  for (const rival of ['cheatmate', 'fastsolve']) {
+    for (const old of [`/compare/${rival}`, `/compare/${rival}/`, `/compare/${rival}.html`]) {
+      const res = await get(old);
+      assert.equal(res.status, 301, old);
+      assert.equal(res.headers.get('location'), `/blog/aurasolve-vs-${rival}`, old);
+    }
   }
   const www = await get('/canvas-quiz-helper', {'x-forwarded-host': 'www.aurasolve.io'});
   assert.equal(www.status, 301);
   assert.equal(www.headers.get('location'), 'https://aurasolve.io/canvas-quiz-helper');
   const http = await get('/compare/cheatmate', {'x-forwarded-host': 'aurasolve.io', 'x-forwarded-proto': 'http'});
   assert.equal(http.headers.get('location'), 'https://aurasolve.io/blog/aurasolve-vs-cheatmate');
-  assert.ok(!sitemapLocs(await (await get('/sitemap.xml')).text()).includes('/compare/cheatmate'));
+  const fastsolve = await get('/compare/fastsolve', {'x-forwarded-host': 'aurasolve.io', 'x-forwarded-proto': 'http'});
+  assert.equal(fastsolve.headers.get('location'), 'https://aurasolve.io/blog/aurasolve-vs-fastsolve');
+  const locs = sitemapLocs(await (await get('/sitemap.xml')).text());
+  assert.ok(!locs.includes('/compare/cheatmate') && !locs.includes('/compare/fastsolve'));
   await assert.rejects(access(join(pagesDir, 'compare', 'cheatmate.md')));
+  await assert.rejects(access(join(pagesDir, 'compare', 'fastsolve.md')));
   for (const missing of ['/tools/no-such-tool', '/compare/no-such-tool']) {
     const res = await get(missing);
     assert.equal(res.status, 404, missing);

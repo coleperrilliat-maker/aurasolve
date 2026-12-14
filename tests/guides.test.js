@@ -13,7 +13,9 @@ const docsDir = fileURLToPath(new URL('../docs/', import.meta.url));
 const catalog = JSON.parse(await readFile(join(pagesDir, 'catalog.json'), 'utf8'));
 const title = path => catalog.pages.find(entry => entry.path === path).title;
 const KEYWORD_PAGES = ['/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/ai-homework-helper', '/quiz-solver-extension'];
-const COMPARE_PAGES = ['/compare/cheatbro', '/compare/solvely', '/compare/apex-vision'];
+const BLOG_COMPARISONS = ['/blog/aurasolve-vs-cheatmate', '/blog/aurasolve-vs-fastsolve'];
+const COMPARE_PAGES = [...BLOG_COMPARISONS, '/compare/cheatbro', '/compare/solvely', '/compare/apex-vision'];
+const ROUNDUPS = catalog.pages.filter(entry => entry.template === 'link' && entry.category === 'compare' && !entry.title.startsWith('AuraSolve vs ')).map(entry => entry.path);
 
 async function start(t) {
   const server = createServer().listen(0, '127.0.0.1');
@@ -45,13 +47,45 @@ test('the footer links the guides and comparisons on every template, static page
   const get = await start(t);
   const posts = await visiblePosts();
   const expected = renderFooterGuides();
-  for (const file of ['index.html', 'privacy.html', 'terms.html']) {
+  for (const file of ['index.html', 'install.html', 'privacy.html', 'terms.html']) {
     assert.ok((await readFile(join(docsDir, file), 'utf8')).includes(expected), `docs/${file} footer matches the catalog`);
   }
-  for (const path of ['/', '/terms', '/privacy', '/blog', posts[0].url, '/canvas-quiz-helper', '/compare/solvely', '/tools']) {
+  for (const path of ['/', '/install', '/terms', '/privacy', '/blog', posts[0].url, '/blog/aurasolve-vs-cheatmate', '/canvas-quiz-helper', '/compare/solvely', '/tools', '/no-such-page']) {
     const html = await (await get(path)).text();
     const footer = html.slice(html.indexOf('<footer class="footer">'), html.lastIndexOf('</footer>'));
     for (const link of [...KEYWORD_PAGES, ...COMPARE_PAGES, '/compare', '/tools']) assert.ok(footer.includes(`href="${link}"`), `${path} footer links ${link}`);
+  }
+});
+
+test('the Compare lists include the CheatMate and FastSolve blog comparisons once, without roundups', async t => {
+  const get = await start(t);
+  const compareColumn = html => {
+    const start = html.indexOf('<nav class="footer-col" aria-label="Compare">');
+    return html.slice(start, html.indexOf('</nav>', start));
+  };
+  const footer = anchors(compareColumn(renderFooterGuides()));
+  assert.deepEqual(footer.map(link => link.href), [...COMPARE_PAGES, '/compare']);
+  assert.ok(footer.some(link => link.href === '/blog/aurasolve-vs-cheatmate' && link.text === 'AuraSolve vs CheatMate'));
+  assert.ok(footer.some(link => link.href === '/blog/aurasolve-vs-fastsolve' && link.text === 'AuraSolve vs FastSolve'));
+  assert.ok(ROUNDUPS.length > 0);
+  for (const path of ['/', '/install', '/no-such-page', '/canvas-quiz-helper', '/compare/apex-vision', '/blog/aurasolve-vs-cheatmate', '/blog/aurasolve-vs-fastsolve', '/blog']) {
+    const html = await (await get(path)).text();
+    const modules = {footer: compareColumn(html), guides: section(html, 'home-guides') || section(html, 'guide-links')};
+    for (const [name, module] of Object.entries(modules)) {
+      if (!module) continue;
+      const hrefs = anchors(module).map(link => link.href);
+      assert.equal(new Set(hrefs).size, hrefs.length, `${path} ${name} lists each link once`);
+      for (const roundup of ROUNDUPS) assert.ok(!hrefs.includes(roundup), `${path} ${name} leaves out roundup ${roundup}`);
+    }
+    for (const link of BLOG_COMPARISONS) assert.ok(anchors(modules.footer).some(anchor => anchor.href === link), `${path} footer links ${link}`);
+  }
+  const home = section(await (await get('/')).text(), 'home-guides');
+  for (const link of BLOG_COMPARISONS) assert.ok(anchors(home).some(anchor => anchor.href === link && anchor.text === title(link)), `homepage Compare AuraSolve row links ${link}`);
+  for (const path of ['/blog/aurasolve-vs-cheatmate', '/blog/aurasolve-vs-fastsolve']) {
+    const block = section(await (await get(path)).text(), 'guide-links');
+    const other = BLOG_COMPARISONS.find(link => link !== path);
+    assert.ok(!linksTo(block, path), `${path} Compare block doesn't link the post itself`);
+    assert.ok(linksTo(block, other), `${path} Compare block links ${other}`);
   }
 });
 
