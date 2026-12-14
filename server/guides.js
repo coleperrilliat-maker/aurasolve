@@ -1,6 +1,8 @@
 // Internal links to the indexable landing, comparison and hub pages listed in
 // content/pages/catalog.json, for the homepage, the site footer and the blog.
 // Anchor text is each page's catalog title, so links follow the catalog.
+// Comparisons are the /compare/<slug> pages plus head-to-head comparisons that
+// live on the blog ("AuraSolve vs ..." link entries); roundup posts stay out.
 // Tool pages (/tools/<slug>) are noindex and are never linked from here.
 import {readFileSync, statSync} from "node:fs";
 import nodePath from "node:path";
@@ -10,6 +12,7 @@ const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", i
 const HUB_LABELS = {"/compare": "Compare AuraSolve with other quiz helpers", "/tools": "All AuraSolve guides and tools"};
 // Words too common across keywords to say what a post is about.
 const STOPWORDS = new Set(["aurasolve", "ai", "vs", "extension", "extensions", "helper", "answer", "answers", "chrome"]);
+const HEAD_TO_HEAD = /^AuraSolve vs /;
 const COMPARE_WORDS = /\b(?:vs|versus|compare|compared|comparison|comparisons|alternative|alternatives)\b/;
 
 function catalogFile() {
@@ -33,10 +36,12 @@ export function guideLinks() {
   const lead = (Array.isArray(catalog.categories) ? catalog.categories : []).find(category => category?.id === "guides")?.description || "";
   const linkable = pages.filter(entry => entry && typeof entry.path === "string" && typeof entry.title === "string"
     && !entry.path.startsWith("/tools/") && entry.indexable !== false);
-  const pick = template => linkable.filter(entry => entry.template === template)
+  const isComparison = entry => entry.template === "compare"
+    || (entry.template === "link" && entry.category === "compare" && HEAD_TO_HEAD.test(entry.title.trim()));
+  const pick = match => linkable.filter(typeof match === "function" ? match : entry => entry.template === match)
     .map(entry => ({path: entry.path, title: entry.title.trim(), description: String(entry.description || "").trim(), keyword: String(entry.keyword || "")}));
   const hubs = pick("hub").map(entry => ({...entry, title: HUB_LABELS[entry.path] || entry.title}));
-  const result = {keyword: pick("landing"), compare: pick("compare"), hubs, lead};
+  const result = {keyword: pick("landing"), compare: pick(isComparison), hubs, lead};
   cache = {key, result};
   return result;
 }
@@ -64,7 +69,8 @@ export function guidesForPost(post, {keywordLimit = 3} = {}) {
   const source = `${post?.slug || ""} ${post?.title || ""} ${(post?.tags || []).map(tag => tag.name || tag).join(" ")}`.toLowerCase();
   const text = words(source);
   const aboutComparing = COMPARE_WORDS.test(source.replace(/-/g, " "));
-  return {keyword: rank(keyword, text).slice(0, keywordLimit), compare: rank(compare, text), aboutComparing};
+  const others = compare.filter(entry => !post?.url || entry.path !== post.url);
+  return {keyword: rank(keyword, text).slice(0, keywordLimit), compare: rank(others, text), aboutComparing};
 }
 
 const GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>';
@@ -115,8 +121,8 @@ export function renderHomeGuides() {
     </section>`;
 }
 
-// The footer's Guides and Compare columns. docs/index.html, privacy.html and
-// terms.html carry a static copy of this markup; tests keep them in sync.
+// The footer's Guides and Compare columns. docs/index.html, install.html,
+// privacy.html and terms.html carry a static copy of this markup; tests keep them in sync.
 export function renderFooterGuides() {
   const {keyword, compare} = guideLinks();
   const comparisons = hubLink("/compare");
