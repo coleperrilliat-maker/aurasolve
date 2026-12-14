@@ -318,6 +318,55 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh',
   for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-13</lastmod>`), `${path} sitemap lastmod`);
 });
 
+test('/ai-homework-helper and /canvas-quiz-helper serve the Dec 14 refresh', async t => {
+  const get = await start(t);
+  const refreshed = {
+    '/ai-homework-helper': {
+      title: 'Free AI Homework Helper Extension With Steps | AuraSolve',
+      description: 'Free AI extension that answers questions right on your homework page, with steps. Works on Canvas, Google Forms and MyLab. Free daily allowance, no card.',
+      h1: 'AI Homework Helper That Works on Your Homework Page',
+      sections: ['A free AI extension that answers questions where you are', 'Good to know'],
+      firstFaq: 'Is there a free AI extension that answers homework questions?',
+      links: ['/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/ai-extension-that-answers-questions-on-screen'],
+    },
+    '/canvas-quiz-helper': {
+      title: 'Canvas Quiz Solver Extension: Free AI Answers | AuraSolve',
+      description: 'Free Canvas AI extension for classic quizzes: highlight a question and get the answer filled in with steps. Free daily allowance, no card. Pro $8.99/week.',
+      h1: 'Canvas Quiz Helper: AI Answers With Steps, Right on the Quiz Page',
+      sections: ['The Canvas AI extension that works on the quiz page', 'Good to know'],
+      firstFaq: 'What&#39;s the best free Canvas quiz solver extension?',
+      links: ['/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/canvas-classic-vs-new-quizzes'],
+    },
+  };
+  for (const [path, want] of Object.entries(refreshed)) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    const html = await res.text();
+    assert.equal(tag(html, /<title>([^<]+)<\/title>/), want.title, path);
+    assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), want.description, path);
+    assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), want.h1, path);
+    for (const section of want.sections) assert.ok(html.includes(`>${section}</h2>`), `${path} has "${section}"`);
+    assert.match(html, /Aura Solve/, `${path} keeps the spaced "Aura Solve" spelling`);
+    assert.doesNotMatch(html, /\$0\.99|first week|solver above/i, path);
+    const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+    assert.ok(prose.includes('Free daily allowance, no card'), `${path} table uses the free daily allowance wording`);
+    assert.ok(html.includes('Add AuraSolve to Chrome and start on the free daily allowance, no card needed.'), `${path} closing call to action`);
+    assert.doesNotMatch(prose + tag(html, /<p class="post-lead">([\s\S]*?)<\/p>/), /10 (?:free )?questions/i, `${path} copy no longer prints a daily number`);
+    const ld = jsonLd(html);
+    assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, `${path} has one FAQPage`);
+    assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-14', path);
+    const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
+    assert.equal(questions[0], want.firstFaq.replace('&#39;', "'"), `${path} leads with the new FAQ`);
+    assert.ok(html.includes(`>${want.firstFaq}</h3>`), `${path} shows "${want.firstFaq}"`);
+    for (const link of want.links) assert.ok(html.includes(`href="${link}"`), `${path} links ${link}`);
+    assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\//, `${path} links internal pages with relative URLs`);
+  }
+  const homework = await (await get('/ai-homework-helper')).text();
+  assert.ok(homework.includes('Paid tiers; Mastermind is $19.99/month'), 'Apex Vision paid cell shows the Mastermind price');
+  const xml = await (await get('/sitemap.xml')).text();
+  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-14</lastmod>`), `${path} sitemap lastmod`);
+});
+
 test('page URLs have one form: trailing slashes, .html, /compare/cheatmate and /compare/fastsolve are 301s', async t => {
   const get = await start(t);
   for (const {path} of served) {
