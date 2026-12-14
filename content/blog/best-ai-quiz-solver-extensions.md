@@ -44,6 +44,8 @@ We read each tool's own pricing page, site and Chrome Web Store listing on **Dec
 
 **Prices checked Dec 9, 2026.** Sources: [aurasolve.io](https://aurasolve.io/), [QuizAce pricing](https://quizace.ai/pricing), [FastSolve](https://fastsolve.app/), [Apex Vision AI pricing](https://apexvision.ai/subscriptions/), [StudyOutlaws](https://studyoutlaws.com/), [StudyOutlaws Canvas page](https://studyoutlaws.com/canvas), [Canvas Quiz Solver](https://canvasquiz.com/), [CheatMate](https://www.cheatmate.io/), [Silent Student pricing](https://silentstudent.com/pricing). Plans change, so check each site before you pay.
 
+Only want the [free options](/blog/free-ai-quiz-solver-extension)? We compare each free plan's limits and card rules separately.
+
 ![Illustration of three price tags, the first blue with a checkmark and the others grey, with a coin and a calendar icon, representing free, weekly and monthly pricing](/blog/images/best-ai-quiz-solver-extensions/prices-free-weekly-monthly.jpg)
 
 ## Which type of tool do you need?

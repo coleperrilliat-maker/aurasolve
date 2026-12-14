@@ -54,6 +54,8 @@ Solvely is a much wider study suite. If you want help on your Canvas classic qui
 
 Same weekly price for unlimited, so the free plan decides it: AuraSolve tells you exactly what you get for free.
 
+See how Solvely's free Starter plan compares with other [free AI quiz solvers](/blog/free-ai-quiz-solver-extension).
+
 Want the number up front? [Start with AuraSolve](/install).
 
 ## Built for the page you're already on
