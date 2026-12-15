@@ -17,7 +17,7 @@ const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
-const STYLE_VERSION = "78";
+const STYLE_VERSION = "79";
 const BLOG_STYLE_VERSION = "5";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
@@ -382,9 +382,7 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}">
   <link rel="icon" type="image/png" href="/icon.png?v=3">
   <link rel="apple-touch-icon" href="/icon.png?v=3">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/inter-v21-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css?v=${STYLE_VERSION}">
   <link rel="stylesheet" href="/blog.css?v=${BLOG_STYLE_VERSION}">
   ${structured.map(jsonLd).join("\n  ")}
