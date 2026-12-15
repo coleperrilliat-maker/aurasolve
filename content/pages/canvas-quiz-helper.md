@@ -48,6 +48,8 @@ Searching for a Canvas quiz solver extension usually turns up tools that open a 
 
 Canvas has Classic Quizzes and New Quizzes. AuraSolve is built and tested for **classic** quizzes. [Not sure which one you have?](/blog/canvas-classic-vs-new-quizzes) Check with your instructor.
 
+Using Canvas Quiz Loader? See [why it stops working and what to use on a first attempt](/blog/canvas-quiz-loader).
+
 ## Frequently asked questions
 ### What's the best free Canvas quiz solver extension?
 For Canvas classic quizzes, AuraSolve: it's free to start with a daily allowance and no card, it fills supported answers on the quiz page, and every answer comes with the steps. If your course uses New Quizzes, check the table above, since AuraSolve is built for classic quizzes.
