@@ -367,6 +367,41 @@ test('/ai-homework-helper and /canvas-quiz-helper serve the Dec 14 refresh', asy
   for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-14</lastmod>`), `${path} sitemap lastmod`);
 });
 
+test('/google-forms-answer-extension serves the Dec 15 refresh', async t => {
+  const get = await start(t);
+  const path = '/google-forms-answer-extension';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.equal(tag(html, /<title>([^<]+)<\/title>/), 'Google Forms Answer Extension: Free Form Solver | AuraSolve');
+  assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), 'Free AI form solver for Google Forms. Get answers filled in with steps, or clear a whole form with AutoPilot. A free daily allowance, no card.');
+  assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), 'Google Forms Answer Extension: Free AI Answers With Steps');
+  for (const section of ['A free AI form solver for Google Forms', 'Good to know']) assert.ok(html.includes(`>${section}</h2>`), `has "${section}"`);
+  assert.match(html, /Aura Solve/, 'keeps the spaced "Aura Solve" spelling');
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above/i);
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  assert.ok(prose.includes('Free daily allowance, no card'), 'table uses the free daily allowance wording');
+  assert.ok(prose.includes('$12.99/month or $89.99/year'), 'QuizAce row lists the yearly plan');
+  assert.ok(prose.includes('$7.99/month for 500 requests'), 'Apex Vision row keeps the Dec 9 price');
+  assert.ok(html.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.doesNotMatch(prose + tag(html, /<p class="post-lead">([\s\S]*?)<\/p>/), /10 (?:free )?questions/i, 'copy no longer prints a daily number');
+  assert.doesNotMatch(prose, /no install/i, 'does not promise a no-install web solver');
+  const ld = jsonLd(html);
+  assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, 'one FAQPage');
+  assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-15');
+  const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
+  assert.ok(questions.length >= 3 && questions.length <= 6, `${questions.length} FAQ questions`);
+  for (const question of ['Is there a free Google Forms solver extension?', 'Does it work on Microsoft Forms?']) {
+    assert.ok(questions.includes(question), `FAQPage has "${question}"`);
+    assert.ok(html.includes(`>${question}</h3>`), `shows "${question}"`);
+  }
+  for (const moved of ['Do I need an API key?', 'Is AuraSolve always right?']) assert.ok(!questions.includes(moved) && prose.includes(moved), `"${moved}" moved to Good to know`);
+  for (const link of ['/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/ai-extension-that-answers-questions-on-screen']) assert.ok(html.includes(`href="${link}"`), `links ${link}`);
+  assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\//, 'links internal pages with relative URLs');
+  const xml = await (await get('/sitemap.xml')).text();
+  assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-15</lastmod>`), 'sitemap lastmod');
+});
+
 test('page URLs have one form: trailing slashes, .html, /compare/cheatmate and /compare/fastsolve are 301s', async t => {
   const get = await start(t);
   for (const {path} of served) {
