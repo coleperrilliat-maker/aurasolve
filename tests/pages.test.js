@@ -211,12 +211,21 @@ test('no page repeats the unsourced CheatMate price', async t => {
   }
 });
 
+function assertNoDailyNumber(html, path) {
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  assert.ok(prose.includes('Free daily allowance, no card'), `${path} table uses the free daily allowance wording`);
+  assert.ok(html.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), `${path} closing call to action`);
+  assert.doesNotMatch(prose + tag(html, /<p class="post-lead">([\s\S]*?)<\/p>/) + tag(html, /<meta name="description" content="([^"]+)">/), /10 (?:free )?(?:questions|a day)/i, `${path} copy no longer prints a daily number`);
+  assert.doesNotMatch(JSON.stringify(jsonLd(html).find(entry => entry['@type'] === 'FAQPage')), /10 (?:free )?questions/i, `${path} FAQ schema no longer prints a daily number`);
+  assert.doesNotMatch(html, /solver above/i, path);
+}
+
 test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', async t => {
   const get = await start(t);
   const refreshed = {
     '/quiz-solver-extension': {
       title: 'Free AI Quiz Solver Extension for Canvas &amp; Google Forms',
-      description: 'Free AI quiz solver Chrome extension: 10 questions a day, no card. Solves multiple choice (QCM) on Canvas classic quizzes, Google Forms and MyLab, with steps.',
+      description: 'Free AI quiz solver Chrome extension, no card. Solves multiple choice (QCM) on Canvas classic quizzes, Google Forms and MyLab, with steps.',
       h1: 'Free AI Quiz Solver Extension for Chrome: Canvas, Google Forms, MyLab',
       sections: ['Multiple choice (QCM), multi-select and more', 'Why students pick AuraSolve (also searched as Aura Solve)'],
       faq: ['Is there a free AI quiz solver extension?', 'Does it solve multiple-choice (QCM) questions?', 'Does it work on Canvas New Quizzes?', 'Does it work on Coursera quizzes?'],
@@ -251,6 +260,7 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', asy
       assert.ok(html.includes(`>${question.replace(/'/g, '&#39;')}</h3>`), `${path} shows "${question}"`);
     }
     for (const link of want.links) assert.ok(html.includes(`href="${link}"`), `${path} links ${link}`);
+    if (path === '/quiz-solver-extension') assertNoDailyNumber(html, path);
     assert.doesNotMatch(html, /href="[^"]*\/compare-solvely"/, `${path} doesn't link the 404 /compare-solvely`);
   }
   const solvely = await (await get('/compare/solvely')).text();
@@ -265,7 +275,7 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh',
   const refreshed = {
     '/mylab-answers': {
       title: 'Pearson MyLab &amp; MyMathLab Answers With Steps | AuraSolve',
-      description: 'Get Pearson MyLab and MyMathLab homework answers with steps. AuraSolve fills supported fields in Chrome and shows the work. 10 free a day, no card.',
+      description: 'Get Pearson MyLab and MyMathLab homework answers with steps. AuraSolve fills supported fields in Chrome and shows the work. Free daily allowance, no card.',
       h1: 'Pearson MyLab &amp; MyMathLab Answers With Steps',
       sections: ['MyMathLab homework answers, with the work shown', 'Good to know'],
       faq: ['Does AuraSolve work on MyMathLab?', 'Can AuraSolve auto-answer MyLab problems?', 'Does AuraSolve work on Pearson MyLab?'],
@@ -306,6 +316,7 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh',
       assert.ok(html.includes(`>${question.replace(/'/g, '&#39;')}</h3>`), `${path} shows "${question}"`);
     }
     for (const link of want.links) assert.ok(html.includes(`href="${link}"`), `${path} links ${link}`);
+    if (path === '/mylab-answers') assertNoDailyNumber(html, path);
     assert.doesNotMatch(html, /<a href="https:\/\/aurasolve\.io\/(?:blog\/(?:best-ai-quiz-solver-extensions|ai-multiple-choice-solver-extension|aurasolve-vs-fastsolve)|mylab-answers)"/, `${path} links the refreshed pages with relative URLs`);
   }
   const post = await (await get('/blog/aurasolve-vs-cheatmate')).text();
