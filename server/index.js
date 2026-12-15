@@ -106,6 +106,7 @@ const mimeByExt = {
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
+  ".woff2": "font/woff2",
 };
 const publicFiles = new Map([
   ["/", {file: nodePath.join(docsRoot, "index.html"), type: "text/html; charset=utf-8"}],
@@ -338,7 +339,8 @@ async function sendPublicFile(req, res, file) {
   const info = await stat(file.file);
   const longCache = file.type.startsWith("image/") || file.type === "video/mp4";
   const isHome = file.file === homeFile;
-  const cache = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file) ? "no-store" : longCache ? "public, max-age=86400, stale-while-revalidate=604800" : "public, max-age=300";
+  // Font filenames carry the upstream version, so a new font ships under a new URL.
+  const cache = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file) ? "no-store" : file.type === "font/woff2" ? "public, max-age=31536000, immutable" : longCache ? "public, max-age=86400, stale-while-revalidate=604800" : "public, max-age=300";
   const isHtml = file.type.startsWith("text/html");
   const https = requestOrigin(req).startsWith("https://");
   const lastModified = cache !== "no-store" && !isHome ? new Date(Math.floor(info.mtimeMs / 1000) * 1000) : null;
