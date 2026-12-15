@@ -58,6 +58,8 @@ Looking for the platform-specific page? See the [Canvas quiz helper](/canvas-qui
 
 Comparing free plans? See our [best free AI quiz solver](/blog/free-ai-quiz-solver-extension) breakdown.
 
+Retaking a Canvas quiz? Here's what [Canvas Quiz Loader](/blog/canvas-quiz-loader) does, and what to use on a first attempt.
+
 ## Frequently asked questions
 ### Is there a free AI quiz solver extension?
 Yes. AuraSolve is free to start: **a free daily allowance, no card.** When you need unlimited solves, Pro is $8.99 a week and you can cancel anytime.

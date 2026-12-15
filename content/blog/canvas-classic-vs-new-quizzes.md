@@ -73,6 +73,8 @@ Not on a set date. Instructure's FAQ says Classic has no end-of-life date. Flori
 - **New Quizzes:** pick from the tools above that say they cover it, or ask your instructor which engine the quiz uses first.
 - **Several platforms in one tool:** see the [full roundup of AI quiz solver extensions](https://aurasolve.io/blog/best-ai-quiz-solver-extensions) and the [side-by-side comparisons](https://aurasolve.io/compare).
 
+Already reloading answers on retakes with [Canvas Quiz Loader](/blog/canvas-quiz-loader)? Here's why it can't help on a first attempt.
+
 ## Four checks before you install anything
 
 1. **Which engine is the quiz?** Ask your instructor if you can't tell.
