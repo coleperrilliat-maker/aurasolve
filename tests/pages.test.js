@@ -484,3 +484,16 @@ test('header and footer link the hubs on the static pages too', async t => {
     assert.match(html, /<nav class="footer-links"[\s\S]*?href="\/tools"[\s\S]*?href="\/compare"[\s\S]*?<\/nav>/, `${path} footer`);
   }
 });
+
+test('the footer links /install with the "Install AuraSolve" anchor, except on /install itself', async t => {
+  const get = await start(t);
+  const footerLinks = html => {
+    const from = html.indexOf('<nav class="footer-links"');
+    return from < 0 ? '' : html.slice(from, html.indexOf('</nav>', from));
+  };
+  for (const path of ['/', '/tools', '/blog', '/terms', '/privacy', '/blog/canvas-classic-vs-new-quizzes', '/canvas-quiz-helper', '/compare/solvely']) {
+    const footer = footerLinks(await (await get(path)).text());
+    assert.ok(footer.includes('<a href="/install">Install AuraSolve</a>'), `${path} footer links /install as "Install AuraSolve"`);
+  }
+  assert.doesNotMatch(footerLinks(await (await get('/install')).text()), /href="\/install"/, '/install footer does not link to itself');
+});
