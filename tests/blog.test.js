@@ -100,7 +100,7 @@ test('a <slug>.schema.json sidecar adds JSON-LD the template does not already em
   assert.deepEqual(buildPost('p.md', post(basics)).schema, []);
 });
 
-test('the best AI quiz solver extensions roundup is published with its SEO tags, images and structured data', async t => {
+test('the best AI quiz solver extensions roundup is published with its Dec 16 refresh, SEO tags, images and structured data', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -110,10 +110,12 @@ test('the best AI quiz solver extensions roundup is published with its SEO tags,
   const res = await get('/blog/best-ai-quiz-solver-extensions');
   assert.equal(res.status, 200);
   const html = await res.text();
-  const description = '8 AI quiz solver extensions compared for Canvas, Google Forms and MyLab: free tiers, prices, platforms. Start free: 10 questions a day. Checked Dec 2026.';
+  const description = 'Quiz solver Chrome extensions for Canvas, Google Forms and MyLab compared: free tiers, weekly prices, which show steps. AuraSolve starts free, no card.';
   const hero = 'https://aurasolve.io/blog/images/best-ai-quiz-solver-extensions/hero-best-ai-quiz-solver-extensions.jpg';
+  const title = 'Best AI Quiz Solver Extensions (2026): 8 Tools Compared, Prices Checked';
   for (const tag of [
-    '<title>Best AI Quiz Solver Extensions (2026): 8 Compared</title>',
+    '<title>Best Quiz Solver Chrome Extensions (2026): 8 Free &amp; Paid</title>',
+    `<h1>${title}</h1>`,
     `<meta name="description" content="${description}">`,
     `<link rel="canonical" href="${url}">`,
     `<meta property="og:url" content="${url}">`,
@@ -122,6 +124,32 @@ test('the best AI quiz solver extensions roundup is published with its SEO tags,
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above/i);
+  assert.doesNotMatch(html, /10 (?:free )?questions a day/i, 'no AuraSolve daily number in the body, title or meta');
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links are relative');
+  assert.ok(prose.includes('You get <strong>a free daily allowance, no card needed</strong>'), 'short answer uses the free daily allowance wording');
+  assert.ok(prose.includes('<strong>Free daily allowance, no card</strong>'), 'table uses the free daily allowance wording');
+  assert.ok(prose.includes('FastSolve 10 a day (multiple choice only)'), 'FastSolve keeps its own daily figure');
+  assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.ok(prose.includes('Only want the <a href="/blog/free-ai-quiz-solver-extension">free options</a>? We compare each free plan&#39;s limits and card rules separately.'), 'free options paragraph is kept');
+  assert.ok(prose.includes('the answer lands on the page. See <a href="/blog/ai-multiple-choice-solver-extension">MCQ solver extensions</a>.'), 'quiz-page fillers bullet keeps its MCQ link');
+
+  const pick = prose.indexOf('<h2 id="how-to-pick-a-quiz-solver-chrome-extension">How to pick a quiz solver Chrome extension</h2>');
+  const types = prose.indexOf('<h2 id="which-type-of-tool-do-you-need">');
+  assert.ok(pick > 0 && types > pick && prose.indexOf('<h2', pick + 1) === types, 'new section sits immediately before "Which type of tool do you need?"');
+  const section = prose.slice(pick, types);
+  assert.ok(section.includes('Four checks narrow it down fast:'));
+  for (const href of ['/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/install', '/quiz-solver-extension']) assert.ok(section.includes(`href="${href}"`), `new section links ${href}`);
+  const toc = (prose.match(/<nav class="post-toc"[\s\S]*?<\/nav>/) || [])[0];
+  assert.ok(toc, 'On this page list is rendered');
+  assert.ok(toc.indexOf('href="#how-to-pick-a-quiz-solver-chrome-extension"') > 0 && toc.indexOf('href="#how-to-pick-a-quiz-solver-chrome-extension"') < toc.indexOf('href="#which-type-of-tool-do-you-need"'), 'On this page lists the new section in order');
+
+  const faqStart = prose.indexOf('<h2 id="frequently-asked-questions">');
+  const firstQuestion = prose.slice(faqStart).match(/<h3[^>]*>([^<]*)<\/h3>/)[1];
+  assert.equal(firstQuestion, 'What is the best quiz solver Chrome extension?');
+
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
   const local = [...new Set(images.map(img => /src="(\/blog\/images\/best-ai-quiz-solver-extensions\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
@@ -137,15 +165,22 @@ test('the best AI quiz solver extensions roundup is published with its SEO tags,
   assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage', 'ItemList']);
   const [posting, , faq, list] = ld;
   assert.equal(posting.url, url);
+  assert.equal(posting.headline, title);
+  assert.equal(posting.description, description);
   assert.equal(posting.datePublished, '2026-12-09');
-  assert.equal(posting.dateModified, '2026-12-09');
+  assert.equal(posting.dateModified, '2026-12-16');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(list.numberOfItems, list.itemListElement.length);
   assert.deepEqual(list.itemListElement.map(item => item.name), ['AuraSolve', 'QuizAce', 'FastSolve', 'Apex Vision AI', 'StudyOutlaws', 'Canvas Quiz Solver', 'CheatMate', 'Silent Student']);
   const schema = JSON.parse(await readFile(new URL('../content/blog/best-ai-quiz-solver-extensions.schema.json', import.meta.url), 'utf8'));
   assert.deepEqual(list, schema);
-  assert.equal(faq.mainEntity.length, 8);
+  assert.equal(faq.mainEntity.length, 9);
+  assert.deepEqual(faq.mainEntity[0], {
+    '@type': 'Question',
+    name: 'What is the best quiz solver Chrome extension?',
+    acceptedAnswer: {'@type': 'Answer', text: 'For Canvas classic quizzes, Google Forms and Pearson MyLab, AuraSolve is our pick: it starts free with no card, shows the steps with every answer, and Pro is $8.99 a week. On other platforms, check the table: FastSolve lists the widest LMS range and StudyOutlaws covers K-12 game sites.'},
+  });
   for (const question of faq.mainEntity) {
     const shown = question.name.replace(/"/g, '&quot;');
     assert.ok(html.includes(`>${shown}</h3>`), question.name);
@@ -154,7 +189,7 @@ test('the best AI quiz solver extensions roundup is published with its SEO tags,
   const index = await (await get('/blog')).text();
   assert.match(index, /href="\/blog\/best-ai-quiz-solver-extensions"/);
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, /<loc>https:\/\/aurasolve.io\/blog\/best-ai-quiz-solver-extensions<\/loc>\n    <lastmod>2026-12-09<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/aurasolve.io\/blog\/best-ai-quiz-solver-extensions<\/loc>\n    <lastmod>2026-12-16<\/lastmod>/);
 });
 
 test('the Canvas Classic vs New Quizzes post is published with its SEO title, images, structured data and links', async t => {
@@ -291,7 +326,7 @@ test('the AuraSolve vs FastSolve post is published with its SEO tags, images, st
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
   const roundup = await (await get('/blog/best-ai-quiz-solver-extensions')).text();
   const fastsolve = roundup.slice(roundup.indexOf('<strong>3. FastSolve.</strong>'), roundup.indexOf('<strong>4. Apex Vision AI.</strong>'));
-  assert.ok(fastsolve.includes(`<a href="${url}">AuraSolve vs FastSolve</a>`), 'the roundup links the post from its FastSolve entry');
+  assert.ok(fastsolve.includes(`<a href="${path}">AuraSolve vs FastSolve</a>`), 'the roundup links the post from its FastSolve entry');
 });
 
 test('the MCQ solver extensions post is published with its SEO tags, images, structured data and links', async t => {
@@ -364,7 +399,7 @@ test('the MCQ solver extensions post is published with its SEO tags, images, str
   const landing = await (await get('/quiz-solver-extension')).text();
   assert.ok(landing.includes(`<a href="${path}">MCQ solver extensions</a>`), '/quiz-solver-extension links the post');
   const roundup = await (await get('/blog/best-ai-quiz-solver-extensions')).text();
-  assert.ok(roundup.includes(`<a href="${url}">MCQ solver extensions</a>`), 'the roundup links the post');
+  assert.ok(roundup.includes(`<a href="${path}">MCQ solver extensions</a>`), 'the roundup links the post');
 });
 
 test('the screen-answer extensions post is published with its SEO tags, images, structured data and links', async t => {
