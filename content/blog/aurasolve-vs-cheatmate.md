@@ -69,7 +69,7 @@ CheatMate's site doesn't mention step-by-step explanations. It pitches a claimed
 
 ## Platforms
 
-AuraSolve works on **Canvas classic quizzes, Google Forms and Pearson MyLab**. CheatMate's listing names more platforms, including Blackboard, Moodle, D2L Brightspace and Schoology. If you're on one of the three AuraSolve supports, you're set. AuraSolve is independent and isn't affiliated with Canvas, Google or Pearson.
+AuraSolve works on **Canvas classic quizzes, Google Forms and Pearson MyLab**. CheatMate's listing names more platforms, including Blackboard, Moodle, D2L Brightspace and Schoology. If you're on one of the three AuraSolve supports, you're set. See how the [AuraSolve quiz solver extension](/quiz-solver-extension) works on each. AuraSolve is independent and isn't affiliated with Canvas, Google or Pearson.
 
 ## Trust: what's in the store
 

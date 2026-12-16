@@ -220,7 +220,7 @@ function assertNoDailyNumber(html, path) {
   assert.doesNotMatch(html, /solver above/i, path);
 }
 
-test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', async t => {
+test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh, with /compare/solvely on its Dec 16 meta', async t => {
   const get = await start(t);
   const refreshed = {
     '/quiz-solver-extension': {
@@ -230,14 +230,16 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', asy
       sections: ['Multiple choice (QCM), multi-select and more', 'Why students pick AuraSolve (also searched as Aura Solve)'],
       faq: ['Is there a free AI quiz solver extension?', 'Does it solve multiple-choice (QCM) questions?', 'Does it work on Canvas New Quizzes?', 'Does it work on Coursera quizzes?'],
       links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/blog/canvas-classic-vs-new-quizzes', '/compare/solvely'],
+      modified: '2026-12-12',
     },
     '/compare/solvely': {
       title: 'Is Solvely Free? AuraSolve vs Solvely (2026) Compared',
-      description: 'Is Solvely free? Its free tier is limited; Unlimited is $3.99 the first week, then $8.99/week. AuraSolve: 10 free questions a day, no card. Compare both.',
+      description: 'Is Solvely free? Its free tier is limited, and unlimited costs $3.99 for the intro week, then $8.99/week. AuraSolve starts free, no card. Compare both.',
       h1: 'AuraSolve vs Solvely (2026): Free Plan, Platforms, Which to Pick',
       sections: ['Is Solvely free? What each free plan gets you'],
       faq: ['Is Solvely free?', 'How much is Solvely per week?'],
       links: ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve'],
+      modified: '2026-12-16',
     },
   };
   for (const [path, want] of Object.entries(refreshed)) {
@@ -253,7 +255,7 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', asy
     const ld = jsonLd(html);
     assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, `${path} has one FAQPage`);
     assert.equal(ld.filter(entry => entry['@type'] === 'WebPage').length, 1, `${path} has one WebPage`);
-    assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-12', path);
+    assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, want.modified, path);
     const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
     for (const question of want.faq) {
       assert.ok(questions.includes(question), `${path} FAQPage has "${question}"`);
@@ -267,7 +269,7 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh', asy
   assert.ok(solvely.includes('$3.99 first week, then $8.99/week'), 'comparison table shows Solvely\'s verified price');
   assert.equal((await get('/compare-solvely')).status, 404, 'the route stays /compare/solvely');
   const xml = await (await get('/sitemap.xml')).text();
-  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-12</lastmod>`), `${path} sitemap lastmod`);
+  for (const [path, want] of Object.entries(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>${want.modified}</lastmod>`), `${path} sitemap lastmod`);
 });
 
 test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh', async t => {
@@ -531,4 +533,80 @@ test('the footer links /install with the "Install AuraSolve" anchor, except on /
     assert.ok(footer.includes('<a href="/install">Install AuraSolve</a>'), `${path} footer links /install as "Install AuraSolve"`);
   }
   assert.doesNotMatch(footerLinks(await (await get('/install')).text()), /href="\/install"/, '/install footer does not link to itself');
+});
+
+test('/compare/solvely serves the Dec 16 copy fixes without regressing later fixes', async t => {
+  const get = await start(t);
+  const html = await (await get('/compare/solvely')).text();
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  const description = tag(html, /<meta name="description" content="([^"]+)">/);
+  for (const phrase of [
+    'You get <strong>a free daily allowance, no card needed</strong>',
+    '<td><strong>Free daily allowance, no card</strong></td>',
+    '<strong>AuraSolve:</strong> a free daily allowance, no card.',
+    'Unlimited costs $3.99 for the first week, then $8.99 a week. AuraSolve includes a free daily allowance, no card needed.',
+    'AuraSolve Pro is $8.99 a week, with a free daily allowance before you pay anything.',
+    'Add AuraSolve to Chrome and start with a free daily allowance, no card needed.',
+  ]) assert.ok(prose.includes(phrase), phrase);
+  assert.doesNotMatch(prose + description, /10 free questions|10 questions (?:a|every) day/i, 'no "10 questions a day" wording in the copy or meta');
+  const faq = jsonLd(html).find(entry => entry['@type'] === 'FAQPage');
+  const answer = name => faq.mainEntity.find(entry => entry.name === name).acceptedAnswer.text;
+  assert.equal(answer('Is there a free AuraSolve plan?'), 'Yes. AuraSolve includes a free daily allowance, and no card is required. Want unlimited? Pro is $8.99 a week, cancel anytime.');
+  assert.match(answer('Is Solvely free?'), /AuraSolve includes a free daily allowance, no card needed\.$/);
+  assert.match(answer('How much is Solvely per week?'), /with a free daily allowance before you pay anything\.$/);
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions/i, 'FAQ schema no longer prints a daily number');
+  assert.ok(html.includes('<a href="https://solvely.ai/extension" rel="noopener">Solvely&#39;s Chrome Web Store listing</a>'), 'keeps the solvely.ai/extension link');
+  assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links stay relative');
+  assert.match(html, /Aura Solve/, 'keeps the spaced "Aura Solve" spelling');
+  assert.doesNotMatch(html, /\$0\.99|solver above/i);
+});
+
+test('/install serves the Dec 16 title and meta, keeps its install steps, and links the quiz solver page and roundup in its body', async t => {
+  const get = await start(t);
+  const res = await get('/install');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const title = 'Install AuraSolve Free: Add the AI Homework Helper to Chrome';
+  const description = 'Install AuraSolve from the Chrome Web Store in one click. Works on Canvas quizzes, Google Forms and MyLab. Free to start, no card required.';
+  assert.equal(tag(html, /<title>([^<]+)<\/title>/), title);
+  assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), description);
+  for (const meta of ['og:title', 'twitter:title']) assert.ok(html.includes(`"${meta}" content="${title}">`), meta);
+  for (const meta of ['og:description', 'twitter:description']) assert.ok(html.includes(`"${meta}" content="${description}">`), meta);
+  const page = jsonLd(html)[0]['@graph'].find(entry => entry['@type'] === 'WebPage');
+  assert.equal(page.name, title);
+  assert.equal(page.description, description);
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above/i);
+
+  const main = html.slice(html.indexOf('<main>'), html.indexOf('</main>'));
+  assert.deepEqual([...main.matchAll(/<h3>([^<]+)<\/h3>/g)].slice(0, 3).map(match => match[1]), ['Add to Chrome', 'Pin it and sign in', 'Turn on Solve mode'], 'install steps are unchanged');
+  const worksOn = main.slice(main.indexOf('id="works-on"'), main.indexOf('id="faq"'));
+  for (const href of ['/quiz-solver-extension', '/blog/best-ai-quiz-solver-extensions']) {
+    assert.equal(main.split(`href="${href}"`).length - 1, 1, `/install body links ${href} once`);
+    assert.ok(worksOn.includes(`href="${href}"`), `${href} sits in "Where it works", after the steps`);
+  }
+});
+
+test('the homepage body links the AI quiz solver extensions roundup', async t => {
+  const get = await start(t);
+  const html = await (await get('/')).text();
+  const main = html.slice(html.indexOf('<main>'), html.indexOf('</main>'));
+  const features = main.slice(main.indexOf('id="features"'), main.indexOf('id="reviews"'));
+  assert.equal(main.split('href="/blog/best-ai-quiz-solver-extensions"').length - 1, 1, 'one body link to the roundup');
+  assert.ok(features.includes('<a href="/blog/best-ai-quiz-solver-extensions">roundup of AI quiz solver extensions</a>'), 'the link sits in the features lead');
+  for (const href of ['/quiz-solver-extension', '/mylab-answers']) assert.ok(main.includes(`href="${href}"`), `homepage body still links ${href}`);
+});
+
+test('/blog/aurasolve-vs-cheatmate links /quiz-solver-extension from its Platforms section', async t => {
+  const get = await start(t);
+  const html = await (await get('/blog/aurasolve-vs-cheatmate')).text();
+  const platforms = html.slice(html.indexOf('<h2 id="platforms">'), html.indexOf('<h2 id="trust-what-s-in-the-store">'));
+  assert.ok(platforms.includes('you&#39;re set. See how the <a href="/quiz-solver-extension">AuraSolve quiz solver extension</a> works on each.'), 'Platforms links the quiz solver page');
+});
+
+test('Dec 16 SEO titles fit in 60 characters after HTML escaping', async t => {
+  const get = await start(t);
+  for (const path of ['/blog/canvas-classic-vs-new-quizzes', '/compare/solvely', '/install']) {
+    const title = tag(await (await get(path)).text(), /<title>([^<]+)<\/title>/);
+    assert.ok(title.length <= 60, `${path} title is ${title.length} characters`);
+  }
 });
