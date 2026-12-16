@@ -1,9 +1,9 @@
 ---
 title: "Canvas Classic vs New Quizzes (2026): How to Tell Which You Have"
-seoTitle: "Canvas Classic vs New Quizzes (2026): How to Tell"
-description: "Canvas runs Classic and New Quizzes side by side. How to tell which your course uses, what's different, and which AI study helpers work on each."
+seoTitle: "Canvas Classic vs New Quizzes: Which One Do You Have?"
+description: "Classic or New Quizzes? Spot the difference in seconds from the quiz page, see what changes between them, and which study helpers work on each."
 date: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-16
 author: AuraSolve Team
 cover: /blog/images/canvas-classic-vs-new-quizzes/hero-canvas-classic-vs-new-quizzes.jpg
 coverAlt: "Illustration of two browser windows side by side, one with an outlined rocket icon and one with a solid blue rocket icon, with a magnifying glass between them, representing telling Canvas Classic and New Quizzes apart"
@@ -17,7 +17,7 @@ faq: frequently-asked-questions
 
 Canvas has two quiz engines, **Classic Quizzes** and **New Quizzes**, and they run side by side. Instructure's FAQ says New Quizzes "can be used in tandem with Classic Quizzes" and that Classic "currently has no set end-of-life date." So your courses can mix both, and which one a quiz uses is your instructor's choice.
 
-That matters because study helpers don't all cover both. **AuraSolve works on Classic quizzes: start free, 10 questions a day, no card.** If your quiz is New Quizzes, the table below shows which tools say they cover it.
+That matters because study helpers don't all cover both. **AuraSolve works on Classic quizzes: start free with a daily allowance, no card.** If your quiz is New Quizzes, the table below shows which tools say they cover it.
 
 ## How this comparison works
 
@@ -58,7 +58,7 @@ Not on a set date. Instructure's FAQ says Classic has no end-of-life date. Flori
 
 | Tool | Classic | New | Free tier | Paid from | Skip it if… |
 |---|---|---|---|---|---|
-| **AuraSolve** | Yes, built for it | Not listed as supported | 10 questions a day, no card | $8.99/week, unlimited, cancel anytime | your course uses New Quizzes |
+| **AuraSolve** | Yes, built for it | Not listed as supported | Free daily allowance, no card | $8.99/week, unlimited, cancel anytime | your course uses New Quizzes |
 | QuizAce | Says yes | Says yes | 5 answers a day | $4.99 for a 24-hour pass, then $6.99/week | you want more than 5 free answers a day |
 | Canvas Quiz Solver | Says yes | Says yes | Not stated | $14.99/month | you want a stated free daily amount |
 | StudyOutlaws | Not covered, per its page | Says yes | Free account, about 30 answers a week | $3.99/month | your quiz is Classic |
@@ -84,7 +84,7 @@ Already reloading answers on retakes with [Canvas Quiz Loader](/blog/canvas-quiz
 
 ## Where AuraSolve fits, and where it doesn't
 
-**It fits** if your Canvas quizzes are Classic, or you also use Google Forms or Pearson MyLab (Chrome on Mac or Windows). Highlight a question, press Cmd+Shift+X or Ctrl+Shift+X, and supported answers fill in with the steps. It's off until you ask and needs no API key. Free is 10 questions a day with no card, and Pro is $8.99 a week for unlimited, cancel anytime.
+**It fits** if your Canvas quizzes are Classic, or you also use Google Forms or Pearson MyLab (Chrome on Mac or Windows). Highlight a question, press Cmd+Shift+X or Ctrl+Shift+X, and supported answers fill in with the steps. It's off until you ask and needs no API key. Free comes with a daily allowance and no card, and Pro is $8.99 a week for unlimited, cancel anytime.
 
 **It doesn't** if your quiz is New Quizzes, you need Blackboard or Moodle, or you want something for LockDown Browser or proctored exams. AuraSolve is for practice and homework, so follow your school's rules.
 
@@ -100,7 +100,7 @@ Instructure says Classic has no set end-of-life date and can run alongside New Q
 Instructors see an outlined rocket icon for Classic and a filled one for New. Students see the same icon on both, per UNC Charlotte, so ask your instructor.
 
 ### Does AuraSolve work on Canvas New Quizzes?
-AuraSolve is built for Classic quizzes, and New Quizzes aren't listed as supported. Check which one your course uses first. It's free to try on Classic: 10 questions a day, no card.
+AuraSolve is built for Classic quizzes, and New Quizzes aren't listed as supported. Check which one your course uses first. It's free to try on Classic, with a daily allowance and no card.
 
 ### Can I switch my quiz from Classic to New Quizzes?
 No. That's an instructor setting. Ask your instructor if you have a question about it.
@@ -113,7 +113,7 @@ Same product: the AuraSolve Chrome extension at aurasolve.io. See the [quiz solv
 
 ## Try AuraSolve free
 
-**Add AuraSolve to Chrome and get 10 free questions a day, no card needed.** [Add to Chrome](https://aurasolve.io/install) · See [pricing](https://aurasolve.io/#pricing) · See [how it works](https://aurasolve.io/#how) · Read the [FAQ](https://aurasolve.io/#faq)
+**Add AuraSolve to Chrome and start with a free daily allowance, no card needed.** [Add to Chrome](https://aurasolve.io/install) · See [pricing](https://aurasolve.io/#pricing) · See [how it works](https://aurasolve.io/#how) · Read the [FAQ](https://aurasolve.io/#faq)
 
 ## Sources (retrieved Dec 10, 2026)
 
