@@ -18,10 +18,11 @@ const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
 const STYLE_VERSION = "79";
-const BLOG_STYLE_VERSION = "5";
+const BLOG_STYLE_VERSION = "6";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
 const WORDS_PER_MINUTE = 220;
+const TOC_MIN_HEADINGS = 4;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIELDS = new Set(["title", "seoTitle", "description", "date", "updated", "author", "cover", "coverAlt", "tags", "draft", "sample", "canonical", "faq"]);
 const SCHEMA_SUFFIX = ".schema.json";
@@ -180,6 +181,49 @@ export function renderMarkdown(body) {
   return marked.parse(body);
 }
 
+// Collects the article's <h2>s for the "On this page" list. Existing ids are kept
+// as-is (readers and other pages link to them); a heading without one gets a
+// slug id that does not collide with any id already in the article.
+export function collectHeadings(html) {
+  const used = new Set([...html.matchAll(/\sid="([^"]*)"/g)].map(match => match[1]));
+  const headings = [];
+  const out = html.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g, (whole, attrs = "", inner) => {
+    const text = plainText(inner);
+    let id = (attrs.match(/\sid="([^"]*)"/) || [])[1];
+    if (!id) {
+      const base = slugify(text) || "section";
+      id = base;
+      for (let n = 1; used.has(id); n++) id = `${base}-${n}`;
+      used.add(id);
+      whole = `<h2 id="${id}"${attrs}>${inner}</h2>`;
+    }
+    headings.push({id, text});
+    return whole;
+  });
+  return {html: out, headings};
+}
+
+export function renderToc(headings) {
+  if (headings.length < TOC_MIN_HEADINGS) return "";
+  return `<nav class="post-toc" aria-label="On this page">
+<details open>
+<summary>On this page</summary>
+<ol>
+${headings.map(heading => `<li><a href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a></li>`).join("\n")}
+</ol>
+</details>
+</nav>
+`;
+}
+
+// The list goes right before the first <h2>, so the intro paragraphs stay on top.
+export function withToc(html, headings) {
+  const toc = renderToc(headings);
+  if (!toc) return html;
+  const at = html.indexOf("<h2");
+  return at < 0 ? html : html.slice(0, at) + toc + html.slice(at);
+}
+
 export function plainText(html) {
   return html.replace(/<\/?(?:p|li|ul|ol|h\d|blockquote|table|tr|td|th|pre|br|hr|div)\b[^>]*>/gi, " ").replace(/<[^>]+>/g, "")
     .replace(/&(?:#(\d+)|#x([\da-f]+)|(amp|lt|gt|quot|apos|nbsp));/gi, (_, dec, hex, name) => dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " "}[name.toLowerCase()])
@@ -255,7 +299,7 @@ export function buildPost(fileName, source, schemaSource = null) {
   }
   if (errors.length) throw new Error(`${fileName}: ${errors.join("; ")}`);
   const tags = [...new Map((data.tags || []).map(tag => [slugify(tag), {name: tag, slug: slugify(tag)}])).values()];
-  const html = renderMarkdown(body);
+  const {html, headings} = collectHeadings(renderMarkdown(body));
   return {
     slug,
     url: `/blog/${slug}`,
@@ -274,6 +318,7 @@ export function buildPost(fileName, source, schemaSource = null) {
     faq,
     readingMinutes: Math.max(1, Math.round(countWords(body) / WORDS_PER_MINUTE)),
     html,
+    headings,
     images: [...new Set([...html.matchAll(/<img src="(\/[^"/][^"]*)"/g)].map(match => match[1]))],
     schema: schemaSource === null ? [] : parseSchema(schemaSource, `${slug}${SCHEMA_SUFFIX}`),
   };
@@ -605,7 +650,7 @@ export function renderPost(post, posts) {
       </aside>
       ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} fetchpriority="high" decoding="async"></figure>` : ""}
       <div class="prose">
-${post.html}
+${withToc(post.html, post.headings)}
       </div>
       <footer class="post-foot">
         ${tagList(post)}

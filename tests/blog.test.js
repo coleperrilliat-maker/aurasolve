@@ -5,7 +5,7 @@ import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseFrontmatter, buildPost, loadAllPosts, parseSchema} from '../server/blog.js';
+import {parseFrontmatter, buildPost, loadAllPosts, parseSchema, renderPost} from '../server/blog.js';
 import {createServer} from '../server/index.js';
 
 const post = (fields, body = 'Some body text for the post.') => `---\n${fields}\n---\n\n${body}\n`;
@@ -52,6 +52,27 @@ test('posts are validated with messages an author can act on', () => {
     ['x.md', post(basics, ''), /no body text/],
   ];
   for (const [name, source, message] of bad) assert.throws(() => buildPost(name, source), message);
+});
+
+test('posts with 4+ sections get an "On this page" list linking to the existing heading ids; short posts do not', () => {
+  const long = buildPost('long-post.md', post(basics, 'Intro paragraph.\n\n## First *part*\n\nA.\n\n### Not listed\n\nB.\n\n## Second part\n\nC.\n\n## Second part\n\nD.\n\n<h2>Raw HTML heading</h2>\n\n<h2 id="kept-id">Raw with id</h2>\n\nE.'));
+  assert.deepEqual(long.headings.map(heading => heading.id), ['first-part', 'second-part', 'second-part-1', 'raw-html-heading', 'kept-id']);
+  const page = renderPost(long, [long]);
+  const prose = page.slice(page.indexOf('<div class="prose">'));
+  const toc = (prose.match(/<nav class="post-toc" aria-label="On this page">[\s\S]*?<\/nav>/) || [])[0];
+  assert.ok(toc, 'TOC is rendered');
+  assert.match(toc, /<details open>\s*<summary>On this page<\/summary>\s*<ol>/);
+  const links = [...toc.matchAll(/<a href="#([^"]+)">([^<]*)<\/a>/g)].map(match => match[1]);
+  assert.deepEqual(links, long.headings.map(heading => heading.id));
+  assert.match(toc, /<a href="#first-part">First part<\/a>/, 'link text is plain heading text');
+  const ids = new Set([...prose.matchAll(/<h2 id="([^"]+)"/g)].map(match => match[1]));
+  for (const id of links) assert.ok(ids.has(id), `#${id} resolves to a heading`);
+  assert.ok(prose.indexOf('Intro paragraph.') < prose.indexOf('post-toc'), 'intro stays above the TOC');
+  assert.ok(prose.indexOf('post-toc') < prose.indexOf('<h2 id="first-part"'), 'TOC sits before the first section');
+
+  const short = buildPost('short-post.md', post(basics, '## One\n\nA.\n\n## Two\n\nB.\n\n## Three\n\nC.'));
+  assert.equal(short.headings.length, 3);
+  assert.doesNotMatch(renderPost(short, [short]), /post-toc|On this page/);
 });
 
 test('faq reads questions and answers from the visible FAQ section', () => {
@@ -242,7 +263,7 @@ test('the AuraSolve vs FastSolve post is published with its SEO tags, images, st
     assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
   }
   const prose = html.slice(html.indexOf('<div class="prose">'));
-  const pricing = prose.indexOf('>Price: ');
+  const pricing = prose.indexOf('<h2 id="price-8-99-vs-9-99-a-week-and-when-fastsolve-is-cheaper">Price: ');
   assert.ok(pricing > 0 && prose.indexOf('weekly-vs-long-plans.jpg') > pricing && prose.indexOf('weekly-vs-long-plans.jpg') < prose.indexOf('<table>', pricing), 'pricing image sits above the pricing table');
   const legit = prose.indexOf('>Is FastSolve legit? Is it safe?</h2>');
   assert.ok(legit > 0 && prose.indexOf('is-it-legit-checklist.jpg') > legit && prose.indexOf('is-it-legit-checklist.jpg') < prose.indexOf('a real product with a real listing', legit), 'checklist image sits under the legit heading');
