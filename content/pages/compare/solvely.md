@@ -73,7 +73,7 @@ Solvely is broader: it also does flashcards, exam prep, writing tools and AI not
 ## Where AuraSolve wins
 
 - **Google Forms and Pearson MyLab are named.** Solvely's extension page names Canvas, Blackboard, Moodle and Google Classroom, not Google Forms or MyLab. See our pages for [Google Forms](/google-forms-answer-extension) and [MyLab](/mylab-answers).
-- **A free plan with a number.** 10 a day, no card.
+- **Free to start, no card.** You get a free daily allowance before you pay anything.
 - **One simple Pro plan.** $8.99 a week from day one, unlimited, cancel anytime. No intro price that steps up.
 - **Focused.** No suite to learn. Just the quiz page.
 
