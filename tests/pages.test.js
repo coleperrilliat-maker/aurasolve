@@ -548,6 +548,8 @@ test('/compare/solvely serves the Dec 16 copy fixes without regressing later fix
     'AuraSolve Pro is $8.99 a week, with a free daily allowance before you pay anything.',
     'Add AuraSolve to Chrome and start with a free daily allowance, no card needed.',
   ]) assert.ok(prose.includes(phrase), phrase);
+  assert.ok(prose.includes('<li><strong>Free to start, no card.</strong> You get a free daily allowance before you pay anything.</li>'), '"Where AuraSolve wins" uses the free daily allowance bullet');
+  assert.doesNotMatch(html, /A free plan with a number|10 a day, no card/, 'the old "10 a day" bullet is gone');
   assert.doesNotMatch(prose + description, /10 free questions|10 questions (?:a|every) day/i, 'no "10 questions a day" wording in the copy or meta');
   const faq = jsonLd(html).find(entry => entry['@type'] === 'FAQPage');
   const answer = name => faq.mainEntity.find(entry => entry.name === name).acceptedAnswer.text;
