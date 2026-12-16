@@ -192,7 +192,7 @@ test('the best AI quiz solver extensions roundup is published with its Dec 16 re
   assert.match(sitemap, /<loc>https:\/\/aurasolve.io\/blog\/best-ai-quiz-solver-extensions<\/loc>\n    <lastmod>2026-12-16<\/lastmod>/);
 });
 
-test('the Canvas Classic vs New Quizzes post is published with its SEO title, images, structured data and links', async t => {
+test('the Canvas Classic vs New Quizzes post is published with its Dec 16 SEO title and meta, images, structured data and links', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -201,12 +201,15 @@ test('the Canvas Classic vs New Quizzes post is published with its SEO title, im
   const path = '/blog/canvas-classic-vs-new-quizzes';
   const url = `https://aurasolve.io${path}`;
   const title = 'Canvas Classic vs New Quizzes (2026): How to Tell Which You Have';
+  const description = 'Classic or New Quizzes? Spot the difference in seconds from the quiz page, see what changes between them, and which study helpers work on each.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/canvas-classic-vs-new-quizzes/hero-canvas-classic-vs-new-quizzes.jpg';
   for (const tag of [
-    '<title>Canvas Classic vs New Quizzes (2026): How to Tell</title>',
+    '<title>Canvas Classic vs New Quizzes: Which One Do You Have?</title>',
+    `<meta name="description" content="${description}">`,
+    `<meta name="twitter:description" content="${description}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
     `<link rel="canonical" href="${url}">`,
@@ -214,7 +217,20 @@ test('the Canvas Classic vs New Quizzes post is published with its SEO title, im
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.doesNotMatch(html, /\$0\.99|first week/i);
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above/i);
+  assert.match(html, /Updated <time datetime="2026-12-16">/, 'the post shows its Dec 16 update');
+
+  const copy = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.doesNotMatch(copy + description, /10 (?:free )?questions/i, 'the post no longer prints an AuraSolve daily number');
+  for (const phrase of [
+    '<strong>AuraSolve works on Classic quizzes: start free with a daily allowance, no card.</strong>',
+    '<td>Free daily allowance, no card</td>',
+    'Free comes with a daily allowance and no card, and Pro is $8.99 a week',
+    'It&#39;s free to try on Classic, with a daily allowance and no card.',
+    '<strong>Add AuraSolve to Chrome and start with a free daily allowance, no card needed.</strong>',
+  ]) assert.ok(copy.includes(phrase), phrase);
+  assert.ok(copy.includes('<td>10 a day, multiple choice only</td>'), 'FastSolve keeps its own daily figure');
+  assert.doesNotMatch(copy, /owner asked the team|rewrite-archive/, 'the writer\'s change note is not published');
 
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
@@ -238,10 +254,14 @@ test('the Canvas Classic vs New Quizzes post is published with its SEO title, im
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-10');
+  assert.equal(posting.dateModified, '2026-12-16');
+  assert.equal(posting.description, description);
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(posting.publisher.alternateName[0], 'Aura Solve');
   assert.equal(faq.mainEntity.length, 7);
+  assert.equal(faq.mainEntity.find(question => question.name === 'Does AuraSolve work on Canvas New Quizzes?').acceptedAnswer.text, 'AuraSolve is built for Classic quizzes, and New Quizzes aren\'t listed as supported. Check which one your course uses first. It\'s free to try on Classic, with a daily allowance and no card.');
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions/i, 'FAQ schema no longer prints a daily number');
   assert.ok(faq.mainEntity.some(question => question.name === 'Is it AuraSolve or Aura Solve?'));
   assert.match(html, /<section class="guide-links"/, 'post shows the related guides block');
   assert.match(html.slice(html.indexOf('<section class="guide-links"')), /href="\/canvas-quiz-helper"/);
@@ -249,7 +269,7 @@ test('the Canvas Classic vs New Quizzes post is published with its SEO title, im
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-10</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const helper = await (await get('/canvas-quiz-helper')).text();
