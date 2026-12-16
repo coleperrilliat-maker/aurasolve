@@ -44,7 +44,7 @@ Solvely is a much wider study suite. If you want help on your Canvas classic qui
 | Beyond homework | Focused on quiz and homework pages | Flashcards, quizzes, exam prep, writing tools, AI notes; web, iOS, Android and Chrome |
 | Chrome Web Store | "AuraSolve: AI for Canvas Quizzes and Google Forms," 5.0 (1 rating) | "SolvelyAI - AI Homework Tutor & Study Helper," 4.5 (209 ratings), 100K users, Featured |
 
-**Checked on Dec 8, 2026; Solvely pricing and AuraSolve re-checked Dec 12, 2026.** Sources: [aurasolve.io](/), [AuraSolve Chrome Web Store listing](https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm), [solvely.ai](https://solvely.ai/), [Solvely's extension page](https://solvely.ai/extension), [Solvely pricing](https://solvely.ai/pricing), [Solvely's Chrome Web Store listing](https://chromewebstore.google.com/detail/aedglnfjjccpifohekdeoogffomjcikm).
+**Checked on Dec 8, 2026; Solvely pricing and AuraSolve re-checked Dec 12, 2026.** Sources: [aurasolve.io](/), [AuraSolve Chrome Web Store listing](https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm), [solvely.ai](https://solvely.ai/), [Solvely's extension page](https://solvely.ai/extension), [Solvely pricing](https://solvely.ai/pricing), [Solvely's Chrome Web Store listing](https://solvely.ai/extension).
 
 ## Is Solvely free? What each free plan gets you
 
@@ -63,6 +63,8 @@ Want the number up front? [Start with AuraSolve](/install).
 AuraSolve is made for one job: you open a quiz, turn on Solve mode with Cmd+Shift+X or Ctrl+Shift+X, highlight a question, and supported answers are filled in on the page with the steps beside them. Solve mode stays off until you ask, there's no API key, and **AuraSolve never presses the final Submit.**
 
 AutoPilot goes further on supported Google Forms and works through every question in one pass, with the final submit left to you.
+
+Wondering what each extension can access in your browser? Read [are AI homework extensions safe](/blog/are-ai-homework-extensions-safe).
 
 ## Where Solvely is stronger
 

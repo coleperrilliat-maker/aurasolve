@@ -407,9 +407,6 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
-  const home = await (await get('/')).text();
-  const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/canvas-quiz-loader', '/blog/free-ai-quiz-solver-extension', path]);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-13</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -495,8 +492,6 @@ test('the best free AI quiz solver post is published with its SEO tags, images, 
 
   const compare = await (await get('/compare')).text();
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
-  const related = (await (await get('/compare/solvely')).text()).split('<section class="guide-links related-pages"')[1];
-  assert.ok(related.includes(`<a href="${path}">`), '/compare/solvely Related pages lists the post');
   const backlinks = {
     '/quiz-solver-extension': 'best free AI quiz solver',
     '/blog/best-ai-quiz-solver-extensions': 'free options',
@@ -577,7 +572,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), [path, '/blog/free-ai-quiz-solver-extension', '/blog/ai-extension-that-answers-questions-on-screen']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/are-ai-homework-extensions-safe', path, '/blog/free-ai-quiz-solver-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-15</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -593,6 +588,103 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
     assert.equal(res.status, 200, page);
     assert.ok((await res.text()).includes(`<a href="${path}">Canvas Quiz Loader</a>`), `${page} links the post as "Canvas Quiz Loader"`);
   }
+});
+
+test('the AI homework extensions safety post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/are-ai-homework-extensions-safe';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Are AI Homework Chrome Extensions Safe? Permissions Explained (2026)';
+  const description = 'What AI homework Chrome extensions can access, what &#39;read and change all your data&#39; means, and the permissions of 8 tools, checked Dec 2026.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const hero = 'https://aurasolve.io/blog/images/are-ai-homework-extensions-safe/hero-are-ai-homework-extensions-safe.jpg';
+  for (const tag of [
+    '<title>Are AI Homework Extensions Safe? Permissions Explained 2026</title>',
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.doesNotMatch(prose, /10 (?:free )?questions a day|10\/day/i, 'no AuraSolve daily number');
+  assert.ok(prose.includes('a free daily allowance, no card needed'), 'free plan wording');
+  assert.ok(prose.includes('Free daily allowance, no card needed'), 'table uses the free daily allowance wording');
+  assert.ok(prose.includes('<td>10 questions/day</td>'), 'FastSolve keeps its own daily figure');
+  assert.ok(prose.includes('$3.99 intro week, then $8.99/week'), 'table shows Solvely\'s intro-week price');
+  assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links are relative');
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/are-ai-homework-extensions-safe\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-are-ai-homework-extensions-safe.jpg', 'three-parts-of-safe.jpg', 'current-tab-vs-all-sites.jpg']);
+  assert.match(images.find(img => img.includes('hero-are-ai-homework-extensions-safe.jpg')), /width="1200" height="630"/);
+  for (const src of local) {
+    assert.match(images.find(img => img.includes(src)), /alt="Illustration of [^"]+"/);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('what-safe-means-for-an-ai-homework-extension', 'three-parts-of-safe.jpg'), 'three-parts image sits under its heading');
+  assert.ok(under('what-does-read-and-change-all-your-data-on-all-websites-mean', 'current-tab-vs-all-sites.jpg'), 'current-tab image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-16');
+  assert.equal(posting.dateModified, '2026-12-16');
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  assert.equal(faq.mainEntity.length, 8);
+  for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name.replaceAll("'", '&#39;').replaceAll('"', '&quot;')}</h3>`), question.name);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), [path, '/blog/canvas-quiz-loader', '/blog/free-ai-quiz-solver-extension']);
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
+  assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+
+  const compare = await (await get('/compare')).text();
+  assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
+  const solvely = await (await get('/compare/solvely')).text();
+  assert.ok(solvely.includes(`<a href="${path}">are AI homework extensions safe</a>`), '/compare/solvely links the post');
+  const related = solvely.split('<section class="guide-links related-pages"')[1];
+  assert.ok(related.includes(`<a href="${path}">`), '/compare/solvely Related pages lists the post');
+  const privacy = await (await get('/privacy')).text();
+  const permissions = privacy.slice(privacy.indexOf('<h2>Browser permissions</h2>'), privacy.indexOf('<h2>This website</h2>'));
+  assert.ok(permissions.includes(`<a href="${path}">are AI homework extensions safe</a>`), '/privacy links the post from its Browser permissions section');
+});
+
+test('/compare/solvely sends readers to solvely.ai/extension, not the renamed Chrome listing', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const html = await (await fetch(`http://127.0.0.1:${server.address().port}/compare/solvely`)).text();
+  assert.doesNotMatch(html, /aedglnfjjccpifohekdeoogffomjcikm/);
+  assert.ok(html.includes('<a href="https://solvely.ai/extension" rel="noopener">Solvely&#39;s Chrome Web Store listing</a>'), 'the listing link now goes to solvely.ai/extension');
+  assert.match(html, /href="https:\/\/chromewebstore\.google\.com\/detail\/aurasolve\/fmmkeamfcjpnmjcbgmmofejajeeogncm"/, 'AuraSolve\'s own store link is unchanged');
 });
 
 test('internal links in every published post resolve', async t => {
