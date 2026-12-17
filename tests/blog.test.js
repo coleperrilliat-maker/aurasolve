@@ -843,6 +843,48 @@ test('the Answer AI extension post is published with its SEO tags, verified pric
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
+test('/blog index uses its SEO title and description while the RSS feed keeps the brand title', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const title = 'Canvas, Google Forms &amp; MyLab Quiz Help Guides | AuraSolve';
+  const description = 'Guides to AI quiz solver extensions, Canvas quizzes, Google Forms and MyLab: honest comparisons, safety checks and how-tos, updated for 2026.';
+
+  const index = await get('/blog');
+  assert.equal(index.status, 200);
+  const html = await index.text();
+  for (const tag of [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<meta property="og:title" content="${title}">`,
+    `<meta property="og:description" content="${description}">`,
+    `<meta name="twitter:title" content="${title}">`,
+    `<meta name="twitter:description" content="${description}">`,
+    `<p class="section-lead">${description}</p>`
+  ]) assert.ok(html.includes(tag), `missing ${tag}`);
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  const blog = ld.find(entry => entry['@type'] === 'Blog');
+  assert.equal(blog.name, 'AuraSolve Blog');
+  assert.equal(blog.description, description);
+
+  const feed = await get('/blog/feed.xml');
+  assert.equal(feed.status, 200);
+  const rss = await feed.text();
+  assert.match(rss, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
+  assert.ok(rss.includes('<title>AuraSolve Blog</title>'));
+  assert.ok(rss.includes(`<description>${description}</description>`));
+  assert.doesNotMatch(rss, /&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/i, 'every ampersand is escaped');
+  const stack = [];
+  for (const [, closing, name, selfClosing] of rss.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').replace(/<\?[\s\S]*?\?>/g, '').matchAll(/<(\/?)([\w:.-]+)[^>]*?(\/?)>/g)) {
+    if (selfClosing) continue;
+    if (closing) assert.equal(stack.pop(), name, `unbalanced </${name}>`);
+    else stack.push(name);
+  }
+  assert.deepEqual(stack, [], 'every element is closed');
+});
+
 test('/compare/solvely sends readers to solvely.ai/extension, not the renamed Chrome listing', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
