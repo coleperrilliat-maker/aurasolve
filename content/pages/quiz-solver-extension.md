@@ -58,6 +58,8 @@ Looking for the platform-specific page? See the [Canvas quiz helper](/canvas-qui
 
 Comparing free plans? See our [best free AI quiz solver](/blog/free-ai-quiz-solver-extension) breakdown.
 
+Looking at AnswerAI, AnswersAi or Answerly? See our [Answer AI extension comparison](/blog/answer-ai-extension), with free limits and prices.
+
 Retaking a Canvas quiz? Here's what [Canvas Quiz Loader](/blog/canvas-quiz-loader) does, and what to use on a first attempt.
 
 ## Frequently asked questions

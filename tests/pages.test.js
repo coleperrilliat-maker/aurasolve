@@ -612,3 +612,21 @@ test('Dec 16 SEO titles fit in 60 characters after HTML escaping', async t => {
     assert.ok(title.length <= 60, `${path} title is ${title.length} characters`);
   }
 });
+
+test('/ai-homework-helper and /quiz-solver-extension link the Answer AI extension post from their body copy', async t => {
+  const get = await start(t);
+  const want = {
+    '/ai-homework-helper': '<a href="/blog/answer-ai-extension">which Answer AI extension is which</a>',
+    '/quiz-solver-extension': '<a href="/blog/answer-ai-extension">Answer AI extension comparison</a>',
+  };
+  for (const [path, link] of Object.entries(want)) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    const html = await res.text();
+    const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+    assert.ok(prose.includes(link), `${path} links the post`);
+    assert.equal(prose.split('href="/blog/answer-ai-extension"').length - 1, 1, `${path} has one link to the post`);
+    assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\/blog\/answer-ai-extension"/, `${path} links the post with a relative URL`);
+  }
+  assert.equal((await get('/blog/answer-ai-extension')).status, 200, 'the linked post is live');
+});
