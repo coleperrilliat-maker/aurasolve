@@ -11,7 +11,8 @@ import {renderFooterGuides, renderGuidesBlock, renderHomeGuides} from "./guides.
 const docsRoot = nodePath.resolve(fileURLToPath(new URL("../docs/", import.meta.url)));
 const defaultContentDir = nodePath.resolve(fileURLToPath(new URL("../content/blog/", import.meta.url)));
 const BLOG_TITLE = "AuraSolve Blog";
-const BLOG_DESCRIPTION = "Study guides, homework tips, and product updates from the AuraSolve team.";
+const BLOG_INDEX_TITLE = "Canvas, Google Forms & MyLab Quiz Help Guides | AuraSolve";
+const BLOG_DESCRIPTION = "Guides to AI quiz solver extensions, Canvas quizzes, Google Forms and MyLab: honest comparisons, safety checks and how-tos, updated for 2026.";
 const DEFAULT_AUTHOR = "AuraSolve Team";
 const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
@@ -553,7 +554,7 @@ export function renderIndex(posts, {tag = ""} = {}) {
     blogPost: posts.filter(indexable).slice(0, 20).map(post => ({"@type": "BlogPosting", headline: post.title, url: siteUrl() + post.url, datePublished: post.date})),
   }];
   return layout({
-    title: active ? `${active.name} · ${BLOG_TITLE}` : BLOG_TITLE,
+    title: active ? `${active.name} · ${BLOG_TITLE}` : BLOG_INDEX_TITLE,
     description: BLOG_DESCRIPTION,
     canonical,
     robots: active ? "noindex,follow" : "index,follow",
