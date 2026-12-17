@@ -112,7 +112,7 @@ test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add
     assert.equal(types.includes('FAQPage'), showsFaq, `${path} has FAQPage only with a visible FAQ`);
     if (showsFaq) {
       const faq = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity;
-      assert.ok(faq.length >= 3 && faq.length <= 6, `${path} has ${faq.length} FAQ questions`);
+      assert.ok(faq.length >= 3 && faq.length <= 9, `${path} has ${faq.length} FAQ questions`);
       for (const question of faq) assert.ok(html.includes(`>${question.name.replace(/'/g, '&#39;').replace(/"/g, '&quot;')}</h3>`) || html.includes(question.name), `${path} shows "${question.name}"`);
     }
     assert.doesNotMatch(html, /12,000/, `${path} doesn't reuse the homepage's student count`);
@@ -561,6 +561,43 @@ test('/compare/solvely serves the Dec 16 copy fixes without regressing later fix
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links stay relative');
   assert.match(html, /Aura Solve/, 'keeps the spaced "Aura Solve" spelling');
   assert.doesNotMatch(html, /\$0\.99|solver above/i);
+});
+
+test('/compare/cheatbro serves the Dec 17 refresh', async t => {
+  const get = await start(t);
+  const res = await get('/compare/cheatbro');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  const title = 'Is CheatBro Free? AuraSolve vs CheatBro (2026) Compared';
+  assert.equal(tag(html, /<title>([^<]+)<\/title>/), title);
+  assert.ok(title.length <= 60, `title is ${title.length} characters`);
+  assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), 'Is CheatBro free? Its store listing caps free use at 4 AI questions a day. AuraSolve starts free with no card, a posted price and steps with every answer.');
+  assert.equal(tag(html, /<link rel="canonical" href="([^"]+)">/), 'https://aurasolve.io/compare/cheatbro');
+  assert.ok(html.includes('>Is CheatBro free? Free plans compared</h2>'), 'free plan section heading');
+  for (const phrase of ['Free daily allowance, no card', '175 users', 'Windows, Mac and Chromebook', 'Checked on Dec 17, 2026.', '10–20 seconds', 'Add AuraSolve to Chrome and start with a free daily allowance, no card needed.']) {
+    assert.ok(prose.includes(phrase), phrase);
+  }
+  assert.doesNotMatch(prose, /after Google sign-in|bigger free plan/, 'dropped Dec 8 wording');
+  assert.doesNotMatch(prose, /10 free questions|10 questions (?:a|every) day/i, 'no daily number in the article body');
+  assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links stay relative');
+  assert.match(html, /AuraSolve \(also searched as Aura Solve\)/, 'disclosure keeps the spaced spelling');
+  for (const link of ['/compare/solvely', '/compare/apex-vision', '/blog/best-ai-quiz-solver-extensions']) assert.ok(prose.includes(`href="${link}"`), `links ${link}`);
+  assert.doesNotMatch(html, /compare-cheatbro/, 'no /compare-cheatbro slug');
+  const ld = jsonLd(html);
+  assert.equal(ld.filter(entry => entry['@type'] === 'WebPage').length, 1, 'one WebPage');
+  assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-17');
+  const faq = ld.filter(entry => entry['@type'] === 'FAQPage');
+  assert.equal(faq.length, 1, 'one FAQPage');
+  const questions = faq[0].mainEntity.map(entry => entry.name);
+  assert.equal(questions.length, 9);
+  for (const question of ['How much does CheatBro cost?', 'Does CheatBro work on Mac or Chromebook?', 'What\'s a good CheatBro alternative?']) {
+    assert.ok(questions.includes(question), `FAQPage has "${question}"`);
+    assert.ok(html.includes(`>${question.replace(/'/g, '&#39;')}</h3>`), `shows "${question}"`);
+  }
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions/i, 'FAQ schema no longer prints a daily number');
+  const xml = await (await get('/sitemap.xml')).text();
+  assert.match(xml, /<loc>https:\/\/aurasolve\.io\/compare\/cheatbro<\/loc>\s*<lastmod>2026-12-17<\/lastmod>/, 'sitemap lastmod');
 });
 
 test('/install serves the Dec 16 title and meta, keeps its install steps, and links the quiz solver page and roundup in its body', async t => {
