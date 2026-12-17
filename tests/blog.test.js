@@ -75,6 +75,52 @@ test('posts with 4+ sections get an "On this page" list linking to the existing 
   assert.doesNotMatch(renderPost(short, [short]), /post-toc|On this page/);
 });
 
+const INLINE_CTA = /<aside class="inline-cta"[\s\S]*?<\/aside>/g;
+const INLINE_LINK = '<a class="btn btn-primary" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener" data-link-location="inline_cta">';
+const prosePart = page => page.slice(page.indexOf('<div class="prose">'), page.indexOf('<footer class="post-foot">'));
+
+test('posts get one tracked Add to Chrome card before the second section, outside the TOC and <details>', () => {
+  const long = buildPost('long-post.md', post(basics, 'Intro.\n\n<details><summary>Q</summary>\n\n<h2>Hidden</h2>\n\n</details>\n\n## One\n\nA.\n\n## Two\n\nB.\n\n## Three\n\nC.\n\n## Four\n\nD.'));
+  const prose = prosePart(renderPost(long, [long]));
+  const cards = prose.match(INLINE_CTA) || [];
+  assert.equal(cards.length, 1);
+  assert.ok(cards[0].includes(INLINE_LINK), 'card links to the Chrome Web Store with link_location inline_cta');
+  assert.ok(cards[0].includes('Get unstuck on tonight’s homework'));
+  assert.ok(cards[0].includes('AuraSolve fills supported answers right on the page and shows the steps. Start free, no card required.'));
+  const classes = [...cards[0].matchAll(/class="([^"]*)"/g)].flatMap(match => match[1].split(/\s+/));
+  assert.ok(!classes.includes('cta') && !classes.includes('post-cta'), 'no .cta class, so the sticky install bar logic is unchanged');
+  const at = prose.indexOf('<aside class="inline-cta"');
+  assert.ok(prose.indexOf('<h2 id="one"') < at && at < prose.indexOf('<h2 id="two"'), 'card sits right before the second section');
+  assert.ok(prose.indexOf('</nav>') < at && prose.indexOf('</details>') < at, 'card is outside the TOC and <details>');
+
+  const single = buildPost('single.md', post(basics, 'Intro.\n\n## Only\n\nA.'));
+  const singleProse = prosePart(renderPost(single, [single]));
+  assert.equal((singleProse.match(INLINE_CTA) || []).length, 1);
+  assert.ok(singleProse.indexOf('<aside class="inline-cta"') < singleProse.indexOf('<h2 id="only"'), 'one section: card goes before it');
+
+  const none = buildPost('none.md', post(basics, 'Just a paragraph.\n\n### A small heading\n\nMore.'));
+  assert.doesNotMatch(renderPost(none, [none]), /inline-cta/, 'no <h2>: no card');
+});
+
+test('every published post renders exactly one inline Add to Chrome card and keeps its JSON-LD', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const {posts} = await loadAllPosts(fileURLToPath(new URL('../content/blog/', import.meta.url)));
+  const published = posts.filter(entry => !entry.draft && entry.date <= new Date().toISOString().slice(0, 10));
+  assert.ok(published.length >= 3);
+  for (const entry of published) {
+    const html = await (await fetch(base + entry.url)).text();
+    const cards = prosePart(html).match(INLINE_CTA) || [];
+    if (!entry.headings.length) { assert.equal(cards.length, 0, entry.url); continue; }
+    assert.equal((html.match(INLINE_CTA) || []).length, 1, `${entry.url} has one inline card`);
+    assert.ok(cards[0].includes(INLINE_LINK), `${entry.url} card is tracked`);
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => match[1]);
+    assert.ok(ld.every(json => !json.includes('inline-cta') && !json.includes('Get unstuck')), `${entry.url} JSON-LD untouched`);
+  }
+});
+
 test('faq reads questions and answers from the visible FAQ section', () => {
   const body = '## Intro\n\nHi.\n\n## Common questions\n\n### Is it *free*?\nYes. Ten a day, see [pricing](/#pricing).\n\nCancel "anytime".\n\n### Does it submit?\nNo.\n\n## Try it\n\nNot a question.';
   const ok = buildPost('faq-post.md', post(`${basics}\nfaq: common-questions`, body));
