@@ -116,6 +116,12 @@
 .post-install strong{color:var(--ink);font-weight:600}
 .post-install .btn{flex:0 0 auto;height:44px;padding:0 18px;font-size:15px}
 
+.prose .inline-cta{display:flex;align-items:center;gap:18px;margin:2em 0;padding:18px 18px 18px 22px;border-radius:18px;background:linear-gradient(160deg,#eef3ff,#f5f3ff);box-shadow:0 0 0 1px var(--line)}
+.inline-cta-copy{flex:1;min-width:0}
+.prose .inline-cta p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.5}
+.prose .inline-cta .inline-cta-title{margin:0 0 4px;color:var(--ink);font-size:17px;font-weight:600;line-height:1.35;letter-spacing:-.02em}
+.prose .inline-cta .btn{flex:0 0 auto;height:44px;padding:0 18px;color:#fff;font-size:15px;font-weight:600;text-decoration:none}
+
 /* Sticky Add to Chrome bar (fixed; no layout shift until shown, then body pad). */
 .install-bar{
   position:fixed;
@@ -245,6 +251,8 @@ body.has-install-bar{padding-bottom:var(--install-bar-h,64px)}
   .post-install{flex-wrap:wrap;margin-top:20px}
   .post-install p{flex:1 1 calc(100% - 56px);font-size:14.5px}
   .post-install .btn{flex:1 1 100%}
+  .prose .inline-cta{flex-wrap:wrap;gap:14px;padding:16px}
+  .prose .inline-cta .btn{flex:1 1 100%}
   .install-bar{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
   .install-bar-inner{gap:8px}
   .install-bar-text{display:none}

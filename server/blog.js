@@ -19,7 +19,7 @@ const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
 const STYLE_VERSION = "80";
-const BLOG_STYLE_VERSION = "6";
+const BLOG_STYLE_VERSION = "7";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
 const WORDS_PER_MINUTE = 220;
@@ -223,6 +223,30 @@ export function withToc(html, headings) {
   if (!toc) return html;
   const at = html.indexOf("<h2");
   return at < 0 ? html : html.slice(0, at) + toc + html.slice(at);
+}
+
+export function renderInlineCta() {
+  return `<aside class="inline-cta" aria-label="Get AuraSolve">
+<div class="inline-cta-copy">
+<p class="inline-cta-title">Get unstuck on tonight’s homework</p>
+<p>AuraSolve fills supported answers right on the page and shows the steps. Start free, no card required.</p>
+</div>
+<a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener" data-link-location="inline_cta">${CHROME_ICON}Add to Chrome</a>
+</aside>
+`;
+}
+
+// One install card mid-article: before the second top-level <h2> (the first
+// when there is only one), never inside the TOC, <details>, tables or quotes.
+export function withInlineCta(html) {
+  const spots = [];
+  let depth = 0;
+  for (const match of html.matchAll(/<(\/?)(details|nav|aside|blockquote|table|figure)\b[^>]*>|<h2[\s>]/gi)) {
+    if (match[2]) depth = Math.max(0, depth + (match[1] ? -1 : 1));
+    else if (!depth) spots.push(match.index);
+  }
+  const at = spots[1] ?? spots[0];
+  return at === undefined ? html : html.slice(0, at) + renderInlineCta() + html.slice(at);
 }
 
 export function plainText(html) {
@@ -651,7 +675,7 @@ export function renderPost(post, posts) {
       </aside>
       ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} fetchpriority="high" decoding="async"></figure>` : ""}
       <div class="prose">
-${withToc(post.html, post.headings)}
+${withInlineCta(withToc(post.html, post.headings))}
       </div>
       <footer class="post-foot">
         ${tagList(post)}
