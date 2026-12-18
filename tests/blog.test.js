@@ -1184,3 +1184,75 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
 });
+
+test('/blog/undetectable-google-forms-canvas-extensions serves the Dec 18 refresh', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/undetectable-google-forms-canvas-extensions';
+  const url = `https://aurasolve.io${path}`;
+  const seoTitle = 'Undetectable Google Forms and Canvas Extensions? 2026 Facts';
+  const description = 'Looking for an undetectable Google Forms or Canvas extension? See what Canvas logs and locked mode actually record — plus AuraSolve&#39;s free daily allowance.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const hero = 'https://aurasolve.io/blog/images/undetectable-google-forms-canvas-extensions/hero-undetectable-extensions.jpg';
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve) makes one of the tools mentioned.'), 'disclosure line');
+  for (const phrase of [
+    'That&#39;s <a href="/">AuraSolve</a>: <strong>a free daily allowance, no card needed</strong>.',
+    'Teacher is emailed if a student exits the quiz, opens another tab, or reopens the quiz within 30 days',
+    '<strong>Checked on Dec 18, 2026.</strong> Sources: <a href="https://support.google.com/docs/answer/7634943" rel="noopener">Google: Use locked mode for quizzes</a>',
+    'and get <strong>a free daily allowance, no card needed</strong>.',
+  ]) assert.ok(prose.includes(phrase), phrase);
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  for (const href of ['/google-forms-answer-extension', '/canvas-quiz-helper', '/mylab-answers', '/blog/canvas-classic-vs-new-quizzes', '/blog/are-ai-homework-extensions-safe', '/blog/best-ai-quiz-solver-extensions', '/install', '/#pricing', '/']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/undetectable-google-forms-canvas-extensions\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-undetectable-extensions.jpg', 'quiz-log-timeline.jpg', 'locked-mode-extensions-off.jpg']);
+  assert.equal(prose.split('hero-undetectable-extensions.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  for (const src of local) assert.equal((await get(src)).status, 200, src);
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, , faq] = ld;
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-08');
+  assert.equal(posting.dateModified, '2026-12-18');
+  assert.equal(posting.description, description.replace('&#39;', "'"));
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Is there an undetectable Google Forms extension?',
+    'Is there an undetectable Canvas extension?',
+    'Can Google Forms detect extensions?',
+    'Can Canvas detect switching tabs?',
+    'Does Canvas New Quizzes use the same quiz log as Classic Quizzes?',
+    'Is there a free AuraSolve plan?',
+    'Do extensions work in Google Forms locked mode?',
+  ]);
+  const answer = name => faq.mainEntity.find(question => question.name === name).acceptedAnswer.text;
+  assert.match(answer('Does Canvas New Quizzes use the same quiz log as Classic Quizzes?'), /^No\. The Classic Quizzes "View Log" feature does not appear in New Quizzes, which has its own instructor moderation view\./);
+  assert.equal(answer('Is there a free AuraSolve plan?'), 'Yes. You get a free daily allowance, no card needed. Pro is $8.99 a week, unlimited, cancel anytime.');
+  assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i);
+
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-18</lastmod>`));
+});
