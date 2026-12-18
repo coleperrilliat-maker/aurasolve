@@ -8,7 +8,7 @@ import {readFileSync, statSync} from "node:fs";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
 import {Marked} from "marked";
-import {ARROW, CHROME_ICON, CHROME_STORE, escapeHtml, extractFaq, jsonLd, layout, organization, parseFrontmatter, renderMarkdown, renderSitemap, siteUrl, slugify, visiblePosts, website} from "./blog.js";
+import {ARROW, CHROME_ICON, CHROME_STORE, collectHeadings, escapeHtml, extractFaq, jsonLd, layout, organization, parseFrontmatter, renderMarkdown, renderSitemap, siteUrl, slugify, visiblePosts, website, withInlineCta, withToc} from "./blog.js";
 
 const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", import.meta.url)));
 const CANONICAL_ORIGIN = "https://aurasolve.io";
@@ -255,6 +255,14 @@ function splitAt(html, marker, insert) {
 }
 const prose = html => html.trim() ? `<div class="prose">\n${html.trim()}\n      </div>` : "";
 
+// Landing and comparison pages already open with the install bar, so their
+// inline card goes mid-page; with a single section there is no spot for it.
+const midPage = spots => spots.length >= 6 ? spots[Math.ceil(spots.length / 2) - 1] : spots.length >= 4 ? spots[2] : spots[1];
+function guideHtml(html) {
+  const {html: withIds, headings} = collectHeadings(html);
+  return withInlineCta(withToc(withIds, headings), midPage);
+}
+
 export function renderPage(page, catalog = loadPages(), posts = []) {
   const canonical = siteUrl() + (page.path === "/" ? "/" : page.path);
   const trail = crumbs(page);
@@ -298,7 +306,7 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
       ? `${prose(parts.before)}\n      ${parts.insert}\n      ${prose(parts.after)}`
       : `${solverSlot(page)}\n      ${prose(page.html)}`;
   } else {
-    content = `${installBar()}\n      ${prose(page.html)}`;
+    content = `${installBar()}\n      ${prose(guideHtml(page.html))}`;
   }
   const crumbNav = trail.slice(0, -1).map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join('<span aria-hidden="true">/</span>');
   return layout({

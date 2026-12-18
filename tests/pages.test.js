@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../server/index.js';
-import {buildPage, loadPages, relatedLinks, validateCatalog} from '../server/pages.js';
+import {buildPage, loadPages, relatedLinks, renderPage, validateCatalog} from '../server/pages.js';
 
 const pagesDir = fileURLToPath(new URL('../content/pages/', import.meta.url));
 const catalog = JSON.parse(await readFile(join(pagesDir, 'catalog.json'), 'utf8'));
@@ -492,6 +492,105 @@ test('landing, comparison and hub pages end with a server-rendered Related pages
   assert.match(compare, /href="\/compare"/);
   assert.ok(!/href="\/canvas-quiz-helper"/.test(compare), 'comparison pages list comparisons, not landing pages');
   for (const path of TOOL_PAGES) assert.ok(!block(await (await get(path)).text()), `${path} has no Related pages block`);
+});
+
+const INLINE_CTA = /<aside class="inline-cta"[\s\S]*?<\/aside>/g;
+const INLINE_LINK = `<a class="btn btn-primary" href="${STORE}" target="_blank" rel="noopener" data-link-location="inline_cta">`;
+const pageProse = html => html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+// Elements open at `at`, for checking the card is not nested in one of them.
+const openAt = (html, at) => {
+  const open = [];
+  for (const match of html.slice(0, at).matchAll(/<(\/?)(nav|details|table|blockquote)\b[^>]*>/g)) {
+    if (match[1]) open.splice(open.lastIndexOf(match[2]), 1); else open.push(match[2]);
+  }
+  return open;
+};
+const topLevelH2 = html => {
+  const spots = [];
+  let depth = 0;
+  for (const match of html.matchAll(/<(\/?)(details|nav|aside|blockquote|table|figure)\b[^>]*>|<h2[\s>]/g)) {
+    if (match[2]) depth += match[1] ? -1 : 1;
+    else if (!depth) spots.push(match.index);
+  }
+  return spots;
+};
+
+test('landing and comparison pages get an "On this page" list linking to their existing heading ids', async t => {
+  const get = await start(t);
+  for (const path of [...KEYWORD_PAGES, ...COMPARE_PAGES]) {
+    const html = await (await get(path)).text();
+    const prose = pageProse(html);
+    const tocs = prose.match(/<nav class="post-toc" aria-label="On this page">[\s\S]*?<\/nav>/g) || [];
+    assert.equal(tocs.length, 1, `${path} has one TOC`);
+    assert.match(tocs[0], /<details open>\s*<summary>On this page<\/summary>\s*<ol>/, path);
+    const links = [...tocs[0].matchAll(/<a href="#([^"]+)">([^<]*)<\/a>/g)].map(match => match[1]);
+    const sourceIds = [...loadPages().pages.find(entry => entry.path === path).html.matchAll(/<h2 id="([^"]+)"/g)].map(match => match[1]);
+    assert.ok(links.length >= 4, `${path} lists its sections`);
+    assert.deepEqual(links, sourceIds, `${path} TOC keeps the existing h2 ids, in order`);
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(ids).size, ids.length, `${path} ids stay unique`);
+    assert.ok(prose.indexOf('post-toc') < prose.indexOf('<h2'), `${path} TOC sits before the first section`);
+  }
+});
+
+test('landing and comparison pages get one tracked Add to Chrome card mid-page, not right under the install bar', async t => {
+  const get = await start(t);
+  for (const path of [...KEYWORD_PAGES, ...COMPARE_PAGES]) {
+    const html = await (await get(path)).text();
+    assert.equal((html.match(INLINE_CTA) || []).length, 1, `${path} has exactly one inline card`);
+    assert.equal((html.match(/data-link-location="inline_cta"/g) || []).length, 1, path);
+    const prose = pageProse(html);
+    const card = prose.match(INLINE_CTA)[0];
+    assert.ok(card.includes(INLINE_LINK), `${path} card links to the Chrome Web Store with link_location inline_cta`);
+    const at = prose.indexOf('<aside class="inline-cta"');
+    assert.deepEqual(openAt(prose, at), [], `${path} card is not inside nav, details, table or blockquote`);
+    const without = prose.slice(0, at) + prose.slice(at + card.length);
+    const spots = topLevelH2(without);
+    const expected = spots.length >= 6 ? Math.ceil(spots.length / 2) - 1 : spots.length >= 4 ? 2 : 1;
+    assert.ok(/^\s*$/.test(without.slice(at, without.indexOf('<h2', at))), `${path} card is right before a heading`);
+    assert.equal(spots.indexOf(without.indexOf('<h2', at)), expected, `${path} card sits right before top-level h2 #${expected + 1} of ${spots.length}`);
+    assert.ok(at > prose.indexOf('</nav>'), `${path} card comes after the TOC`);
+    const afterInstall = html.slice(html.indexOf('<aside class="post-install"'));
+    assert.doesNotMatch(afterInstall, /^<aside class="post-install"[\s\S]*?<\/aside>\s*<div class="prose">\s*<aside class="inline-cta"/, `${path} card is not directly under the install bar`);
+  }
+});
+
+test('the inline card goes before the second section with 2-3 sections, the third with 4-5, and is left out with one', () => {
+  const entry = {path: '/a-page', template: 'landing', category: 'guides', title: 'T', description: 'D'};
+  const front = 'title: T\nseo_title: S\nmeta_description: D\ncanonical_url: "https://aurasolve.io/a-page"';
+  const empty = {categories: [], entries: [], pages: []};
+  const render = body => pageProse(renderPage(buildPage(entry, `---\n${front}\n---\n# Heading\n\nIntro.\n\n${body}`), empty, []));
+  const sections = n => Array.from({length: n}, (_, i) => `## Part ${i + 1}\n\nText ${i + 1}.\n`).join('\n');
+  const before = (prose, id) => {
+    const at = prose.indexOf('<aside class="inline-cta"');
+    return at > 0 && prose.slice(at).replace(INLINE_CTA, '').trimStart().startsWith(`<h2 id="${id}"`);
+  };
+
+  const three = render(sections(3));
+  assert.doesNotMatch(three, /post-toc/, 'under 4 sections: no TOC');
+  assert.equal((three.match(INLINE_CTA) || []).length, 1);
+  assert.ok(before(three, 'part-2'), '3 sections: before the second');
+  assert.ok(before(render(sections(2)), 'part-2'), '2 sections: before the second');
+  assert.ok(before(render(sections(5)), 'part-3'), '5 sections: before the third');
+  assert.ok(before(render(sections(7)), 'part-4'), '7 sections: before the fourth');
+  assert.doesNotMatch(render(sections(1)), /inline-cta/, 'one section: no card right under the install bar');
+
+  const nested = render(`<details><summary>Q</summary>\n\n<h2>Hidden one</h2>\n\n</details>\n\n<table><tr><td><h2>In a table</h2></td></tr></table>\n\n<blockquote>\n\n<h2>Quoted</h2>\n\n</blockquote>\n\n## Part 1\n\nA.\n\n<h2 id="kept">Part 2</h2>\n\nB.\n\n## Part 3\n\nC.\n\n## Part 4\n\nD.`);
+  const toc = nested.match(/<nav class="post-toc"[\s\S]*?<\/nav>/)[0];
+  assert.ok(toc.includes('<a href="#kept">Part 2</a>'), 'existing h2 ids are kept');
+  assert.ok(toc.includes('<a href="#hidden-one">Hidden one</a>'), 'missing ids are added');
+  assert.ok(nested.includes('<h2 id="hidden-one">Hidden one</h2>'));
+  assert.ok(before(nested, 'part-3'), 'nested headings do not count as top-level spots');
+  assert.deepEqual(openAt(nested, nested.indexOf('<aside class="inline-cta"')), []);
+});
+
+test('hub and tool pages get no TOC or inline card, and tool pages stay noindex', async t => {
+  const get = await start(t);
+  for (const path of ['/tools', '/compare', ...TOOL_PAGES]) {
+    const html = await (await get(path)).text();
+    assert.doesNotMatch(html, /post-toc|inline-cta|data-link-location="inline_cta"/, path);
+    if (path.startsWith('/tools/')) assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), `${path} stays noindex`);
+  }
 });
 
 test('Related pages follows the catalog: noindex pages drop out and new pages appear', () => {

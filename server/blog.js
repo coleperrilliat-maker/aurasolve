@@ -238,14 +238,15 @@ export function renderInlineCta() {
 
 // One install card mid-article: before the second top-level <h2> (the first
 // when there is only one), never inside the TOC, <details>, tables or quotes.
-export function withInlineCta(html) {
+// `pick` chooses among the top-level <h2> offsets; undefined means no card.
+export function withInlineCta(html, pick = spots => spots[1] ?? spots[0]) {
   const spots = [];
   let depth = 0;
   for (const match of html.matchAll(/<(\/?)(details|nav|aside|blockquote|table|figure)\b[^>]*>|<h2[\s>]/gi)) {
     if (match[2]) depth = Math.max(0, depth + (match[1] ? -1 : 1));
     else if (!depth) spots.push(match.index);
   }
-  const at = spots[1] ?? spots[0];
+  const at = pick(spots);
   return at === undefined ? html : html.slice(0, at) + renderInlineCta() + html.slice(at);
 }
 
