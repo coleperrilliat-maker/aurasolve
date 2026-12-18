@@ -766,3 +766,54 @@ test('/ai-homework-helper and /quiz-solver-extension link the Answer AI extensio
   }
   assert.equal((await get('/blog/answer-ai-extension')).status, 200, 'the linked post is live');
 });
+
+test('/compare/apex-vision serves the Dec 18 refresh', async t => {
+  const get = await start(t);
+  const res = await get('/compare/apex-vision');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  const title = 'Is Apex Vision AI Free? AuraSolve vs Apex Vision (2026)';
+  const description = 'Is Apex Vision AI free? You get 30 requests then 10 every 12h; paid plans cap requests. AuraSolve starts free with no card and unlimited Pro at $8.99/week.';
+  assert.equal(tag(html, /<title>([^<]+)<\/title>/), title);
+  assert.ok(title.length <= 60, `title is ${title.length} characters`);
+  assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), description);
+  assert.equal(tag(html, /<link rel="canonical" href="([^"]+)">/), 'https://aurasolve.io/compare/apex-vision');
+  assert.doesNotMatch(html, /compare-apex-vision/, 'no /compare-apex-vision slug');
+  for (const phrase of [
+    'You get <strong>a free daily allowance, no card needed</strong>',
+    '30 requests to start; when balance hits zero, 10 more after 12 hours, no card',
+    'Knowledge Kickstart $7.99/month (500 requests), Savvy Scholar $14.99/month (1,000), Mastermind $19.99/month (2,000)',
+    '1-day trial if eligible on Knowledge Kickstart and Savvy Scholar (card required); none on Mastermind',
+    '&quot;100+ learning platforms&quot; including Canvas, Blackboard, Moodle, Top Hat, Pearson and Schoology',
+    '5.0 (1 rating), 18 users',
+    'Checked on Dec 18, 2026.',
+    'Add AuraSolve to Chrome and get a free daily allowance, no card needed.',
+  ]) assert.ok(prose.includes(phrase), phrase);
+  assert.doesNotMatch(prose, /McGraw Hill|standard accuracy on MCQs|Checked on Dec 8/, 'dropped Dec 8 facts');
+  assert.doesNotMatch(prose + description, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i, 'no banned phrases in the copy or meta');
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links stay relative');
+  assert.match(html, /AuraSolve \(also searched as Aura Solve\) makes one of the tools compared\./, 'disclosure keeps the spaced spelling');
+  for (const link of ['/compare/cheatbro', '/compare/solvely', '/blog/best-ai-quiz-solver-extensions', '/blog/free-ai-quiz-solver-extension', '/blog/are-ai-homework-extensions-safe', '/#pricing', '/install']) {
+    assert.ok(prose.includes(`href="${link}"`), `links ${link}`);
+    assert.equal((await get(link)).status, 200, `${link} resolves`);
+  }
+
+  const ld = jsonLd(html);
+  const webPage = ld.find(entry => entry['@type'] === 'WebPage');
+  assert.equal(webPage.dateModified, '2026-12-18');
+  const faq = ld.filter(entry => entry['@type'] === 'FAQPage');
+  assert.equal(faq.length, 1, 'one FAQPage');
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
+  assert.deepEqual(faq[0].mainEntity.map(entry => entry.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, ['Is there a free AuraSolve plan?', 'Is Apex Vision AI free?', 'Does Apex Vision AI have a mobile app?', 'Does Apex Vision AI work on Google Forms?', 'Does AuraSolve submit for me?', 'Is AuraSolve undetectable?']);
+  const answer = name => faq[0].mainEntity.find(entry => entry.name === name).acceptedAnswer.text;
+  for (const fact of ['30 free requests', '10 more requests after 12 hours', '$7.99 a month for 500 requests', '1-day trial if eligible, card required']) assert.ok(answer('Is Apex Vision AI free?').includes(fact), fact);
+  assert.match(answer('Does Apex Vision AI work on Google Forms?'), /100\+ learning platforms .*Schoology/);
+  assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i, 'JSON-LD has no banned phrases');
+  for (const fact of ['30 requests', 'Knowledge Kickstart', '$7.99', 'Savvy Scholar', '$14.99', 'Mastermind', '$19.99']) assert.ok(prose.includes(fact), fact);
+
+  const xml = await (await get('/sitemap.xml')).text();
+  assert.match(xml, /<loc>https:\/\/aurasolve\.io\/compare\/apex-vision<\/loc>\s*<lastmod>2026-12-18<\/lastmod>/, 'sitemap lastmod');
+});
