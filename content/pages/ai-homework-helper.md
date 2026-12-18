@@ -31,7 +31,7 @@ Keep AuraSolve (also searched as Aura Solve) pinned in Chrome so help is one sho
 ## A free AI extension that answers questions where you are
 Most "AI answer" tools make you copy a question into a chat window, wait, then copy the answer back. AuraSolve skips the round trip. It sits on your Canvas, Google Forms or MyLab page, reads the question you highlight, and puts the answer and a short walkthrough right there. Start on the free plan and only pay if you want unlimited.
 
-Comparing screenshot tools and page-reading tools? See [AI extensions that answer questions on your screen](/blog/ai-extension-that-answers-questions-on-screen) and [which AI quiz solvers are really free](/blog/free-ai-quiz-solver-extension). Trying to tell the look-alike "Answer AI" tools apart? Here's [which Answer AI extension is which](/blog/answer-ai-extension).
+Comparing screenshot tools and page-reading tools? See [AI extensions that answer questions on your screen](/blog/ai-extension-that-answers-questions-on-screen) and [which AI quiz solvers are really free](/blog/free-ai-quiz-solver-extension). Trying to tell the look-alike "Answer AI" tools apart? Here's [which Answer AI extension is which](/blog/answer-ai-extension). Using the Question AI sidebar? See our [Question AI extension](/blog/question-ai-extension) review for shortcuts, prices and permissions.
 
 ## How it works in 3 steps
 1. **Add AuraSolve to Chrome** and sign in once.
