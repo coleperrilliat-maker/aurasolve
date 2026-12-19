@@ -38,7 +38,6 @@ test('homepage has its SEO title, share tags, valid structured data and the late
 
   assert.doesNotMatch(html, /<!-- blog:latest -->/);
   assert.match(html, /<section class="home-blog"[\s\S]*href="\/blog\/can-pearson-mylab-detect-ai"[\s\S]*href="\/blog">All posts/);
-  assert.doesNotMatch(html, /class="install-bar"/, 'homepage keeps its own promo banner, not the content install bar');
   const og = await readFile(new URL('../docs/og-image.jpg', import.meta.url));
   assert.deepEqual(imageSize(og), {width: 1200, height: 630});
 });
@@ -119,13 +118,20 @@ test('the "Aura Solve" spelling is in the homepage title, structured data, brand
   assert.deepEqual(page.isPartOf, {'@type': 'WebSite', name: 'AuraSolve', alternateName: names, url: 'https://aurasolve.io/'});
 });
 
-test('content templates ship a sticky install bar; login and install pages do not', async t => {
+test('content templates, the homepage and /install ship a sticky install bar; login and account pages do not', async t => {
   const get = await start(t);
   const analytics = await readFile(new URL('../docs/analytics.js', import.meta.url), 'utf8');
   assert.match(analytics, /\.install-bar/);
 
-  for (const path of ['/blog/aurasolve-vs-cheatmate', '/canvas-quiz-helper', '/compare/solvely', '/blog', '/compare', '/tools']) {
+  const reference = await (await get('/blog')).text();
+  const blogCss = reference.match(/href="\/blog\.css\?v=(\d+)"/)[1];
+  const barJs = reference.match(/src="\/install-bar\.js\?v=(\d+)"/)[1];
+
+  for (const path of ['/', '/install', '/blog/aurasolve-vs-cheatmate', '/canvas-quiz-helper', '/compare/solvely', '/blog', '/compare', '/tools']) {
     const html = await (await get(path)).text();
+    assert.equal((html.match(/id="install-bar"/g) || []).length, 1, `${path} has one install bar`);
+    assert.match(html, new RegExp(`href="/?blog\\.css\\?v=${blogCss}"`), `${path} loads the current blog.css`);
+    assert.match(html, new RegExp(`src="/install-bar\\.js\\?v=${barJs}"`), `${path} loads the current install-bar.js`);
     assert.match(html, /<aside class="install-bar" id="install-bar"[^>]*aria-label="Add AuraSolve to Chrome"/, path);
     assert.match(html, new RegExp(`class="install-bar"[\\s\\S]*?href="${'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm'}"[^>]*target="_blank"[^>]*rel="noopener"[\\s\\S]*?Add to Chrome`), path);
     assert.match(html, /id="install-bar-close"[^>]*aria-label="Dismiss"/, path);
@@ -134,7 +140,7 @@ test('content templates ship a sticky install bar; login and install pages do no
     assert.match(html, /<script type="application\/ld\+json">/, `${path} keeps JSON-LD`);
   }
 
-  for (const path of ['/login', '/install', '/account']) {
+  for (const path of ['/login', '/account']) {
     const html = await (await get(path)).text();
     assert.doesNotMatch(html, /class="install-bar"/, path);
     assert.doesNotMatch(html, /install-bar\.js/, path);

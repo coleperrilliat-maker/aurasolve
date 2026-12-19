@@ -28,7 +28,7 @@
   <link rel="apple-touch-icon" href="icon.png?v=3">
   <link rel="preload" href="/fonts/inter-v21-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=80">
-  <link rel="stylesheet" href="blog.css?v=4">
+  <link rel="stylesheet" href="blog.css?v=7">
   <link rel="preload" as="image" href="demos/posters/forms.jpg" fetchpriority="high">
   <link rel="preload" as="video" href="demos/forms.mp4" type="video/mp4">
   <script type="application/ld+json">
@@ -461,6 +461,15 @@
     <span>AuraSolve, also searched as Aura Solve. © 2026 aurasolve.io</span>
   </footer>
 
+  <aside class="install-bar" id="install-bar" aria-label="Add AuraSolve to Chrome" aria-hidden="true">
+    <div class="install-bar-inner">
+      <img src="/icon.png?v=3" alt="" width="28" height="28">
+      <p class="install-bar-copy"><strong>AuraSolve</strong><span class="install-bar-text"> · AI homework helper for Canvas, Google Forms &amp; MyLab</span><span class="install-bar-note"> · No card required</span></p>
+      <a class="btn btn-primary btn-sm" href="https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm" target="_blank" rel="noopener"><svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>Add to Chrome</a>
+      <button type="button" class="install-bar-close" id="install-bar-close" aria-label="Dismiss">×</button>
+    </div>
+  </aside>
+
   <div class="upm-backdrop" id="upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upm-title" hidden>
     <div class="upm-panel">
       <button class="upm-close" id="upm-close" type="button" aria-label="Close offer">×</button>
@@ -573,6 +582,7 @@
   </div>
 
   <script type="module" src="nav.js?v=4"></script>
+  <script src="/install-bar.js?v=1" defer></script>
   <script src="script.js?v=10"></script>
   <script src="analytics.js?v=7"></script>
 </body>
