@@ -10,6 +10,7 @@ import {frameCall} from './frame-call.js';
 import {cropBox} from '../shared/capture.js';
 import {API_BASE, DEFAULT_MODEL} from '../shared/config.js';
 import {OVERLAY_KEY, readOverlay, writeOverlay} from '../shared/overlay.js';
+import {commandPrompt, localSteps, parseModelSteps, stepLabel} from '../shared/command.js';
 const plans = new Map(), jobs = new Map(), revisions = new Map(), regionWaits = new Map(), regionImages = new Map();
 const REGION_PROMPT = `Solve the question in this screenshot. Reply in exactly this shape and nothing else:
 Fill:
@@ -588,6 +589,83 @@ function cardFromSolution(solution, question) {
   const steps = String(solution?.explanation || '').split(/\n+/).map(line => line.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim()).filter(Boolean).slice(0, 6);
   return {fills: [...new Set(fills.filter(Boolean))].slice(0, 8), steps};
 }
+function pressLabeled(kind) {
+  try {
+    const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+    const buttonText = value => clean(String(value || '').replace(/[\u200B-\u200D\uFEFF\uE000-\uF8FF]/g, '').replace(/\s*[›>»→]+\s*$/, ''));
+    const blocked = text => /\b(?:submit|finish|turn in)\s+(?:assignment|homework|test|quiz|exam)\b/i.test(text) || /^save best score$/i.test(text);
+    const patterns = {
+      continue: /^(?:continue|next part|continue to next part)$/i,
+      dismiss: /^(?:ok|okay)$/i,
+      similar: /^(?:similar question|similar exercise|try again)$/i,
+    };
+    const pattern = patterns[kind];
+    if (!pattern) return {clicked: false, count: 0};
+    const hits = [];
+    for (const el of document.querySelectorAll('button,[role="button"],input[type="button"],a')) {
+      if (el.closest('#aurasolve-command,#aurasolve-root,[data-aura-retry]')) continue;
+      const labels = [el.innerText, el.value, el.getAttribute('aria-label'), el.getAttribute('title')].map(buttonText).filter(Boolean);
+      if (!labels.length || labels.some(blocked) || !labels.some(text => pattern.test(text))) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 24 || rect.height < 16) continue;
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+      hits.push(el);
+    }
+    if (hits.length !== 1) return {clicked: false, count: hits.length};
+    hits[0].click();
+    return {clicked: true, count: 1};
+  } catch { return {clicked: false, count: 0}; }
+}
+async function pressCommand(tabId, kind) {
+  if (kind === 'continue' || kind === 'dismiss' || kind === 'similar') {
+    const frames = await chrome.scripting.executeScript({target: {tabId, allFrames: true}, func: pressLabeled, args: [kind]}).catch(() => []);
+    const hit = frames.find(frame => frame.result?.clicked);
+    if (!hit) return {clicked: false};
+    await guardHandIn(tabId);
+    return {clicked: true, kind};
+  }
+  if (kind === 'check') {
+    const listed = await chrome.scripting.executeScript({target: {tabId, allFrames: true}, func: footerNext, args: ['locate', '']}).catch(() => []);
+    const frames = listed.filter(frame => frame.result?.count > 0 && (frame.result.kind === 'check' || frame.result.kind === 'final'));
+    const best = frames.sort((a, b) => (b.result.red - a.result.red) || (b.result.bottom - a.result.bottom))[0];
+    if (best?.result?.kind) return clickFooterNext(tabId, rev(tabId), best.result.kind);
+    return clickFooterNext(tabId, rev(tabId), 'check');
+  }
+  return clickFooterNext(tabId, rev(tabId), 'next');
+}
+async function fillCurrentPage(tabId, sender) {
+  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: HIGHLIGHT_FILES}).catch(() =>
+    chrome.scripting.executeScript({target: {tabId, frameIds: [0]}, files: HIGHLIGHT_FILES}).catch(() => {}));
+  let reports = [];
+  try {
+    reports = await chrome.scripting.executeScript({
+      target: {tabId, allFrames: true},
+      func: async () => {
+        try {
+          if (typeof globalThis.__auraFillPage !== 'function') return null;
+          return await globalThis.__auraFillPage();
+        } catch (error) {
+          return {error: error?.message || 'Could not fill this page.'};
+        }
+      },
+    });
+  } catch { reports = []; }
+  const page = (reports || []).map(frame => frame.result).find(result => result && Number.isFinite(result.filled) && result.total > 0);
+  if (page?.filled) {
+    const note = page.error ? `Filled ${page.filled} of ${page.total}. ${page.error}` : `Filled ${page.filled} of ${page.total}.`;
+    return {filled: page.filled, total: page.total, note};
+  }
+  if (page && page.filled === 0 && page.error) throw new Error(page.error);
+  const solved = await handle({type: 'solve', mode: 'field'}, sender);
+  if (!solved?.solution?.supported || !solved.solution.actions?.length || !solved.planId) {
+    throw new Error(solved?.solution?.limitation || 'Could not fill this page.');
+  }
+  const applied = await handle({type: 'apply', planId: solved.planId, fillOnly: true}, sender);
+  const filled = applied?.filled || solved.solution.actions.length;
+  return {filled, total: 1, note: `Filled ${filled} ${filled === 1 ? 'answer' : 'answers'} on this page.`};
+}
 async function handle(message,sender) {
   if (sender.id !== chrome.runtime.id) throw new Error("Invalid extension sender.");
   if (message.type === 'startCheckout' || message.type === 'openUpgrade') {
@@ -655,6 +733,17 @@ async function handle(message,sender) {
     const on = await setHighlight(tabId, Boolean(message.on));
     return {on};
   }
+  if (message.type === "commandStatus") {
+    if (sender.tab) throw new Error("Open AuraSolve from its popup.");
+    const key = commandKey(message.tabId);
+    return {on: Boolean((await chrome.storage.session.get(key))[key])};
+  }
+  if (message.type === "setCommand") {
+    const tabId = sender.tab?.id ?? message.tabId;
+    if (tabId == null) throw new Error("Open a page first.");
+    if (sender.tab && message.on) throw new Error("Turn the page panel on from the AuraSolve popup.");
+    return {on: await setCommand(tabId, Boolean(message.on))};
+  }
   if (message.type === "toggleHighlight") {
     const tabId = sender.tab?.id ?? (Number.isInteger(message.tabId) ? message.tabId : null);
     if (tabId == null) throw new Error("Open a page first.");
@@ -689,6 +778,15 @@ async function handle(message,sender) {
     const stored = (await chrome.storage.session.get(highlightKey(tab.id)))[highlightKey(tab.id)];
     const strip = value => String(value || "").split("#")[0];
     return {on: Boolean(stored) && (stored === true || strip(stored) === strip(tab.url))};
+  }
+  if (message.type === "commandHere") {
+    const tab = sender.tab;
+    if (!tab?.id) return {on: false};
+    const stored = (await chrome.storage.session.get(commandKey(tab.id)))[commandKey(tab.id)];
+    if (!stored) return {on: false};
+    if (stored === true) return {on: true};
+    try { return {on: new URL(stored).origin === new URL(tab.url || stored).origin}; }
+    catch { return {on: false}; }
   }
   if (message.type === "quizPrefetch") {
     if (!sender.tab) throw new Error("Open the quiz first.");
@@ -1080,6 +1178,43 @@ async function handle(message,sender) {
     await chrome.storage.session.set({[`grant:${tabId}`]:{url:state.top.url,statement:message.statement.trim(),signature:message.signature.trim(),expires:Date.now()+4*60*60*1000}});
     return {};
   }
+  if (message.type === "fillPage") {
+    return fillCurrentPage(tabId, sender);
+  }
+  if (message.type === "runCommand") {
+    const text = String(message.text || '').trim().slice(0, 500);
+    if (!text) throw new Error('Type what you want done.');
+    let steps = localSteps(text);
+    if (!steps) {
+      let image = null;
+      try { image = await screenshot(tabId, {}); } catch {}
+      const reply = await ask([{role: 'user', content: commandPrompt(text)}], image, false, AbortSignal.timeout(60000));
+      steps = parseModelSteps(reply);
+      if (!steps) return {note: String(reply || '').slice(0, 700), executed: ['reply']};
+    }
+    const notes = [];
+    const executed = [];
+    for (const step of steps) {
+      if (step.kind === 'reply') { notes.push(step.text); executed.push('reply'); continue; }
+      if (step.kind === 'fill') {
+        const filled = await fillCurrentPage(tabId, sender);
+        notes.push(filled.note);
+        executed.push('fill');
+        continue;
+      }
+      if (step.kind === 'screenshot') {
+        const shot = await handle({type: 'regionSolve'}, sender);
+        notes.push(shot?.cancelled ? 'Screenshot closed.' : 'Solved the area you selected.');
+        executed.push('screenshot');
+        continue;
+      }
+      const pressed = await pressCommand(tabId, step.kind);
+      if (!pressed.clicked) throw new Error(`Couldn't find a ${stepLabel(step.kind).replace(/^Pressed /, '')} button.`);
+      notes.push(`${stepLabel(step.kind)}.`);
+      executed.push(step.kind);
+    }
+    return {note: notes.filter(Boolean).join(' '), executed};
+  }
   if (message.type === "solve") {
     if (!["explain","field","autopilot"].includes(message.mode)) throw new Error("Unknown mode.");
     cancel(tabId); const generation = rev(tabId);
@@ -1303,6 +1438,7 @@ chrome.storage.onChanged?.addListener(async (changes, area) => {
       const wasHighlighted = Boolean((await chrome.storage.session.get(key).catch(() => ({})))[key]);
       await chrome.storage.session.remove([`grant:${tab.id}`, `pilotRun:${tab.id}`]);
       if (wasHighlighted) await setHighlight(tab.id, false);
+      await setCommand(tab.id, false).catch(() => {});
     }
   }
   if (!changes[OVERLAY_KEY]) return;
@@ -1363,11 +1499,15 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   });
   return true;
 });
-chrome.tabs.onRemoved.addListener(tabId=>{cancel(tabId);chrome.storage.session.remove([`grant:${tabId}`,`pilotRun:${tabId}`,highlightKey(tabId)]);tabUrls.delete(tabId);recentToggles.delete(tabId);toggleInFlight.delete(tabId);clearTimeout(badgeTimers.get(tabId));badgeTimers.delete(tabId);});
+chrome.tabs.onRemoved.addListener(tabId=>{cancel(tabId);chrome.storage.session.remove([`grant:${tabId}`,`pilotRun:${tabId}`,highlightKey(tabId),commandKey(tabId)]);tabUrls.delete(tabId);recentToggles.delete(tabId);toggleInFlight.delete(tabId);clearTimeout(badgeTimers.get(tabId));badgeTimers.delete(tabId);});
 
 // Highlight lasts only for the current page of one tab. A new page or a
 // closed tab turns it off so a later visit cannot spend another solve.
 const highlightKey = tabId => `highlight:${tabId}`;
+const commandKey = tabId => `command:${tabId}`;
+function sameSite(left, right) {
+  try { return new URL(left).origin === new URL(right).origin; } catch { return false; }
+}
 const stripHash = value => String(value || '').split('#')[0];
 const tabUrls = new Map();
 const badgeTimers = new Map();
@@ -1415,6 +1555,32 @@ async function setHighlight(tabId, on) {
   } else await chrome.storage.session.remove(key);
   setBadge(tabId, enabled ? 'ON' : 'OFF', enabled ? '#1d1d1f' : '#8e8e93', enabled ? 0 : 1200);
   await injectHighlightFrames(tabId, enabled);
+  return enabled;
+}
+async function injectCommand(tabId, enabled) {
+  await chrome.scripting.executeScript({
+    target: {tabId, frameIds: [0]},
+    func: on => { globalThis.__auraCommand = on; if (!on) globalThis.__auraCommandMount?.(false); },
+    args: [enabled],
+  }).catch(() => {});
+  if (enabled) {
+    await chrome.scripting.executeScript({target: {tabId, frameIds: [0]}, files: ['src/content/command-panel.js']}).catch(() => {});
+  }
+  await chrome.tabs.sendMessage(tabId, {type: 'commandChanged', on: enabled}).catch(() => {});
+}
+async function setCommand(tabId, on) {
+  if (tabId == null) return false;
+  const key = commandKey(tabId);
+  const enabled = Boolean(on);
+  if (enabled) {
+    await requireAccess();
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (tab?.url && /^(chrome|edge|about|chrome-extension):/i.test(tab.url)) {
+      throw new Error('Open a quiz or homework page first.');
+    }
+    await chrome.storage.session.set({[key]: tab?.url || true});
+  } else await chrome.storage.session.remove(key);
+  await injectCommand(tabId, enabled);
   return enabled;
 }
 const recentToggles = new Map();
@@ -1621,6 +1787,12 @@ chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
       chrome.storage.session.get(key).then(stored => {
         if (stored?.[key]) setHighlight(tabId, false).catch(() => {});
       }).catch(() => {});
+      if (!sameSite(previous, next)) {
+        const panelKey = commandKey(tabId);
+        chrome.storage.session.get(panelKey).then(stored => {
+          if (stored?.[panelKey]) setCommand(tabId, false).catch(() => {});
+        }).catch(() => {});
+      }
     }
     finishWebLogin(tabId, next).catch(() => {});
     try {
@@ -1637,6 +1809,10 @@ chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
   if (info.status === 'complete' && (!tab?.url || /^https?:/.test(tab.url))) {
     chrome.storage.session.get(key).then(stored => {
       if (stored?.[key]) injectHighlightFrames(tabId, true).catch(() => {});
+    }).catch(() => {});
+    const panelKey = commandKey(tabId);
+    chrome.storage.session.get(panelKey).then(stored => {
+      if (stored?.[panelKey]) injectCommand(tabId, true).catch(() => {});
     }).catch(() => {});
   }
 });
