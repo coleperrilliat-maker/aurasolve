@@ -326,7 +326,7 @@ test('the Canvas Classic vs New Quizzes post is published with its Dec 16 SEO ti
   assert.ok(tools.includes(`<li class="tool-card"><a href="${path}">`), '/tools lists the post');
 });
 
-test('the AuraSolve vs FastSolve post is published with its SEO tags, images, structured data and links', async t => {
+test('the AuraSolve vs FastSolve post serves its Dec 19 refresh with SEO tags, images, structured data and links', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -335,13 +335,14 @@ test('the AuraSolve vs FastSolve post is published with its SEO tags, images, st
   const path = '/blog/aurasolve-vs-fastsolve';
   const url = `https://aurasolve.io${path}`;
   const title = 'AuraSolve vs FastSolve (2026): Price, Platforms, Free Plan, and Which to Pick';
-  const description = 'Compare AuraSolve and FastSolve on price, free plan, supported platforms and explanations. Is FastSolve legit? Sources checked Dec 2026.';
+  const seoTitle = 'AuraSolve vs FastSolve (2026): Price, Plans, Is It Legit?';
+  const description = 'AuraSolve ($8.99/wk) vs FastSolve ($9.99/wk): compare free plans, Canvas, Google Forms, MyLab, and Chrome Store ratings. Checked Dec 19, 2026.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/aurasolve-vs-fastsolve/hero-aurasolve-vs-fastsolve.jpg';
   for (const tag of [
-    '<title>AuraSolve vs FastSolve (2026): Price, Platforms, Pick</title>',
+    `<title>${seoTitle}</title>`,
     `<meta name="description" content="${description}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
@@ -349,8 +350,25 @@ test('the AuraSolve vs FastSolve post is published with its SEO tags, images, st
     `<meta property="og:image" content="${hero}">`,
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
-  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.doesNotMatch(html, /\$0\.99|first week/i);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const body = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  for (const phrase of [
+    'AuraSolve (also searched as Aura Solve) is our product, so we rank it first.',
+    'Start with a free daily allowance, no card needed, get step-by-step explanations with every answer',
+    '<td>4.1 from 31 ratings, 5K users</td>',
+    'on Dec 19, 2026, the Chrome Web Store shows 4.1 from 31 ratings, 5K users and version 3.3.76, updated Dec 18, 2026.',
+    '<strong>Prices and store stats re-checked Dec 19, 2026.</strong>',
+    '<a href="https://fastsolve.app/free-trial" rel="noopener">free-trial page</a>',
+  ]) assert.ok(body.includes(phrase), phrase);
+  assert.doesNotMatch(body, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  for (const href of ['/', '/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/blog/canvas-classic-vs-new-quizzes', '/blog/can-pearson-mylab-detect-ai', '/blog/are-ai-homework-extensions-safe', '/blog/undetectable-google-forms-canvas-extensions', '/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-cheatmate', '/compare', '/quiz-solver-extension', '/terms', '/install', '/#pricing']) {
+    assert.ok(body.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  assert.equal(body.split('hero-aurasolve-vs-fastsolve.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
 
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
@@ -367,25 +385,38 @@ test('the AuraSolve vs FastSolve post is published with its SEO tags, images, st
   const pricing = prose.indexOf('<h2 id="price-8-99-vs-9-99-a-week-and-when-fastsolve-is-cheaper">Price: ');
   assert.ok(pricing > 0 && prose.indexOf('weekly-vs-long-plans.jpg') > pricing && prose.indexOf('weekly-vs-long-plans.jpg') < prose.indexOf('<table>', pricing), 'pricing image sits above the pricing table');
   const legit = prose.indexOf('>Is FastSolve legit? Is it safe?</h2>');
-  assert.ok(legit > 0 && prose.indexOf('is-it-legit-checklist.jpg') > legit && prose.indexOf('is-it-legit-checklist.jpg') < prose.indexOf('a real product with a real listing', legit), 'checklist image sits under the legit heading');
+  assert.ok(legit > 0 && prose.indexOf('is-it-legit-checklist.jpg') > legit && prose.indexOf('is-it-legit-checklist.jpg') < prose.indexOf('a real product with an active listing', legit), 'checklist image sits under the legit heading');
 
   const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
   assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
   const [posting, crumbs, faq] = ld;
   assert.equal(posting.headline, title);
+  assert.equal(posting.description, description);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-11');
-  assert.equal(posting.dateModified, '2026-12-11');
+  assert.equal(posting.dateModified, '2026-12-19');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
-  assert.equal(faq.mainEntity.length, 7);
+  assert.deepEqual(faq.mainEntity.map(question => question.name), [
+    'Is FastSolve free?',
+    'Is FastSolve legit?',
+    'Does FastSolve work on Google Forms?',
+    'Does AuraSolve work on Blackboard or Moodle?',
+    'Does either tool press Submit?',
+    'Which is cheaper per week?',
+    'How much does AuraSolve cost?',
+  ]);
   for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name}</h3>`), question.name);
+  const answer = name => faq.mainEntity.find(question => question.name === name).acceptedAnswer.text;
+  assert.match(answer('Is FastSolve legit?'), /a 4\.1 rating from 31 ratings \(checked Dec 19, 2026\)/);
+  assert.match(answer('How much does AuraSolve cost?'), /^AuraSolve starts with a free daily allowance, no card needed\. Pro is \$8\.99 a week, unlimited, cancel anytime\./);
+  assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i);
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-11</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-19</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const compare = await (await get('/compare')).text();
@@ -395,7 +426,7 @@ test('the AuraSolve vs FastSolve post is published with its SEO tags, images, st
   assert.ok(fastsolve.includes(`<a href="${path}">AuraSolve vs FastSolve</a>`), 'the roundup links the post from its FastSolve entry');
 });
 
-test('the MCQ solver extensions post is published with its SEO tags, images, structured data and links', async t => {
+test('the MCQ solver extensions post serves its Dec 19 refresh with SEO tags, images, structured data and links', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -403,23 +434,41 @@ test('the MCQ solver extensions post is published with its SEO tags, images, str
   const get = path => fetch(base + path, {redirect: 'manual'});
   const path = '/blog/ai-multiple-choice-solver-extension';
   const url = `https://aurasolve.io${path}`;
-  const title = 'Best MCQ Solver Extensions (2026): AI Multiple Choice Solvers Compared';
-  const description = 'Compare AI multiple choice (MCQ) solver extensions: free limits, prices, and which ones fill answers on the page. Vendor pages checked Dec 2026.';
+  const title = 'Best AI Multiple Choice (MCQ) Solver Extensions (2026): Free & Paid Compared';
+  const escapedTitle = title.replace('&', '&amp;');
+  const seoTitle = 'AI Multiple Choice Solver Extensions (2026): 7 Compared';
+  const description = 'Compare 7 AI multiple choice (MCQ) solver extensions on free plans, weekly prices, and on-page auto-fill. Start free with no card. Checked Dec 19, 2026.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/ai-multiple-choice-solver-extension/hero-ai-multiple-choice-solver-extension.jpg';
   for (const tag of [
-    '<title>Best MCQ Solver Extensions (2026): Free &amp; Paid Compared</title>',
+    `<title>${seoTitle}</title>`,
     `<meta name="description" content="${description}">`,
-    `<h1>${title}</h1>`,
-    `<meta property="og:title" content="${title}">`,
+    `<h1>${escapedTitle}</h1>`,
+    `<meta property="og:title" content="${escapedTitle}">`,
     `<link rel="canonical" href="${url}">`,
     `<meta property="og:image" content="${hero}">`,
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
-  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.doesNotMatch(html, /\$0\.99|first week/i);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const body = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  for (const phrase of [
+    'AuraSolve (also searched as Aura Solve) makes one of the tools compared, and we rank it first for its three platforms.',
+    'Start with a free daily allowance, no card needed, get step-by-step explanations with every answer',
+    '<td>Pay as you go: $3 for 50 credits ($4 for 75, $5 for 125), no subscription</td>',
+    '<strong>Checked Dec 19, 2026.</strong>',
+    '<a href="https://vezz.me/pricing" rel="noopener">Vezz me</a>',
+  ]) assert.ok(body.includes(phrase), phrase);
+  assert.doesNotMatch(body, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  for (const href of ['/', '/quiz-solver-extension', '/blog/free-ai-quiz-solver-extension', '/blog/undetectable-google-forms-canvas-extensions', '/blog/can-pearson-mylab-detect-ai', '/blog/canvas-classic-vs-new-quizzes', '/blog/are-ai-homework-extensions-safe', '/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve', '/blog/aurasolve-vs-cheatmate', '/compare', '/tools', '/install', '/#pricing']) {
+    assert.ok(body.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  assert.equal(body.split('hero-ai-multiple-choice-solver-extension.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
 
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
@@ -446,18 +495,30 @@ test('the MCQ solver extensions post is published with its SEO tags, images, str
   const [posting, crumbs, faq] = ld;
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
+  assert.equal(posting.description, description);
   assert.equal(posting.datePublished, '2026-12-12');
-  assert.equal(posting.dateModified, '2026-12-12');
+  assert.equal(posting.dateModified, '2026-12-19');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
-  assert.equal(faq.mainEntity.length, 7);
+  assert.deepEqual(faq.mainEntity.map(question => question.name), [
+    'What is the best free AI multiple choice solver extension?',
+    'Can ChatGPT solve multiple choice questions?',
+    'What is a QCM solver?',
+    'Does an MCQ solver work on Google Forms?',
+    'Do these extensions press Submit?',
+    'Is there an MCQ solver for screenshots?',
+    'How much does AuraSolve cost?',
+  ]);
   for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name}</h3>`), question.name);
+  const answer = name => faq.mainEntity.find(question => question.name === name).acceptedAnswer.text;
+  assert.match(answer('How much does AuraSolve cost?'), /^AuraSolve starts with a free daily allowance, no card needed\. Pro is \$8\.99 a week, unlimited, cancel anytime\./);
+  assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i);
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-12</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-19</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const compare = await (await get('/compare')).text();
