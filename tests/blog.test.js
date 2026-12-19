@@ -694,7 +694,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/question-ai-extension', '/blog/answer-ai-extension', '/blog/are-ai-homework-extensions-safe']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension', '/blog/answer-ai-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-15</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -783,7 +783,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/question-ai-extension', '/blog/answer-ai-extension', path]);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension', '/blog/answer-ai-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -992,6 +992,106 @@ test('the Question AI extension post is published with its SEO tags, verified pr
   const helperProse = helperHtml.slice(helperHtml.indexOf('<div class="prose">'), helperHtml.indexOf('</article>'));
   assert.ok(helperProse.includes(`<a href="${path}">Question AI extension</a>`), '/ai-homework-helper links the post');
   assert.equal(helperProse.split(`href="${path}"`).length - 1, 1, '/ai-homework-helper has one link to the post');
+});
+
+test('the Pearson MyLab detection post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/can-pearson-mylab-detect-ai';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Can Pearson MyLab Detect AI, Tab Switching, or Extensions? (2026 Guide)';
+  const seoTitle = 'Can Pearson MyLab Detect AI, Tabs or Extensions? (2026)';
+  const description = 'What Pearson MyLab tracks on homework vs LockDown Browser tests (time, tabs, AI, copy-paste), plus an honest Dec 2026 comparison of 6 MyLab AI study tools.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const hero = 'https://aurasolve.io/blog/images/can-pearson-mylab-detect-ai/hero-can-pearson-mylab-detect-ai.jpg';
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve) is our product.'), 'disclosure line');
+  assert.ok(prose.includes('Free daily allowance, no card needed'), 'table uses the free daily allowance wording');
+  assert.ok(prose.includes('is currently unable to detect if an answer is being produced by ChatGPT'), 'quotes Pearson on ChatGPT detection');
+  assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  for (const href of ['/blog/undetectable-google-forms-canvas-extensions', '/blog/are-ai-homework-extensions-safe', '/mylab-answers', '/blog/best-ai-quiz-solver-extensions', '/install', '/#pricing']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+  }
+  for (const source of [
+    '<a href="https://www.pearson.com/content/dam/global-store/en-ca/resources/overcoming-cheating-mylab-2.pdf" rel="noopener">',
+    '<a href="https://support.pearson.com/getsupport/s/article/XL-MyLab-Courses-Using-the-Pearson-LockDown-Browser" rel="noopener">',
+    '<a href="https://examclutch.com/pricing" rel="noopener">ExamClutch pricing</a>',
+  ]) assert.ok(prose.includes(source), source);
+  for (const tool of ['Pearson AI Study Tool', 'Canvas Quiz Solver', 'Silent Student', 'Apex Vision AI', 'ExamClutch']) {
+    assert.match(prose, new RegExp(`<td><strong>${tool}</strong></td>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/can-pearson-mylab-detect-ai\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-can-pearson-mylab-detect-ai.jpg', 'homework-vs-locked-test.jpg', 'on-page-mylab-practice.jpg']);
+  assert.equal(prose.split('hero-can-pearson-mylab-detect-ai.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  for (const src of local) {
+    assert.match(images.find(img => img.includes(src)), /alt="Illustration (?:of|split in two)[^"]+"/);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('what-pearson-mylab-actually-tracks-on-homework-vs-proctored-tests', 'homework-vs-locked-test.jpg'), 'homework vs test image sits under its heading');
+  assert.ok(under('where-aurasolve-fits-and-where-it-doesn-t', 'on-page-mylab-practice.jpg'), 'on-page practice image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-19');
+  assert.equal(posting.dateModified, '2026-12-19');
+  assert.equal(posting.description, description);
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Can Pearson MyLab detect AI like ChatGPT or Gemini?',
+    'Can Pearson MyLab detect switching tabs?',
+    'Can Pearson MyLab detect copy-paste or screenshots?',
+    'Does Pearson MyMathLab use LockDown Browser or record your webcam?',
+    'Do Chrome extensions work inside Pearson LockDown Browser?',
+    'What is the safest AI tool for Pearson MyLab practice?',
+  ]);
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-19</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 28, 'sitemap lists 28 URLs');
+  assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
 test('/blog index uses its SEO title and description while the RSS feed keeps the brand title', async t => {
