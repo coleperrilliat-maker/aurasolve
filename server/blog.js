@@ -576,13 +576,27 @@ export function renderIndex(posts, {tag = ""} = {}) {
     description: BLOG_DESCRIPTION,
     url: canonical,
     publisher: organization(),
-    blogPost: posts.filter(indexable).slice(0, 20).map(post => ({"@type": "BlogPosting", headline: post.title, url: siteUrl() + post.url, datePublished: post.date})),
+    blogPost: posts.filter(indexable).slice(0, 20).map(post => ({
+      "@type": "BlogPosting",
+      headline: post.title,
+      url: siteUrl() + post.url,
+      datePublished: post.date,
+      dateModified: post.updated || post.date,
+      image: absolute(post.cover || DEFAULT_IMAGE),
+    })),
+  }, {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {"@type": "ListItem", position: 1, name: "Home", item: `${siteUrl()}/`},
+      {"@type": "ListItem", position: 2, name: "Blog", item: canonical},
+    ],
   }];
   return layout({
     title: active ? `${active.name} · ${BLOG_TITLE}` : BLOG_INDEX_TITLE,
     description: BLOG_DESCRIPTION,
     canonical,
-    robots: active ? "noindex,follow" : "index,follow",
+    robots: active ? "noindex,follow" : "index,follow,max-image-preview:large",
     structured,
     body: `  <main class="blog">
     <header class="blog-head">
@@ -591,8 +605,22 @@ export function renderIndex(posts, {tag = ""} = {}) {
       <p class="section-lead">${BLOG_DESCRIPTION}</p>
       ${filters}
     </header>
+    <aside class="post-install" aria-label="Get AuraSolve">
+      <img src="/icon.png?v=3" alt="" width="40" height="40">
+      <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Start free, no card required.</p>
+      <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener" data-link-location="blog_index_top">${CHROME_ICON}Add to Chrome</a>
+    </aside>
     ${list}
 ${renderGuidesBlock()}
+
+    <section class="cta post-cta">
+      <h2>Get unstuck on tonight’s <em>homework</em></h2>
+      <p class="section-lead">AuraSolve fills supported answers right on the page and shows the steps. Start free, no card required.</p>
+      <div class="actions">
+        <a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>${ARROW}</a>
+        <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener" data-link-location="blog_index_cta">Add to Chrome</a>
+      </div>
+    </section>
   </main>`,
   });
 }
