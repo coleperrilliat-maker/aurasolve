@@ -1298,6 +1298,55 @@ test('/blog index uses its SEO title and description while the RSS feed keeps th
   assert.deepEqual(stack, [], 'every element is closed');
 });
 
+test('/blog has a top install bar, a bottom CTA, BreadcrumbList JSON-LD and large image previews', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const store = 'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm';
+  const html = await (await fetch(`${base}/blog`)).text();
+  const main = html.slice(html.indexOf('<main class="blog">'), html.indexOf('</main>'));
+
+  assert.ok(html.includes('<meta name="robots" content="index,follow,max-image-preview:large">'));
+  const install = main.match(/<aside class="post-install" aria-label="Get AuraSolve">[\s\S]*?<\/aside>/)?.[0];
+  assert.ok(install, 'install bar is inside <main>');
+  assert.ok(main.indexOf('</header>') < main.indexOf('<aside class="post-install"') && main.indexOf('<aside class="post-install"') < main.indexOf('<ul class="post-grid">'), 'install bar sits between the header and the post grid');
+  assert.ok(install.includes(`<a class="btn btn-primary" href="${store}" target="_blank" rel="noopener" data-link-location="blog_index_top">`));
+  assert.ok(install.includes('Start free, no card required.'));
+  const cta = main.match(/<section class="cta post-cta">[\s\S]*?<\/section>/)?.[0];
+  assert.ok(cta, 'bottom CTA is inside <main>');
+  assert.ok(main.indexOf('class="guide-links"') < main.indexOf('<section class="cta post-cta">'), 'CTA follows the guides block');
+  assert.ok(cta.includes(`<a class="btn btn-ghost btn-lg" href="${store}" target="_blank" rel="noopener" data-link-location="blog_index_cta">Add to Chrome</a>`));
+  assert.ok(cta.includes('Start free, no card required.'));
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['Blog', 'BreadcrumbList']);
+  assert.deepEqual(ld[1], {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {'@type': 'ListItem', position: 1, name: 'Home', item: 'https://aurasolve.io/'},
+      {'@type': 'ListItem', position: 2, name: 'Blog', item: 'https://aurasolve.io/blog'},
+    ],
+  });
+  const {posts} = await loadAllPosts(fileURLToPath(new URL('../content/blog/', import.meta.url)));
+  const bySlug = new Map(posts.map(post => [`https://aurasolve.io${post.url}`, post]));
+  assert.ok(ld[0].blogPost.length > 0);
+  for (const entry of ld[0].blogPost) {
+    const post = bySlug.get(entry.url);
+    assert.ok(post, entry.url);
+    assert.equal(entry.dateModified, post.updated || post.date, entry.url);
+    assert.equal(entry.image, `https://aurasolve.io${post.cover || '/blog/images/og-default.png'}`, entry.url);
+  }
+
+  const tag = posts.find(post => post.tags.length).tags[0].slug;
+  const filtered = await (await fetch(`${base}/blog?tag=${tag}`)).text();
+  assert.ok(filtered.includes('<meta name="robots" content="noindex,follow">'));
+  assert.doesNotMatch(filtered, /max-image-preview/);
+  assert.match(filtered, /data-link-location="blog_index_top"/);
+  assert.match(filtered, /data-link-location="blog_index_cta"/);
+});
+
 test('/compare/solvely sends readers to solvely.ai/extension, not the renamed Chrome listing', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -1361,6 +1410,12 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   assert.doesNotMatch(indexHtml, /First <post>/);
   assert.match(indexHtml, /Sample post<\/span>/);
   assert.match(indexHtml, /<time datetime="2026-03-01">March 1, 2026<\/time>/);
+  const indexBlog = [...indexHtml.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1])).find(entry => entry['@type'] === 'Blog');
+  const listed = Object.fromEntries(indexBlog.blogPost.map(entry => [entry.url, entry]));
+  assert.equal(listed['https://aurasolve.io/blog/first-post'].dateModified, '2026-03-04');
+  assert.equal(listed['https://aurasolve.io/blog/first-post'].image, 'https://aurasolve.io/blog/images/og-default.png');
+  assert.equal(listed['https://aurasolve.io/blog/second-post'].dateModified, '2026-02-01');
+  assert.equal(listed['https://aurasolve.io/blog/second-post'].image, 'https://aurasolve.io/blog/images/og-default.png');
 
   const filtered = await (await get('/blog?tag=study-tips')).text();
   assert.match(filtered, /href="\/blog\/first-post"/);
