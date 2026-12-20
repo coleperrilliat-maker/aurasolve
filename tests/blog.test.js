@@ -755,7 +755,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension', '/blog/answer-ai-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/gauth-ai-chrome-extension', '/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-15</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -844,7 +844,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension', '/blog/answer-ai-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/gauth-ai-chrome-extension', '/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1148,10 +1148,111 @@ test('the Pearson MyLab detection post is published with its SEO tags, images, s
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Gauth post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-19</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 28, 'sitemap lists 28 URLs');
+  assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+});
+
+test('the Gauth AI Chrome extension post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/gauth-ai-chrome-extension';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Gauth AI Chrome Extension: Is There an Official Extension in 2026? (+ 6 Alternatives)';
+  const seoTitle = 'Gauth AI Chrome Extension (2026): Is There an Official One?';
+  const description = 'Looking for the Gauth AI Chrome extension? As of Dec 2026 there is no live official listing. See what happened to lookalikes and compare 6 working options.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const hero = 'https://aurasolve.io/blog/images/gauth-ai-chrome-extension/hero-gauth-ai-chrome-extension.jpg';
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve) is our product.'), 'disclosure line');
+  assert.ok(prose.includes('there is no live official Gauth Chrome extension on the Chrome Web Store'), 'short answer');
+  assert.ok(prose.includes('Free daily allowance, no card needed'), 'table uses the free daily allowance wording');
+  assert.ok(prose.includes('Gauth PLUS: $11.99/month, $31.99/3 months or $99.99/year'), 'table lists Gauth PLUS prices');
+  assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  for (const href of ['/blog/are-ai-homework-extensions-safe', '/blog/question-ai-extension', '/blog/best-ai-quiz-solver-extensions', '/blog/undetectable-google-forms-canvas-extensions', '/blog/can-pearson-mylab-detect-ai', '/install', '/#pricing', '/']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+  }
+  for (const source of [
+    '<a href="https://apps.apple.com/us/app/gauth-ai-study-companion/id1542571008" rel="noopener">',
+    '<a href="https://www.gauthmath.com/plus" rel="noopener">Gauth PLUS pricing</a>',
+    '<a href="https://chrome-stats.com/d/aahodnigalncogkhfolddkmkklijeoap" rel="noopener">',
+    '<a href="https://chrome-stats.com/d/aljcineoligadngfdamhaennofmhflpb" rel="noopener">',
+    '<a href="https://apexvision.ai/pricing" rel="noopener">Apex Vision AI pricing</a>',
+  ]) assert.ok(prose.includes(source), source);
+  for (const tool of ['AuraSolve', 'Gauth \\(official\\)', 'Question\\.AI', 'Quizard AI', 'Apex Vision AI', 'Solvely']) {
+    assert.match(prose, new RegExp(`<td><strong>${tool}</strong>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/gauth-ai-chrome-extension\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-gauth-ai-chrome-extension.jpg', 'spot-lookalike-extensions.jpg', 'three-types-of-homework-tools.jpg']);
+  assert.equal(prose.split('hero-gauth-ai-chrome-extension.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  for (const src of local) {
+    assert.match(images.find(img => img.includes(src)), /alt="Illustration of [^"]+"/);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('why-searching-gauth-chrome-extension-is-confusing-right-now', 'spot-lookalike-extensions.jpg'), 'lookalike image sits under its heading');
+  assert.ok(under('which-type-of-tool-do-you-actually-need', 'three-types-of-homework-tools.jpg'), 'tool types image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-20');
+  assert.equal(posting.dateModified, '2026-12-20');
+  assert.equal(posting.description, description);
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Does Gauth AI have an official Chrome extension in 2026?',
+    'Is GAuth Authenticator the same as Gauth AI?',
+    'Why was the Gauth AI Chrome extension removed from the Chrome Web Store?',
+    'Is there an "undetectable" Gauth Chrome extension for Canvas, Google Forms, or Pearson MyLab?',
+    'What is the best free Chrome extension alternative to Gauth?',
+  ]);
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-20</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 29, 'sitemap lists 29 URLs');
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
