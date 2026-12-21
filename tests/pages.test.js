@@ -272,32 +272,35 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh, with
   for (const [path, want] of Object.entries(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>${want.modified}</lastmod>`), `${path} sitemap lastmod`);
 });
 
-test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh', async t => {
+test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 20 refresh', async t => {
   const get = await start(t);
   const refreshed = {
     '/mylab-answers': {
       title: 'Pearson MyLab &amp; MyMathLab Answers With Steps | AuraSolve',
-      description: 'Get Pearson MyLab and MyMathLab homework answers with steps. AuraSolve fills supported fields in Chrome and shows the work. Free daily allowance, no card.',
+      description: 'Get Pearson MyLab and MyMathLab answers with steps. AuraSolve fills supported fields in Chrome and shows the work. Free daily allowance, no card needed.',
       h1: 'Pearson MyLab &amp; MyMathLab Answers With Steps',
-      sections: ['MyMathLab homework answers, with the work shown', 'Good to know'],
-      faq: ['Does AuraSolve work on MyMathLab?', 'Can AuraSolve auto-answer MyLab problems?', 'Does AuraSolve work on Pearson MyLab?'],
-      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-cheatmate'],
+      sections: ['MyMathLab homework answers, with the work shown', 'Looking for a Pearson auto answer extension?', 'Good to know'],
+      faq: ['Is there a free plan?', 'Does AuraSolve work on Pearson MyLab?', 'Does AuraSolve work on MyMathLab?', 'Can AuraSolve work as a Pearson auto answer tool on MyLab?', 'Does it show the steps?', 'Does AuraSolve work on proctored exams or in LockDown Browser?'],
+      links: ['/blog/can-pearson-mylab-detect-ai', '/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-cheatmate', '/tools/mylab-math-help', '/install', '/#pricing'],
       schema: 'WebPage',
+      end: '</article>',
     },
     '/blog/aurasolve-vs-cheatmate': {
       title: 'AuraSolve vs CheatMate (2026): Free Plan vs Hidden Price',
-      description: 'CheatMate review: its site lists no plan prices. AuraSolve lets you start free, no card, with Pro at $8.99/week and steps with every answer.',
+      description: 'AuraSolve vs CheatMate (Study Buddy, 2.4★ on Chrome Web Store). Compare pricing, platforms, and step-by-step help. Start free with AuraSolve, no card needed.',
       h1: 'AuraSolve vs CheatMate (2026): Pricing, Platforms, and Which One to Pick',
-      sections: ['Keep reading'],
-      faq: ['Is CheatMate free?', 'Is it AuraSolve or Aura Solve?'],
-      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/mylab-answers'],
+      sections: ['Keep reading', 'Start free with AuraSolve'],
+      faq: ['Is there a free AuraSolve plan?', 'Is CheatMate free?', 'Is CheatMate the same as Study Buddy?', 'Is CheatMate a Chrome extension or smart glasses?', 'Does AuraSolve submit for me?', 'Does AuraSolve work on Blackboard or Moodle?', 'Is it AuraSolve or Aura Solve?'],
+      links: ['/quiz-solver-extension', '/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/compare/solvely', '/canvas-quiz-helper', '/mylab-answers', '/install', '/#pricing', '/#how', '/#faq'],
       schema: 'BlogPosting',
+      end: '<footer class="post-foot">',
     },
   };
   for (const [path, want] of Object.entries(refreshed)) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     const html = await res.text();
+    const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf(want.end));
     assert.equal(tag(html, /<title>([^<]+)<\/title>/), want.title, path);
     assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), want.description, path);
     assert.ok(want.description.length >= 110 && want.description.length <= 165, `${path} description is ${want.description.length} characters`);
@@ -306,29 +309,66 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 13 refresh',
     assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), want.h1, path);
     for (const section of want.sections) assert.ok(html.includes(`>${section}</h2>`), `${path} has "${section}"`);
     assert.match(html, /Aura Solve/, `${path} keeps the spaced "Aura Solve" spelling`);
-    assert.doesNotMatch(html, /\$0\.99|first week|solver above/i, path);
+    assert.doesNotMatch(prose + want.description, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions|solver above/i, `${path} copy and meta have no banned phrases`);
+    assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, `${path} internal links stay relative`);
     const ld = jsonLd(html);
     assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, `${path} has one FAQPage`);
     assert.equal(ld.filter(entry => entry['@type'] === want.schema).length, 1, `${path} has one ${want.schema}`);
-    assert.equal(ld.find(entry => entry['@type'] === want.schema).dateModified, '2026-12-13', path);
-    const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
-    assert.ok(questions.length >= 3 && questions.length <= 6, `${path} has ${questions.length} FAQ questions`);
-    for (const question of want.faq) {
-      assert.ok(questions.includes(question), `${path} FAQPage has "${question}"`);
-      assert.ok(html.includes(`>${question.replace(/'/g, '&#39;')}</h3>`), `${path} shows "${question}"`);
+    assert.equal(ld.find(entry => entry['@type'] === want.schema).dateModified, '2026-12-20', path);
+    assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i, `${path} JSON-LD has no banned phrases`);
+    const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+    const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
+    assert.deepEqual(visible, want.faq, `${path} visible FAQ`);
+    assert.deepEqual(ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name), visible, `${path} FAQPage matches the visible FAQ`);
+    for (const link of want.links) {
+      assert.ok(prose.includes(`href="${link}"`), `${path} links ${link}`);
+      if (!link.includes('#')) assert.equal((await get(link)).status, 200, `${link} resolves`);
     }
-    for (const link of want.links) assert.ok(html.includes(`href="${link}"`), `${path} links ${link}`);
-    if (path === '/mylab-answers') assertNoDailyNumber(html, path);
-    assert.doesNotMatch(html, /<a href="https:\/\/aurasolve\.io\/(?:blog\/(?:best-ai-quiz-solver-extensions|ai-multiple-choice-solver-extension|aurasolve-vs-fastsolve)|mylab-answers)"/, `${path} links the refreshed pages with relative URLs`);
   }
+
+  const mylab = await (await get('/mylab-answers')).text();
+  assertNoDailyNumber(mylab, '/mylab-answers');
+  assert.ok(mylab.includes('AuraSolve (also searched as Aura Solve)'), '/mylab-answers keeps the spaced spelling in the intro');
+  assert.match(mylab, /Pearson auto answer/, '/mylab-answers shows the "pearson auto answer" copy');
+  const mylabProse = mylab.slice(mylab.indexOf('<div class="prose">'), mylab.indexOf('</article>'));
+  const section = mylabProse.slice(mylabProse.indexOf('>Looking for a Pearson auto answer extension?</h2>'), mylabProse.indexOf('<h2', mylabProse.indexOf('>Looking for a Pearson auto answer extension?</h2>')));
+  assert.ok(section.includes('href="/blog/can-pearson-mylab-detect-ai"'), 'the auto answer section links the detection post');
+  const proctored = mylabProse.slice(mylabProse.indexOf('LockDown Browser?</h3>'), mylabProse.indexOf('<h2', mylabProse.indexOf('LockDown Browser?</h3>')));
+  assert.ok(proctored.includes('href="/blog/can-pearson-mylab-detect-ai"'), 'the proctored-exams FAQ links the detection post');
+  const keepGoing = mylabProse.slice(mylabProse.indexOf('>Keep going</h2>'), mylabProse.indexOf('>Start free</h2>'));
+  assert.ok(keepGoing.includes('href="/blog/can-pearson-mylab-detect-ai"'), 'Keep going links the detection post');
+  assert.doesNotMatch(mylabProse, /free daily allowance, no card(?! needed)/i, 'AuraSolve free-plan copy says "no card needed"');
+  assert.ok(mylabProse.includes('$7.99/month for 500 requests'), 'keeps the Dec 9 Apex Vision AI row');
+
   const post = await (await get('/blog/aurasolve-vs-cheatmate')).text();
-  assert.match(post, /Updated <time datetime="2026-12-13">/, 'the post shows its updated date');
-  assert.doesNotMatch(post, /10 free questions/i, 'the post keeps the Dec 8 start-free wording');
+  const postProse = post.slice(post.indexOf('<div class="prose">'), post.indexOf('<footer class="post-foot">'));
+  assert.match(post, /Updated <time datetime="2026-12-20">/, 'the post shows its updated date');
+  for (const phrase of ['2.4 (18 ratings)', 'rated <strong>2.4 out of 5</strong> from 18 ratings', 'Weekly, Monthly and Annual tiers', 'cheatmate.us sells novelty AR chess glasses', 'Checked on Dec 20, 2026.']) assert.ok(postProse.includes(phrase), phrase);
+  assert.doesNotMatch(postProse, /2\.7 \(15 ratings\)|2\.7 out of 5|15 ratings|sends you back to the homepage|Checked on Dec 8/, 'dropped Dec 8 store and pricing facts');
+  const platforms = postProse.slice(postProse.indexOf('<h2 id="platforms">'), postProse.indexOf('<h2', postProse.indexOf('<h2 id="platforms">') + 1));
+  assert.ok(platforms.includes('<a href="/quiz-solver-extension">AuraSolve quiz solver extension</a>'), 'Platforms keeps the /quiz-solver-extension link');
   assert.ok(post.includes('/blog/images/aurasolve-vs-cheatmate/hero-aurasolve-vs-cheatmate.jpg'), 'the post keeps its cover image');
-  const keepReading = post.slice(post.indexOf('>Keep reading</h2>'), post.indexOf('>Start free today</h2>'));
-  for (const link of refreshed['/blog/aurasolve-vs-cheatmate'].links) assert.ok(keepReading.includes(`href="${link}"`), `Keep reading links ${link}`);
+  assert.equal(postProse.split('hero-aurasolve-vs-cheatmate.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  for (const file of ['pricing-transparency.jpg', 'step-by-step-explanations.jpg']) {
+    assert.ok(postProse.includes(`src="/blog/images/aurasolve-vs-cheatmate/${file}"`), file);
+    assert.equal((await get(`/blog/images/aurasolve-vs-cheatmate/${file}`)).status, 200, file);
+  }
+  const keepReading = postProse.slice(postProse.indexOf('>Keep reading</h2>'), postProse.indexOf('>Start free with AuraSolve</h2>'));
+  for (const link of ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/compare/solvely', '/canvas-quiz-helper', '/mylab-answers']) assert.ok(keepReading.includes(`href="${link}"`), `Keep reading links ${link}`);
+
   const xml = await (await get('/sitemap.xml')).text();
-  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-13</lastmod>`), `${path} sitemap lastmod`);
+  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-20</lastmod>`), `${path} sitemap lastmod`);
+});
+
+test('/tools links the Question AI and Answer AI extension posts with plain links', async t => {
+  const get = await start(t);
+  const html = await (await get('/tools')).text();
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  assert.ok(prose.includes('<a href="/blog/question-ai-extension">Question AI extension</a>'), 'links /blog/question-ai-extension');
+  assert.ok(prose.includes('<a href="/blog/answer-ai-extension">Answer AI extension comparison</a>'), 'links /blog/answer-ai-extension');
+  assert.equal(tag(html, /<title>([^<]+)<\/title>/), 'Free AI Answer Extension &amp; Tools for Canvas | AuraSolve');
+  assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), 'Free AI answer extension for Canvas quizzes, Google Forms and MyLab. Step-by-step answers in Chrome, free to start, no card. Try it free.');
+  for (const path of ['/blog/question-ai-extension', '/blog/answer-ai-extension']) assert.equal((await get(path)).status, 200, path);
 });
 
 test('/ai-homework-helper and /canvas-quiz-helper serve the Dec 14 refresh', async t => {
