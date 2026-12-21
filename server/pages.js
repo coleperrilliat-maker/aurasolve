@@ -8,7 +8,7 @@ import {readFileSync, statSync} from "node:fs";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
 import {Marked} from "marked";
-import {ARROW, CHROME_ICON, CHROME_STORE, collectHeadings, escapeHtml, extractFaq, jsonLd, layout, organization, parseFrontmatter, renderMarkdown, renderSitemap, siteUrl, slugify, visiblePosts, website, withInlineCta, withToc} from "./blog.js";
+import {ARROW, CHROME_ICON, CHROME_STORE, collectHeadings, escapeHtml, extractFaq, jsonLd, layout, organization, parseFrontmatter, renderMarkdown, renderSitemap, renderToc, siteUrl, slugify, visiblePosts, website, withInlineCta, withToc} from "./blog.js";
 
 const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", import.meta.url)));
 const CANONICAL_ORIGIN = "https://aurasolve.io";
@@ -173,14 +173,17 @@ function cardList(entries) {
 ${entries.map(entry => `        <li class="tool-card"><a href="${escapeHtml(entry.path)}"><h3>${escapeHtml(entry.title)}</h3><p>${escapeHtml(entry.description)}</p><span class="tool-card-go" aria-hidden="true">${ARROW}</span></a></li>`).join("\n")}
       </ul>`;
 }
-function catalogSection(page, only, catalog) {
+function catalogSection(page, only, catalog, used = new Set()) {
   const ids = only ? [only] : page.lists;
   return ids.map(id => {
     const category = catalog.categories.find(entry => entry.id === id);
     const entries = catalog.entries.filter(entry => entry.category === id && entry.template !== "hub");
     if (!category || !entries.length) return "";
     if (only) return `<div class="tool-catalog">${cardList(entries)}</div>`;
-    const anchor = slugify(category.title);
+    const base = slugify(category.title);
+    let anchor = base;
+    for (let n = 1; used.has(anchor); n++) anchor = `${base}-${n}`;
+    used.add(anchor);
     return `<section class="tool-catalog" aria-labelledby="${anchor}">
       <h2 id="${anchor}">${escapeHtml(category.title)}</h2>
       <p class="tool-catalog-lead">${escapeHtml(category.description)}</p>
@@ -221,6 +224,25 @@ export function relatedLinks(page, catalog = loadPages(), posts = []) {
     .map(({path, title, description}) => ({path, title, description}));
   return [...pages, ...blog.slice(0, Math.min(RELATED_POSTS_MAX, RELATED_MAX - pages.length))];
 }
+// The hub's ItemList: the catalog entries it lists that search engines may
+// index, in catalog order. Tool pages stay out until they have a working solver
+// and are flipped indexable; a "link" entry counts only while its post is
+// published, indexable and self-canonical.
+export function hubItems(page, catalog = loadPages(), posts = []) {
+  if (page.template !== "hub") return [];
+  const lists = new Set(page.lists);
+  const indexablePages = new Set(catalog.pages.filter(entry => entry.indexable).map(entry => entry.path));
+  const indexablePosts = new Set(posts.filter(post => !post.draft && !post.sample && !post.canonical).map(post => post.url));
+  const seen = new Set();
+  return catalog.entries.filter(entry => {
+    if (!lists.has(entry.category) || entry.template === "hub" || entry.template === "tool") return false;
+    if (entry.path.startsWith("/tools/") || entry.indexable === false || seen.has(entry.path)) return false;
+    if (!(entry.template === "link" ? indexablePosts : indexablePages).has(entry.path)) return false;
+    seen.add(entry.path);
+    return true;
+  });
+}
+
 function relatedSection(links) {
   if (!links.length) return "";
   return `
@@ -235,7 +257,7 @@ function installBar() {
   return `<aside class="post-install" aria-label="Get AuraSolve">
         <img src="/icon.png?v=3" alt="" width="40" height="40">
         <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Free plan: 10 questions a day, no card.</p>
-        <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
+        <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener" data-link-location="page_install_bar">${CHROME_ICON}Add to Chrome</a>
       </aside>`;
 }
 // Where a tool page's interactive solver will mount. Until one exists ("solver"
@@ -244,7 +266,7 @@ function solverSlot(page) {
   return `<section class="post-install solver-slot" id="solver" data-solver-slot="${escapeHtml(page.path.split("/").pop())}"${page.solver ? ` data-solver="${escapeHtml(page.solver)}"` : ""} aria-label="Solve it with AuraSolve">
         <img src="/icon.png?v=3" alt="" width="40" height="40">
         <p><strong>Solve it on your quiz page.</strong> This page doesn't have a solver box yet. AuraSolve answers right on Canvas classic quizzes, Google Forms and Pearson MyLab, with the steps. Free plan: 10 questions a day, no card.</p>
-        <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
+        <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener" data-link-location="page_solver_slot">${CHROME_ICON}Add to Chrome</a>
       </section>`;
 }
 
@@ -266,10 +288,11 @@ function guideHtml(html) {
 export function renderPage(page, catalog = loadPages(), posts = []) {
   const canonical = siteUrl() + (page.path === "/" ? "/" : page.path);
   const trail = crumbs(page);
+  const items = hubItems(page, catalog, posts);
   const structured = [
     {
       "@context": "https://schema.org",
-      "@type": "WebPage",
+      "@type": page.template === "hub" ? "CollectionPage" : "WebPage",
       "@id": `${canonical}#webpage`,
       url: canonical,
       name: page.seoTitle,
@@ -281,6 +304,11 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
       isPartOf: website(),
       publisher: organization(),
       ...(page.keywords.length ? {keywords: page.keywords.join(", ")} : {}),
+      ...(items.length ? {mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: items.length,
+        itemListElement: items.map((entry, index) => ({"@type": "ListItem", position: index + 1, name: entry.title, url: siteUrl() + entry.path})),
+      }} : {}),
     },
     {
       "@context": "https://schema.org",
@@ -295,11 +323,15 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
   ];
   let content;
   if (page.template === "hub") {
-    const parts = splitAt(page.html, CATALOG_MARKER, match => catalogSection(page, match[1], catalog));
-    content = `${installBar()}
-      ${prose(parts.before)}
+    const used = new Set([...page.html.matchAll(/\sid="([^"]*)"/g)].map(match => match[1]));
+    const parts = splitAt(page.html, CATALOG_MARKER, match => catalogSection(page, match[1], catalog, used));
+    // The catalog's category headings sit between the prose blocks, so the TOC
+    // goes under the install bar rather than before the first <h2>.
+    const {html: body, headings} = collectHeadings(`${prose(parts.before)}
     ${parts.insert}
-      ${prose(parts.after)}`;
+      ${prose(parts.after)}`);
+    content = `${installBar()}
+      ${renderToc(headings)}${body}`;
   } else if (page.template === "tool") {
     const parts = splitAt(page.html, SOLVER_MARKER, () => solverSlot(page));
     content = parts.insert
@@ -335,7 +367,7 @@ ${relatedSection(relatedLinks(page, catalog, posts))}
       <p class="section-lead">AuraSolve fills supported answers on Canvas classic quizzes, Google Forms and Pearson MyLab, and shows the steps. Free plan: 10 questions a day, no card.</p>
       <div class="actions">
         <a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>${ARROW}</a>
-        <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener">Add to Chrome</a>
+        <a class="btn btn-ghost btn-lg" href="${CHROME_STORE}" target="_blank" rel="noopener" data-link-location="page_bottom_cta">Add to Chrome</a>
       </div>
     </section>
   </main>`,

@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../server/index.js';
-import {buildPage, loadPages, relatedLinks, renderPage, validateCatalog} from '../server/pages.js';
+import {buildPage, hubItems, loadPages, relatedLinks, renderPage, validateCatalog} from '../server/pages.js';
 
 const pagesDir = fileURLToPath(new URL('../content/pages/', import.meta.url));
 const catalog = JSON.parse(await readFile(join(pagesDir, 'catalog.json'), 'utf8'));
@@ -102,8 +102,9 @@ test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add
 
     const ld = jsonLd(html);
     const types = ld.map(entry => entry['@type']);
-    assert.ok(types.includes('WebPage') && types.includes('BreadcrumbList'), `${path} ${types}`);
-    const webPage = ld.find(entry => entry['@type'] === 'WebPage');
+    const pageType = path === '/tools' || path === '/compare' ? 'CollectionPage' : 'WebPage';
+    assert.ok(types.includes(pageType) && types.includes('BreadcrumbList'), `${path} ${types}`);
+    const webPage = ld.find(entry => entry['@type'] === pageType);
     assert.equal(webPage.url, canonical);
     const crumbs = ld.find(entry => entry['@type'] === 'BreadcrumbList').itemListElement;
     assert.equal(crumbs[0].item, 'https://aurasolve.io/');
@@ -624,13 +625,142 @@ test('the inline card goes before the second section with 2-3 sections, the thir
   assert.deepEqual(openAt(nested, nested.indexOf('<aside class="inline-cta"')), []);
 });
 
-test('hub and tool pages get no TOC or inline card, and tool pages stay noindex', async t => {
+test('tool pages get no TOC or inline card and stay noindex; hubs get no inline card', async t => {
   const get = await start(t);
-  for (const path of ['/tools', '/compare', ...TOOL_PAGES]) {
+  for (const path of TOOL_PAGES) {
     const html = await (await get(path)).text();
     assert.doesNotMatch(html, /post-toc|inline-cta|data-link-location="inline_cta"/, path);
-    if (path.startsWith('/tools/')) assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), `${path} stays noindex`);
+    assert.ok(html.includes('<meta name="robots" content="noindex, follow">'), `${path} stays noindex`);
   }
+  for (const path of ['/tools', '/compare']) assert.doesNotMatch(await (await get(path)).text(), /inline-cta|data-link-location="inline_cta"/, path);
+});
+
+test('the /tools and /compare hubs get an "On this page" list right under the install bar covering every section', async t => {
+  const get = await start(t);
+  const expected = {
+    '/tools': ['extension-guides', 'comparisons', 'subject-tools', 'how-to-pick-a-page', 'frequently-asked-questions'],
+    '/compare': ['side-by-side', 'read-the-full-comparisons', 'how-we-compare', 'frequently-asked-questions'],
+  };
+  for (const [path, sections] of Object.entries(expected)) {
+    const html = await (await get(path)).text();
+    const article = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
+    const tocs = article.match(/<nav class="post-toc" aria-label="On this page">[\s\S]*?<\/nav>/g) || [];
+    assert.equal(tocs.length, 1, `${path} has one TOC`);
+    assert.match(tocs[0], /<details open>\s*<summary>On this page<\/summary>\s*<ol>/, path);
+    assert.match(article, /<\/aside>\s*<nav class="post-toc"/, `${path} TOC sits right after the install bar`);
+    assert.ok(article.indexOf('<aside class="post-install"') < article.indexOf('post-toc'), path);
+    assert.ok(article.indexOf('post-toc') < article.indexOf('<h2'), `${path} TOC comes before the first section`);
+    const links = [...tocs[0].matchAll(/<a href="#([^"]+)">([^<]*)<\/a>/g)];
+    const h2s = [...article.matchAll(/<h2 id="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/g)];
+    assert.equal((article.match(/<h2[\s>]/g) || []).length, h2s.length, `${path} every h2 has an id`);
+    assert.deepEqual(links.map(match => match[1]), h2s.map(match => match[1]), `${path} TOC lists every h2, in order`);
+    assert.deepEqual(links.map(match => match[1]), sections, path);
+    for (const [, id] of links) assert.equal((html.match(new RegExp(`\\sid="${id}"`, 'g')) || []).length, 1, `${path} #${id} resolves to one element`);
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(ids).size, ids.length, `${path} ids stay unique`);
+  }
+});
+
+test('a hub catalog heading never reuses an id from the page copy', () => {
+  const entry = {path: '/hub', template: 'hub', lists: ['guides'], title: 'Hub', description: 'D'};
+  const front = 'title: T\nseo_title: S\nmeta_description: D\ncanonical_url: "https://aurasolve.io/hub"';
+  const hub = buildPage(entry, `---\n${front}\n---\n# Heading\n\nIntro.\n\n## Guides\n\nA.\n\n<!-- catalog -->\n\n## Two\n\nB.\n\n## Three\n\nC.\n`);
+  const small = {categories: [{id: 'guides', title: 'Guides', description: 'D'}], entries: [{path: '/a-page', template: 'landing', category: 'guides', title: 'A', description: 'D'}], pages: []};
+  const html = renderPage(hub, small, []);
+  const ids = [...html.matchAll(/<h2 id="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(ids.slice(0, 4), ['guides', 'guides-1', 'two', 'three']);
+  assert.ok(html.includes('aria-labelledby="guides-1"'));
+  assert.ok(html.includes('<a href="#guides-1">Guides</a>'));
+});
+
+test('the hubs are CollectionPages with an ItemList of their indexable entries and no /tools/* URLs', async t => {
+  const get = await start(t);
+  const locs = new Set(sitemapLocs(await (await get('/sitemap.xml')).text()));
+  for (const path of ['/tools', '/compare']) {
+    const html = await (await get(path)).text();
+    const ld = jsonLd(html);
+    assert.ok(!ld.some(entry => entry['@type'] === 'WebPage'), `${path} is not a plain WebPage`);
+    const collection = ld.find(entry => entry['@type'] === 'CollectionPage');
+    assert.equal(collection['@id'], `https://aurasolve.io${path}#webpage`);
+    const list = collection.mainEntity;
+    assert.equal(list['@type'], 'ItemList');
+    assert.equal(list.numberOfItems, list.itemListElement.length);
+    assert.ok(list.numberOfItems > 0, path);
+    const urls = list.itemListElement.map(item => item.url);
+    assert.deepEqual(list.itemListElement.map(item => item.position), urls.map((_, index) => index + 1), `${path} positions are 1-based and in order`);
+    assert.equal(new Set(urls).size, urls.length, `${path} has no duplicate items`);
+    assert.equal(urls.filter(url => url.includes('/tools/')).length, 0, `${path} ItemList has zero /tools/* URLs`);
+    const hub = catalog.pages.find(entry => entry.path === path);
+    for (const item of list.itemListElement) {
+      assert.equal(item['@type'], 'ListItem');
+      const itemPath = item.url.replace('https://aurasolve.io', '');
+      const entry = catalog.pages.find(candidate => candidate.path === itemPath);
+      assert.ok(entry && hub.lists.includes(entry.category), `${path} lists ${itemPath} from its own categories`);
+      assert.equal(item.name, entry.title);
+      assert.ok(!['hub', 'tool'].includes(entry.template) && entry.indexable !== false, `${itemPath} is indexable content`);
+      assert.ok(locs.has(itemPath), `${itemPath} is in the sitemap`);
+      assert.ok(html.includes(`<li class="tool-card"><a href="${itemPath}">`), `${itemPath} is a visible card`);
+    }
+    const order = catalog.pages.map(entry => entry.path);
+    const paths = urls.map(url => url.replace('https://aurasolve.io', ''));
+    assert.deepEqual([...paths].sort((a, b) => order.indexOf(a) - order.indexOf(b)), paths, `${path} keeps catalog order`);
+  }
+  const compare = jsonLd(await (await get('/compare')).text()).find(entry => entry['@type'] === 'CollectionPage').mainEntity.itemListElement.map(item => item.url.replace('https://aurasolve.io', ''));
+  assert.deepEqual(compare, [...catalog.pages.filter(entry => entry.category === 'compare').map(entry => entry.path)]);
+  const tools = jsonLd(await (await get('/tools')).text()).find(entry => entry['@type'] === 'CollectionPage').mainEntity.itemListElement.map(item => item.url.replace('https://aurasolve.io', ''));
+  assert.deepEqual(tools, catalog.pages.filter(entry => ['guides', 'compare'].includes(entry.category)).map(entry => entry.path));
+  for (const path of [...KEYWORD_PAGES, ...COMPARE_PAGES, ...TOOL_PAGES]) {
+    const ld = jsonLd(await (await get(path)).text());
+    assert.ok(!ld.some(entry => entry['@type'] === 'CollectionPage' || entry.mainEntity?.['@type'] === 'ItemList'), `${path} has no ItemList`);
+  }
+});
+
+test('hub ItemLists leave out tool pages, noindex pages, hubs, duplicates and links to unpublished posts', () => {
+  const pages = loadPages(pagesDir);
+  const tools = pages.pages.find(entry => entry.path === '/tools');
+  const flipped = pages.pages.map(entry => entry.path === '/tools/ai-math-solver' || entry.path === '/compare/solvely' ? {...entry, indexable: entry.path === '/tools/ai-math-solver'} : entry);
+  const entries = [
+    ...pages.entries.map(entry => entry.path === '/compare/solvely' ? {...entry, indexable: false} : entry),
+    {path: '/blog/aurasolve-vs-cheatmate', template: 'link', category: 'compare', title: 'Duplicate', description: 'D'},
+    {path: '/blog/draft-post', template: 'link', category: 'compare', title: 'Draft', description: 'D'},
+    {path: '/blog/sample-post', template: 'link', category: 'compare', title: 'Sample', description: 'D'},
+    {path: '/blog/cross-post', template: 'link', category: 'compare', title: 'Cross-post', description: 'D'},
+    {path: '/blog/missing-post', template: 'link', category: 'compare', title: 'Missing', description: 'D'},
+    {path: '/tools/some-link', template: 'link', category: 'tools', title: 'Tool link', description: 'D'},
+  ];
+  const posts = [
+    {url: '/blog/aurasolve-vs-cheatmate'},
+    {url: '/blog/draft-post', draft: true},
+    {url: '/blog/sample-post', sample: true},
+    {url: '/blog/cross-post', canonical: 'https://example.com/post'},
+    {url: '/tools/some-link'},
+  ];
+  const items = hubItems(tools, {...pages, pages: flipped, entries}, posts).map(entry => entry.path);
+  assert.deepEqual(items, [...KEYWORD_PAGES, '/blog/aurasolve-vs-cheatmate', '/compare/cheatbro', '/compare/apex-vision']);
+  assert.ok(!items.some(path => path.startsWith('/tools/')), 'even a flipped or linked /tools/* URL stays out');
+  assert.deepEqual(hubItems(pages.pages.find(entry => entry.path === '/canvas-quiz-helper'), pages, posts), [], 'only hubs have items');
+});
+
+test('Add to Chrome buttons on content pages carry a GA4 link_location', async t => {
+  const get = await start(t);
+  const link = location => new RegExp(`<a class="btn btn-primary" href="${STORE}" target="_blank" rel="noopener" data-link-location="${location}">[\\s\\S]*?Add to Chrome</a>`);
+  const bottom = `<a class="btn btn-ghost btn-lg" href="${STORE}" target="_blank" rel="noopener" data-link-location="page_bottom_cta">Add to Chrome</a>`;
+  for (const {path, template} of served) {
+    const html = await (await get(path)).text();
+    const install = html.match(/<aside class="post-install"[\s\S]*?<\/aside>/);
+    if (template === 'tool') {
+      assert.equal(install, null, path);
+      assert.match(html.match(/<section class="post-install solver-slot"[\s\S]*?<\/section>/)[0], link('page_solver_slot'), `${path} solver slot`);
+      assert.doesNotMatch(html, /page_install_bar/, path);
+    } else {
+      assert.match(install[0], link('page_install_bar'), `${path} install bar`);
+      assert.doesNotMatch(html, /page_solver_slot/, path);
+    }
+    assert.ok(html.match(/<section class="cta post-cta">[\s\S]*?<\/section>/)[0].includes(bottom), `${path} bottom CTA`);
+    assert.ok(html.includes('<a class="btn btn-primary btn-lg" href="/start" data-start><span data-start-label>Get started</span>'), `${path} keeps the Get started button`);
+  }
+  const analytics = await readFile(fileURLToPath(new URL('../docs/analytics.js', import.meta.url)), 'utf8');
+  assert.match(analytics, /link\.dataset\.linkLocation \|\|/, 'analytics.js reports data-link-location first');
 });
 
 test('Related pages follows the catalog: noindex pages drop out and new pages appear', () => {
