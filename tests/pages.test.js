@@ -372,7 +372,7 @@ test('/tools links the Question AI and Answer AI extension posts with plain link
   for (const path of ['/blog/question-ai-extension', '/blog/answer-ai-extension']) assert.equal((await get(path)).status, 200, path);
 });
 
-test('/ai-homework-helper and /canvas-quiz-helper serve the Dec 14 refresh', async t => {
+test('/ai-homework-helper serves the Dec 14 refresh', async t => {
   const get = await start(t);
   const refreshed = {
     '/ai-homework-helper': {
@@ -382,14 +382,6 @@ test('/ai-homework-helper and /canvas-quiz-helper serve the Dec 14 refresh', asy
       sections: ['A free AI extension that answers questions where you are', 'Good to know'],
       firstFaq: 'Is there a free AI extension that answers homework questions?',
       links: ['/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/ai-extension-that-answers-questions-on-screen'],
-    },
-    '/canvas-quiz-helper': {
-      title: 'Canvas Quiz Solver Extension: Free AI Answers | AuraSolve',
-      description: 'Free Canvas AI extension for classic quizzes: highlight a question and get the answer filled in with steps. Free daily allowance, no card. Pro $8.99/week.',
-      h1: 'Canvas Quiz Helper: AI Answers With Steps, Right on the Quiz Page',
-      sections: ['The Canvas AI extension that works on the quiz page', 'Good to know'],
-      firstFaq: 'What&#39;s the best free Canvas quiz solver extension?',
-      links: ['/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/canvas-classic-vs-new-quizzes'],
     },
   };
   for (const [path, want] of Object.entries(refreshed)) {
@@ -419,6 +411,34 @@ test('/ai-homework-helper and /canvas-quiz-helper serve the Dec 14 refresh', asy
   assert.ok(homework.includes('Paid tiers; Mastermind is $19.99/month'), 'Apex Vision paid cell shows the Mastermind price');
   const xml = await (await get('/sitemap.xml')).text();
   for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-14</lastmod>`), `${path} sitemap lastmod`);
+});
+
+test('/canvas-quiz-helper serves the Dec 21 refresh', async t => {
+  const get = await start(t);
+  const path = '/canvas-quiz-helper';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.equal(tag(html, /<title>([^<]+)<\/title>/), 'Canvas Quiz Solver: Free AI Canvas Quiz Answers | AuraSolve');
+  assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), 'Free Canvas quiz solver extension for classic quizzes: highlight a question to get Canvas quiz answers filled in with steps. Free daily allowance, no card.');
+  assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), 'Canvas Quiz Solver &amp; Helper: Free AI Answers With Steps on the Quiz Page');
+  assert.ok(html.includes('>A Canvas quiz solver built for the quiz page</h2>'), 'keyword section');
+  assert.match(html, /AuraSolve \(also searched as Aura Solve\)/);
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above/i);
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  assert.doesNotMatch(prose + tag(html, /<meta name="description" content="([^"]+)">/), /10 (?:free )?questions/i, 'copy no longer prints a daily number');
+  assert.ok(prose.includes('Free daily allowance, no card needed'), 'table uses the free daily allowance wording');
+  assert.ok(html.includes('Add AuraSolve to Chrome and start on a free daily allowance, no card needed.'), 'closing call to action');
+  assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\//, 'internal links are relative');
+  for (const link of ['/blog/canvas-quiz-loader', '/blog/question-ai-extension', '/blog/canvas-classic-vs-new-quizzes', '/blog/free-ai-quiz-solver-extension']) assert.ok(prose.includes(`href="${link}"`), `links ${link}`);
+  const ld = jsonLd(html);
+  assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1);
+  assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-21');
+  const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
+  assert.equal(questions[0], "What's the best free Canvas quiz solver extension?");
+  assert.ok(questions.includes('How do I get Canvas quiz answers with steps without leaving the page?'), 'new FAQ');
+  const xml = await (await get('/sitemap.xml')).text();
+  assert.match(xml, /<loc>https:\/\/aurasolve\.io\/canvas-quiz-helper<\/loc>\s*<lastmod>2026-12-21<\/lastmod>/);
 });
 
 test('/google-forms-answer-extension serves the Dec 15 refresh', async t => {

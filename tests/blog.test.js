@@ -319,7 +319,7 @@ test('the Canvas Classic vs New Quizzes post is published with its Dec 16 SEO ti
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const helper = await (await get('/canvas-quiz-helper')).text();
-  assert.ok(helper.includes(`<a href="${path}">Not sure which one you have?</a> Check with your instructor.`), '/canvas-quiz-helper links the post from its classic/new line');
+  assert.ok(helper.includes(`Not sure which one you have? Our guide to <a href="${path}">Canvas Classic vs New Quizzes</a> shows how to tell`), '/canvas-quiz-helper links the post from its classic/new line');
   const related = helper.slice(helper.indexOf('<section class="guide-links related-pages"'));
   assert.ok(related.includes(`<a href="${path}">`), '/canvas-quiz-helper Related pages lists the post');
   const tools = await (await get('/tools')).text();
@@ -538,13 +538,13 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
   const path = '/blog/ai-extension-that-answers-questions-on-screen';
   const url = `https://aurasolve.io${path}`;
   const title = 'AI Extensions That Answer Questions on Your Screen (2026): Free and Paid Compared';
-  const description = 'Compare AI Chrome extensions that answer questions on your screen: screenshot vs page-text tools, free limits and prices. Vendor pages checked Dec 2026.';
+  const description = 'Compare AI Chrome extensions that answer questions on screen: page-text vs screenshot tools, free plans, and prices. Start AuraSolve free—no card needed.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/ai-extension-that-answers-questions-on-screen/hero-ai-extension-answers-questions-on-screen.jpg';
   for (const tag of [
-    '<title>AI Extensions That Answer Questions on Screen (2026)</title>',
+    '<title>AI Extension That Answers Questions on Screen (2026)</title>',
     `<meta name="description" content="${description}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
@@ -553,7 +553,8 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.doesNotMatch(html, /\$0\.99|first week/i);
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above|10 (?:free )?questions/i);
+  assert.match(html, /AuraSolve \(also searched as Aura Solve\)/);
 
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
@@ -581,18 +582,21 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-13');
-  assert.equal(posting.dateModified, '2026-12-13');
+  assert.equal(posting.dateModified, '2026-12-21');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
-  assert.equal(faq.mainEntity.length, 7);
+  assert.equal(faq.mainEntity.length, 8);
+  assert.ok(faq.mainEntity.some(question => question.name === 'How does an AI screen reader answer questions on screen?'), 'FAQ answers the screen reader query');
   for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name.replace(/'/g, '&#39;')}</h3>`), question.name);
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-13</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-21</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+  assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\//, 'internal links are relative');
+  for (const link of ['/canvas-quiz-helper', '/blog/question-ai-extension', '/blog/answer-ai-extension']) assert.ok(prose.includes(`href="${link}"`), `links ${link}`);
 
   const compare = await (await get('/compare')).text();
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
@@ -765,7 +769,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   const related = (await (await get('/compare/solvely')).text()).split('<section class="guide-links related-pages"')[1];
   assert.ok(related.includes(`<a href="${path}">`), '/compare/solvely Related pages lists the post');
   const helper = await (await get('/canvas-quiz-helper')).text();
-  assert.ok(helper.includes(`<p>Using Canvas Quiz Loader? See <a href="${path}">`), '/canvas-quiz-helper links the post');
+  assert.ok(helper.includes(`<a href="${path}">Canvas Quiz Loader</a>`), '/canvas-quiz-helper links the post');
   for (const page of ['/blog/canvas-classic-vs-new-quizzes', '/quiz-solver-extension']) {
     const res = await get(page);
     assert.equal(res.status, 200, page);
