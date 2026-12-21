@@ -16,6 +16,7 @@ AuraSolve is a Chrome extension that fills supported answers on Canvas classic q
 
 - **Know your platform?** Start with its guide: the [Canvas quiz helper](/canvas-quiz-helper), the [Google Forms answer extension](/google-forms-answer-extension) or [Pearson MyLab answers](/mylab-answers). Each one covers what AuraSolve does on that site, how to set it up in three steps, and the questions students ask most.
 - **Comparing tools?** The [comparison hub](/compare) puts AuraSolve, CheatMate, CheatBro, Solvely and Apex Vision AI side by side, with the date each price was checked. Every comparison also says when the other tool is the better fit.
+- **Checking a look-alike brand?** Read the [Question AI extension](/blog/question-ai-extension) review or the [Answer AI extension comparison](/blog/answer-ai-extension).
 - **Working on one subject?** The subject pages show a worked example with every step. They don't have a solver box yet, so to solve your own question, open your quiz and use AuraSolve there.
 
 ## Frequently asked questions
