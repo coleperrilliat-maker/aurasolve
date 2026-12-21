@@ -755,7 +755,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/gauth-ai-chrome-extension', '/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/quizard-extension', '/blog/gauth-ai-chrome-extension', '/blog/can-pearson-mylab-detect-ai']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-15</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -844,7 +844,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/gauth-ai-chrome-extension', '/blog/can-pearson-mylab-detect-ai', '/blog/question-ai-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/quizard-extension', '/blog/gauth-ai-chrome-extension', '/blog/can-pearson-mylab-detect-ai']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1148,7 +1148,7 @@ test('the Pearson MyLab detection post is published with its SEO tags, images, s
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Gauth post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Quizard and Gauth posts');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-19</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1249,10 +1249,117 @@ test('the Gauth AI Chrome extension post is published with its SEO tags, images,
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Quizard post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-20</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 29, 'sitemap lists 29 URLs');
+  assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+});
+
+test('the Quizard extension post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/quizard-extension';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Quizard Extension (2026): Chrome Features, Free Limits, Pricing, "Not Working" Fixes, and an On-Page Alternative';
+  const seoTitle = 'Quizard Extension (2026): Free Limits, Pricing, Not Working?';
+  const description = 'Quizard extension explained (Dec 2026): what it does, free limits, US App Store prices, not-working checks, Quizard vs Quizzard, and alternatives compared.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const hero = 'https://aurasolve.io/blog/images/quizard-extension/hero-quizard-extension.jpg';
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title.replaceAll('"', '&quot;')}</h1>`,
+    `<meta property="og:title" content="${title.replaceAll('"', '&quot;')}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('<strong>AuraSolve makes one of the tools compared on this page</strong>'), 'disclosure line');
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve) is a Chrome extension built for practice'), 'brand spelling line');
+  assert.ok(prose.includes('The Quizard extension is <strong>Quizard AI - Homework Tutor</strong>'), 'short answer');
+  assert.ok(prose.includes('&quot;Quizzard&quot; with two z&#39;s is a different extension that searches public Quizlet study sets.'), 'Quizard and Quizzard are told apart');
+  assert.doesNotMatch(prose, /Quizzzard|Quizzard AI/, 'no misspelled product names');
+  assert.ok(prose.includes('A free daily allowance, no card needed; no API key'), 'table uses the free daily allowance wording');
+  assert.ok(prose.includes('<td>Unlimited answers weekly</td>\n<td>$6.99</td>'), 'pricing table lists the US App Store weekly price');
+  assert.ok(prose.includes('start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  assert.doesNotMatch(prose, /href="\/quiz-solver-extension"/);
+  for (const href of ['/blog/question-ai-extension', '/blog/gauth-ai-chrome-extension', '/canvas-quiz-helper', '/blog/best-ai-quiz-solver-extensions', '/blog/are-ai-homework-extensions-safe', '/blog/free-ai-quiz-solver-extension', '/install', '/']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+  }
+  for (const source of [
+    '<a href="https://chromewebstore.google.com/detail/quizard-ai-homework-tutor/kfnboibnjcpldbmeielppdepcpliogeb" rel="noopener">',
+    '<a href="https://extension.quizard.ai/" rel="noopener">',
+    '<a href="https://apps.apple.com/us/app/quizard-ai-homework-helper/id1667996582" rel="noopener">',
+    '<a href="https://chromewebstore.google.com/detail/quizzard/oidgiplmcfbadgmofhjicgonldhkbooe" rel="noopener">',
+    '<a href="https://quizzardapp.com/home" rel="noopener">',
+    '<a href="https://apexvision.ai/pricing" rel="noopener">Apex Vision AI pricing</a>',
+  ]) assert.ok(prose.includes(source), source);
+  for (const tool of ['Quizard AI', 'AuraSolve', 'Question\\.AI', 'Apex Vision AI', 'Quizzard']) {
+    assert.match(prose, new RegExp(`<td><strong>${tool}</strong>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/quizard-extension\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-quizard-extension.jpg', 'quizard-vs-quizzard.jpg', 'extension-troubleshooting.jpg']);
+  assert.equal(prose.split('hero-quizard-extension.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  for (const src of local) {
+    assert.match(images.find(img => img.includes(src)), /alt="Illustration of [^"]+"/);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('quizard-vs-quizzard-which-extension-did-you-mean', 'quizard-vs-quizzard.jpg'), 'Quizard vs Quizzard image sits under its heading');
+  assert.ok(under('quizard-extension-not-working-quick-checks', 'extension-troubleshooting.jpg'), 'troubleshooting image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-21');
+  assert.equal(posting.dateModified, '2026-12-21');
+  assert.equal(posting.description, description);
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'What is the Quizard extension?',
+    'Is Quizard the same as Quizzard?',
+    'Is the Quizard extension free?',
+    'Why is my Quizard extension not working?',
+    'Is there a Quizard extension for Firefox?',
+    'What is a good alternative to the Quizard extension for Canvas, Google Forms, or MyLab?',
+  ]);
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-21</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 30, 'sitemap lists 30 URLs');
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
