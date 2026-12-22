@@ -5,7 +5,7 @@ import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseFrontmatter, buildPost, loadAllPosts, parseSchema, renderPost} from '../server/blog.js';
+import {parseFrontmatter, buildPost, loadAllPosts, parseSchema, renderPost, relatedPosts} from '../server/blog.js';
 import {createServer} from '../server/index.js';
 
 const post = (fields, body = 'Some body text for the post.') => `---\n${fields}\n---\n\n${body}\n`;
@@ -1784,4 +1784,56 @@ test('/blog/undetectable-google-forms-canvas-extensions serves the Dec 18 refres
 
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-18</lastmod>`));
+});
+
+const relatedFixture = (slug, date, tags = ['Comparisons', 'Chrome extensions'], title = slug) => ({slug, title, date, tags: tags.map(name => ({name, slug: name.toLowerCase().replace(/\s+/g, '-')}))});
+
+test('Keep reading links rotate across the library instead of piling onto the newest posts', () => {
+  for (const tags of [['Comparisons', 'Chrome extensions'], []]) {
+    const posts = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'].map((slug, i) => relatedFixture(`${slug}-tool`, `2026-12-${String(20 - i).padStart(2, '0')}`, tags));
+    const inbound = Object.fromEntries(posts.map(entry => [entry.slug, 0]));
+    for (const source of posts) {
+      const picks = relatedPosts(source, posts).map(entry => entry.slug);
+      assert.equal(picks.length, 3);
+      assert.equal(new Set(picks).size, 3, `${source.slug} has no duplicate cards`);
+      assert.ok(!picks.includes(source.slug), `${source.slug} does not link to itself`);
+      assert.deepEqual(relatedPosts(source, [...posts].reverse()).map(entry => entry.slug), picks, 'order of the input does not change the picks');
+      for (const slug of picks) inbound[slug]++;
+    }
+    for (const [slug, count] of Object.entries(inbound)) assert.equal(count, 3, `${slug} gets an even share of Keep reading links`);
+  }
+});
+
+test('Keep reading prefers shared tags first, then shared topic words in the title or slug', () => {
+  const canvas = relatedFixture('canvas-quiz-loader', '2026-12-01', ['Guides'], 'Canvas Quiz Loader (2026): Does It Still Work?');
+  const posts = [
+    relatedFixture('newest-unrelated', '2026-12-20', ['Guides'], 'Newest Unrelated Extension'),
+    relatedFixture('newer-unrelated', '2026-12-19', ['Guides'], 'Newer Unrelated Extension'),
+    relatedFixture('tag-match', '2026-12-18', ['Guides', 'Chrome extensions'], 'Something Else Entirely'),
+    relatedFixture('can-pearson-mylab-detect-ai', '2026-12-10', ['Guides'], 'Can Pearson MyLab Detect AI?'),
+    relatedFixture('undetectable-google-forms-canvas-extensions', '2026-12-05', ['Guides'], 'Undetectable Google Forms or Canvas Extension'),
+    relatedFixture('canvas-classic-vs-new-quizzes', '2026-12-03', ['Guides'], 'Canvas Classic vs New Quizzes'),
+    canvas,
+  ];
+  assert.deepEqual(relatedPosts(canvas, posts).map(entry => entry.slug), ['undetectable-google-forms-canvas-extensions', 'canvas-classic-vs-new-quizzes', 'newest-unrelated'], 'topical canvas posts outrank newer unrelated posts');
+  const forms = relatedFixture('google-forms-guide', '2026-11-01', ['Guides'], 'Google Forms Guide');
+  assert.equal(relatedPosts(forms, [...posts, forms])[0].slug, 'undetectable-google-forms-canvas-extensions');
+  const pearson = relatedFixture('pearson-mylab-tips', '2026-11-02', ['Guides'], 'Pearson MyLab Tips');
+  assert.equal(relatedPosts(pearson, [...posts, pearson])[0].slug, 'can-pearson-mylab-detect-ai');
+  const tagged = relatedFixture('tagged-source', '2026-11-03', ['Guides', 'Chrome extensions'], 'Canvas tagged source');
+  assert.equal(relatedPosts(tagged, [...posts, tagged])[0].slug, 'tag-match', 'shared tag count still outranks shared topic words');
+});
+
+test('every real blog post gets 3 distinct Keep reading cards, never itself', async () => {
+  const {posts} = await loadAllPosts();
+  const live = posts.filter(entry => !entry.draft);
+  for (const source of live) {
+    const html = renderPost(source, live);
+    const section = html.slice(html.indexOf('<section class="related"'), html.indexOf('</section>', html.indexOf('<section class="related"')));
+    const links = [...section.matchAll(/href="\/blog\/([a-z0-9-]+)"/g)].map(match => match[1]);
+    assert.equal(links.length, 3, `${source.slug} shows 3 cards`);
+    assert.equal(new Set(links).size, 3, `${source.slug} has no duplicate cards`);
+    assert.ok(!links.includes(source.slug), `${source.slug} does not link to itself`);
+    for (const slug of links) assert.ok(live.some(entry => entry.slug === slug), `${source.slug} links to a real post ${slug}`);
+  }
 });

@@ -402,12 +402,29 @@ function indexable(post) {
   return !post.draft && !post.sample && !post.canonical;
 }
 
-function relatedPosts(post, posts, limit = 3) {
+const GENERIC_TERMS = new Set(["aurasolve", "ai", "vs", "extension", "extensions", "chrome", "free", "best", "quiz", "homework", "solver", "helper", "answer", "answers", "how", "to", "for", "with", "and", "the", "in", "on", "of", "can", "are", "a", "an", "that", "screen", "questions", "is", "it", "or", "there", "what", "which", "does", "do", "you", "your", "have", "each", "use", "not"]);
+
+function topicTerms(post) {
+  return new Set(`${post.slug} ${post.title}`.toLowerCase().match(/[a-z0-9]+/g)?.filter(term => !GENERIC_TERMS.has(term) && !/^\d+$/.test(term)) ?? []);
+}
+
+// Ties rotate from the post's own position instead of falling to the newest posts, so
+// "Keep reading" links spread across the whole library. Deterministic: same input, same HTML.
+export function relatedPosts(post, posts, limit = 3) {
+  const ordered = [...posts].sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+  const n = ordered.length;
+  const self = ordered.findIndex(other => other.slug === post.slug);
   const tags = new Set(post.tags.map(tag => tag.slug));
-  return posts
-    .filter(other => other.slug !== post.slug)
-    .map(other => ({other, shared: other.tags.filter(tag => tags.has(tag.slug)).length}))
-    .sort((a, b) => b.shared - a.shared || b.other.date.localeCompare(a.other.date))
+  const terms = topicTerms(post);
+  return ordered
+    .map((other, index) => ({
+      other,
+      shared: other.tags.filter(tag => tags.has(tag.slug)).length,
+      overlap: [...topicTerms(other)].filter(term => terms.has(term)).length,
+      offset: self < 0 ? index : (index - self + n) % n,
+    }))
+    .filter(entry => entry.other.slug !== post.slug)
+    .sort((a, b) => b.shared - a.shared || b.overlap - a.overlap || a.offset - b.offset)
     .slice(0, limit)
     .map(entry => entry.other);
 }
