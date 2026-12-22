@@ -616,13 +616,13 @@ test('the best free AI quiz solver post is published with its SEO tags, images, 
   const path = '/blog/free-ai-quiz-solver-extension';
   const url = `https://aurasolve.io${path}`;
   const title = 'Best Free AI Quiz Solver (2026): What Each Free Plan Really Gives You';
-  const description = 'Which AI quiz solvers are really free? Daily limits, card rules and prices for AuraSolve, Solvely, QuizAce, FastSolve and more, checked Dec 2026.';
+  const description = 'Which AI quiz solvers are actually free with no card? Compare daily limits, hidden caps, and weekly prices for AuraSolve, Solvely, FastSolve, and QuizAce.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/free-ai-quiz-solver-extension/hero-free-ai-quiz-solver-limits.jpg';
   for (const tag of [
-    '<title>Best Free AI Quiz Solver (2026): Limits Compared</title>',
+    '<title>Best Free AI Quiz Solver (2026): Real Limits, No-Card Picks</title>',
     `<meta name="description" content="${description}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
@@ -631,12 +631,18 @@ test('the best free AI quiz solver post is published with its SEO tags, images, 
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.doesNotMatch(html, /\$0\.99|first week|solver above/i);
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above|10 questions a day|10 free questions/i);
 
   const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
   assert.doesNotMatch(prose, /10 (?:free )?questions a day|10\/day|70 a week|AuraSolve's 70/i, 'no unconfirmed AuraSolve daily number');
   assert.ok(prose.includes('$3.99 intro week, then $8.99/week'), 'table shows Solvely\'s intro-week price');
-  assert.ok(prose.includes('Add AuraSolve to Chrome and start free, no card needed.'), 'closing call to action');
+  assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve)'), 'brand variant in the disclosure');
+  assert.ok(prose.includes('checked Dec 22, 2026'), 'Dec 22 refresh date in the disclosure');
+  assert.ok(prose.includes('$11.99/month Pro'), 'Ask Screen Pro price from the Dec 22 check');
+  assert.ok(prose.includes('No card required for free plan; trials need a card'), 'StudyOutlaws free plan card rule from the Dec 22 check');
+  assert.match(prose, /<td><strong>AuraSolve<\/strong><\/td>\s*<td><strong>Free daily allowance, number not stated<\/strong><\/td>/, 'weekly table states no AuraSolve number');
+  assert.deepEqual([...prose.matchAll(/<a href="\/canvas-quiz-helper">([^<]+)<\/a>/g)].map(match => match[1]), ['Canvas quiz solver']);
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links are relative');
 
   const images = html.match(/<img\b[^>]*>/g);
@@ -664,7 +670,7 @@ test('the best free AI quiz solver post is published with its SEO tags, images, 
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-14');
-  assert.equal(posting.dateModified, '2026-12-14');
+  assert.equal(posting.dateModified, '2026-12-22');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
@@ -674,7 +680,7 @@ test('the best free AI quiz solver post is published with its SEO tags, images, 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-14</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const compare = await (await get('/compare')).text();
@@ -700,13 +706,13 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   const path = '/blog/canvas-quiz-loader';
   const url = `https://aurasolve.io${path}`;
   const title = 'Canvas Quiz Loader (2026): Does It Still Work, Is It Safe, and What to Use Instead';
-  const description = 'What Canvas Quiz Loader does, why it&#39;s not working, whether it&#39;s safe, and what to use on a first attempt. Version 0.6.0 checked Dec 2026.';
+  const description = 'Does the Canvas Quiz Loader extension still work? See v0.6.0 fixes, safety notes, and free AI options for first attempts. Checked Dec 22, 2026.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/canvas-quiz-loader/hero-canvas-quiz-loader.jpg';
   for (const tag of [
-    '<title>Canvas Quiz Loader (2026): Not Working? Safe? Fixes</title>',
+    '<title>Canvas Quiz Loader Extension (2026): Fixes, Safety and Alt</title>',
     `<meta name="description" content="${description}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
@@ -715,13 +721,17 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.doesNotMatch(html, /\$0\.99|first week|solver above/i);
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above|10 questions a day|10 free questions/i);
 
   const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
   assert.doesNotMatch(prose, /10 (?:free )?questions a day|10\/day/i, 'no AuraSolve daily number');
   assert.ok(prose.includes('a free daily allowance, no card needed'), 'free plan wording');
   assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links are relative');
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve)'), 'brand variant in the disclosure');
+  assert.ok(prose.includes('checked Dec 22, 2026'), 'Dec 22 refresh date in the disclosure');
+  assert.ok(prose.includes('40K users'), 'user count from the Dec 22 check');
+  assert.deepEqual([...prose.matchAll(/<a href="\/canvas-quiz-helper">([^<]+)<\/a>/g)].map(match => match[1]), ['Canvas quiz solver', 'Canvas quiz solver']);
 
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
@@ -748,7 +758,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-15');
-  assert.equal(posting.dateModified, '2026-12-15');
+  assert.equal(posting.dateModified, '2026-12-22');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
@@ -761,7 +771,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
   assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/photomath-extension', '/blog/quizard-extension', '/blog/gauth-ai-chrome-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-15</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const compare = await (await get('/compare')).text();
