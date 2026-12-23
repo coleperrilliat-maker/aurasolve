@@ -1007,3 +1007,21 @@ test('/compare/apex-vision serves the Dec 18 refresh', async t => {
   const xml = await (await get('/sitemap.xml')).text();
   assert.match(xml, /<loc>https:\/\/aurasolve\.io\/compare\/apex-vision<\/loc>\s*<lastmod>2026-12-18<\/lastmod>/, 'sitemap lastmod');
 });
+
+test('comparison tables sit in a labelled scroll region and never contain the inline card', async t => {
+  const get = await start(t);
+  for (const path of ['/compare', '/compare/solvely', '/blog/aurasolve-vs-cheatmate']) {
+    const prose = pageProse(await (await get(path)).text());
+    const tables = (prose.match(/<table>/g) || []).length;
+    assert.ok(tables >= 1, `${path} has a table`);
+    assert.equal((prose.match(/<\/table>/g) || []).length, tables, `${path} closes every table`);
+    const wraps = [...prose.matchAll(/<div class="table-wrap" role="region" aria-label="([^"]+)" tabindex="0">\n<table>[\s\S]*?<\/table>\n<\/div>/g)];
+    assert.equal(wraps.length, tables, `${path} wraps every table`);
+    for (const [wrap, label] of wraps) {
+      assert.ok(!/[<>]/.test(label), `${path} table label is plain text`);
+      assert.ok(!wrap.includes('inline-cta'), `${path} inline card is not inside a table`);
+    }
+    const at = prose.indexOf('<aside class="inline-cta"');
+    if (at >= 0) assert.deepEqual(openAt(prose, at), [], `${path} card is not inside a table`);
+  }
+});

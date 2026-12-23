@@ -5,7 +5,7 @@ import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseFrontmatter, buildPost, loadAllPosts, parseSchema, renderPost, relatedPosts} from '../server/blog.js';
+import {parseFrontmatter, buildPost, loadAllPosts, parseSchema, renderMarkdown, renderPost, relatedPosts} from '../server/blog.js';
 import {createServer} from '../server/index.js';
 
 const post = (fields, body = 'Some body text for the post.') => `---\n${fields}\n---\n\n${body}\n`;
@@ -1947,4 +1947,15 @@ test('every real blog post gets 3 distinct Keep reading cards, never itself', as
     assert.ok(!links.includes(source.slug), `${source.slug} does not link to itself`);
     for (const slug of links) assert.ok(live.some(entry => entry.slug === slug), `${source.slug} links to a real post ${slug}`);
   }
+});
+
+test('Markdown tables render in a labelled, focusable scroll region named after the heading above them', () => {
+  const html = renderMarkdown('| A | B |\n|:--|--:|\n| [x](/y) & <i> | **z** |\n\n## Plans & "prices"\n\nText.\n\n| C |\n|---|\n| d |\n\n### Weekly *cost*\n\n| E |\n|---|\n| f |\n');
+  const wraps = [...html.matchAll(/<div class="table-wrap" role="region" aria-label="([^"]*)" tabindex="0">\n<table>[\s\S]*?<\/table>\n<\/div>/g)];
+  assert.equal(wraps.length, 3, 'every table is wrapped');
+  assert.equal((html.match(/<table>/g) || []).length, 3, 'the literal <table> tag is kept');
+  assert.deepEqual(wraps.map(match => match[1]), ['Table', 'Plans &amp; &quot;prices&quot;', 'Weekly cost'], 'labels come from the latest heading, escaped, or fall back to "Table"');
+  assert.match(wraps[0][0], /<th align="left">A<\/th>\n<th align="right">B<\/th>/, 'alignments are kept');
+  assert.match(wraps[0][0], /<td align="left"><a href="\/y">x<\/a> &amp; <i><\/td>\n<td align="right"><strong>z<\/strong><\/td>/, 'inline links and formatting are kept');
+  assert.match(renderMarkdown('| C |\n|---|\n| d |'), /aria-label="Table"/, 'heading state does not leak between calls');
 });
