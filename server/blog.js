@@ -5,7 +5,7 @@ import {readFileSync, statSync} from "node:fs";
 import {access, readdir, readFile, stat} from "node:fs/promises";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
-import {Marked} from "marked";
+import {Marked, Renderer} from "marked";
 import {renderFooterGuides, renderGuidesBlock, renderHomeGuides} from "./guides.js";
 
 const docsRoot = nodePath.resolve(fileURLToPath(new URL("../docs/", import.meta.url)));
@@ -156,12 +156,14 @@ export function sizeAttrs(src) {
 
 export function renderMarkdown(body) {
   const ids = new Map();
+  let lastHeading = "";
   const marked = new Marked({gfm: true});
   marked.use({
     renderer: {
       heading({tokens, depth}) {
         const html = this.parser.parseInline(tokens);
-        const base = slugify(plainText(html)) || "section";
+        lastHeading = plainText(html);
+        const base = slugify(lastHeading) || "section";
         const count = ids.get(base) || 0;
         ids.set(base, count + 1);
         const id = count ? `${base}-${count}` : base;
@@ -176,6 +178,10 @@ export function renderMarkdown(body) {
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
         const external = /^https?:\/\//.test(href) && !href.startsWith(siteUrl());
         return `<a href="${escapeHtml(href)}"${titleAttr}${external ? ' rel="noopener"' : ""}>${text}</a>`;
+      },
+      table(token) {
+        const html = Renderer.prototype.table.call(this, token);
+        return `<div class="table-wrap" role="region" aria-label="${escapeHtml(lastHeading || "Table")}" tabindex="0">\n${html}</div>\n`;
       },
     },
   });
