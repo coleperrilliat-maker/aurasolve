@@ -194,21 +194,13 @@ test('the /tools and /compare hubs are built from the catalog', async t => {
   assert.ok(table.includes('<a href="/blog/aurasolve-vs-cheatmate">CheatMate</a>'), 'the CheatMate row links the blog comparison');
 });
 
-// Solvely's verified pricing page says "$3.99 first week", so /compare/solvely may
-// say that and only that; "first week" stays banned everywhere else.
-const SOLVELY_FIRST_WEEK = /\$3\.99 (?:for the |the )?first week/gi;
 test('no page repeats the unsourced CheatMate price', async t => {
   const get = await start(t);
   for (const {path} of served) {
     const html = await (await get(path)).text();
     assert.doesNotMatch(html, /\$0\.99/, path);
     assert.doesNotMatch(html, /\$0\.99[^<]{0,40}first week|first week[^<]{0,40}\$0\.99/i, path);
-    if (path === '/compare/solvely') {
-      assert.match(html, SOLVELY_FIRST_WEEK, `${path} states Solvely's verified first-week price`);
-      assert.doesNotMatch(html.replace(SOLVELY_FIRST_WEEK, ''), /first week/i, `${path} only uses "first week" for Solvely's $3.99 price`);
-    } else {
-      assert.doesNotMatch(html, /first week/i, path);
-    }
+    assert.doesNotMatch(html, /first week/i, path);
   }
 });
 
@@ -221,7 +213,7 @@ function assertNoDailyNumber(html, path) {
   assert.doesNotMatch(html, /solver above/i, path);
 }
 
-test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh, with /compare/solvely on its Dec 16 meta', async t => {
+test('/quiz-solver-extension serves the Dec 12 refresh and /compare/solvely its Dec 23 refresh', async t => {
   const get = await start(t);
   const refreshed = {
     '/quiz-solver-extension': {
@@ -234,13 +226,13 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh, with
       modified: '2026-12-12',
     },
     '/compare/solvely': {
-      title: 'Is Solvely Free? AuraSolve vs Solvely (2026) Compared',
-      description: 'Is Solvely free? Its free tier is limited, and unlimited costs $3.99 for the intro week, then $8.99/week. AuraSolve starts free, no card. Compare both.',
-      h1: 'AuraSolve vs Solvely (2026): Free Plan, Platforms, Which to Pick',
+      title: 'Is Solvely Free? 2026 Pricing and AuraSolve vs Solvely',
+      description: 'Is Solvely free? Starter lists 2 solves; Pro is $3.99 intro week then $8.99/wk, $12.99/mo or $67.99/yr. Compare with AuraSolve&#39;s free daily allowance.',
+      h1: 'AuraSolve vs Solvely (2026): Free Plan, Pricing, Which to Pick',
       sections: ['Is Solvely free? What each free plan gets you'],
-      faq: ['Is Solvely free?', 'How much is Solvely per week?'],
-      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve'],
-      modified: '2026-12-16',
+      faq: ['Is Solvely free?', 'How much does Solvely cost?', 'Does AuraSolve submit for me?'],
+      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve', '/blog/free-ai-quiz-solver-extension', '/blog/are-ai-homework-extensions-safe', '/canvas-quiz-helper'],
+      modified: '2026-12-23',
     },
   };
   for (const [path, want] of Object.entries(refreshed)) {
@@ -267,7 +259,7 @@ test('/quiz-solver-extension and /compare/solvely serve the Dec 12 refresh, with
     assert.doesNotMatch(html, /href="[^"]*\/compare-solvely"/, `${path} doesn't link the 404 /compare-solvely`);
   }
   const solvely = await (await get('/compare/solvely')).text();
-  assert.ok(solvely.includes('$3.99 first week, then $8.99/week'), 'comparison table shows Solvely\'s verified price');
+  assert.ok(solvely.includes('$3.99 intro week, then $8.99/week; or $12.99/month billed monthly; or $67.99/year billed yearly'), 'comparison table shows Solvely\'s Dec 23 prices');
   assert.equal((await get('/compare-solvely')).status, 404, 'the route stays /compare/solvely');
   const xml = await (await get('/sitemap.xml')).text();
   for (const [path, want] of Object.entries(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>${want.modified}</lastmod>`), `${path} sitemap lastmod`);
@@ -824,34 +816,45 @@ test('the footer links /install with the "Install AuraSolve" anchor, except on /
   assert.doesNotMatch(footerLinks(await (await get('/install')).text()), /href="\/install"/, '/install footer does not link to itself');
 });
 
-test('/compare/solvely serves the Dec 16 copy fixes without regressing later fixes', async t => {
+test('/compare/solvely serves the Dec 23 pricing refresh without regressing earlier fixes', async t => {
   const get = await start(t);
   const html = await (await get('/compare/solvely')).text();
   const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
   const description = tag(html, /<meta name="description" content="([^"]+)">/);
+  assert.ok(html.includes('AuraSolve (also searched as Aura Solve)'), 'the intro keeps the spaced brand spelling');
   for (const phrase of [
+    'Its pricing page lists a <strong>Starter tier with 2 solves</strong> (no reset period or card requirement stated)',
+    'Pro is <strong>$3.99 for the intro week, then $8.99/week</strong>, or <strong>$12.99/month</strong>, or <strong>$67.99/year</strong>.',
     'You get <strong>a free daily allowance, no card needed</strong>',
-    '<td><strong>Free daily allowance, no card</strong></td>',
-    '<strong>AuraSolve:</strong> a free daily allowance, no card.',
-    'Unlimited costs $3.99 for the first week, then $8.99 a week. AuraSolve includes a free daily allowance, no card needed.',
-    'AuraSolve Pro is $8.99 a week, with a free daily allowance before you pay anything.',
+    '<td><strong>a free daily allowance, no card needed</strong></td>',
+    '<li><strong>Weekly:</strong> $3.99 intro week, then $8.99/week',
+    '<li><strong>Monthly:</strong> $12.99 per month, billed monthly',
+    '<li><strong>Yearly:</strong> $67.99 per year, billed yearly',
+    '4.5 (210 ratings), 100K users',
+    '5.0 (1 rating), 16 users',
+    '<strong>Checked Dec 23, 2026.</strong>',
     'Add AuraSolve to Chrome and start with a free daily allowance, no card needed.',
+    '<a href="/canvas-quiz-helper">Canvas quiz solver</a>',
+    '<a href="/blog/free-ai-quiz-solver-extension">free AI quiz solvers</a>',
+    '<a href="/blog/are-ai-homework-extensions-safe">are AI homework extensions safe</a>',
   ]) assert.ok(prose.includes(phrase), phrase);
-  assert.ok(prose.includes('<li><strong>Free to start, no card.</strong> You get a free daily allowance before you pay anything.</li>'), '"Where AuraSolve wins" uses the free daily allowance bullet');
+  assert.doesNotMatch(prose, />Canvas quiz helper</, 'the old "Canvas quiz helper" anchor is gone');
+  assert.doesNotMatch(prose, /clear limit|number up front/i, 'stale free-plan wording is gone');
   assert.doesNotMatch(html, /A free plan with a number|10 a day, no card/, 'the old "10 a day" bullet is gone');
   assert.doesNotMatch(prose + description, /10 free questions|10 questions (?:a|every) day/i, 'no "10 questions a day" wording in the copy or meta');
   const faq = jsonLd(html).find(entry => entry['@type'] === 'FAQPage');
   const answer = name => faq.mainEntity.find(entry => entry.name === name).acceptedAnswer.text;
-  assert.equal(answer('Is there a free AuraSolve plan?'), 'Yes. AuraSolve includes a free daily allowance, and no card is required. Want unlimited? Pro is $8.99 a week, cancel anytime.');
-  assert.match(answer('Is Solvely free?'), /AuraSolve includes a free daily allowance, no card needed\.$/);
-  assert.match(answer('How much is Solvely per week?'), /with a free daily allowance before you pay anything\.$/);
+  assert.equal(answer('Is there a free AuraSolve plan?'), 'Yes. AuraSolve includes a free daily allowance, no card needed. Want unlimited? Pro is $8.99 a week, unlimited, cancel anytime.');
+  assert.match(answer('Is Solvely free?'), /Starter tier with 2 solves[\s\S]*AuraSolve gives you a free daily allowance, no card needed\.$/);
+  assert.match(answer('How much does Solvely cost?'), /^Per Solvely's pricing page on Dec 23, 2026: Weekly is \$3\.99 for the intro week, then \$8\.99\/week; Monthly is \$12\.99\/month billed monthly; Yearly is \$67\.99\/year billed yearly\./);
+  assert.equal(answer('Does AuraSolve submit for me?'), 'No. AuraSolve never presses the final Submit button. That\'s always your call.');
+  assert.ok(!faq.mainEntity.some(entry => entry.name === 'How much is Solvely per week?'), 'the old per-week FAQ is replaced');
   assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions/i, 'FAQ schema no longer prints a daily number');
-  assert.ok(html.includes('<a href="https://solvely.ai/extension" rel="noopener">Solvely&#39;s Chrome Web Store listing</a>'), 'keeps the solvely.ai/extension link');
+  assert.ok(html.includes('<a href="https://solvely.ai/extension" rel="noopener">Solvely&#39;s extension page</a>'), 'keeps the solvely.ai/extension link');
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links stay relative');
   assert.match(html, /Aura Solve/, 'keeps the spaced "Aura Solve" spelling');
-  assert.doesNotMatch(html, /\$0\.99|solver above/i);
+  assert.doesNotMatch(html, /\$0\.99|first week|solver above/i);
 });
-
 test('/compare/cheatbro serves the Dec 17 refresh', async t => {
   const get = await start(t);
   const res = await get('/compare/cheatbro');

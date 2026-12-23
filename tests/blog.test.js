@@ -146,7 +146,7 @@ test('a <slug>.schema.json sidecar adds JSON-LD the template does not already em
   assert.deepEqual(buildPost('p.md', post(basics)).schema, []);
 });
 
-test('the best AI quiz solver extensions roundup is published with its Dec 16 refresh, SEO tags, images and structured data', async t => {
+test('the best AI quiz solver extensions roundup is published with its Dec 23 refresh, SEO tags, images and structured data', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -156,11 +156,11 @@ test('the best AI quiz solver extensions roundup is published with its Dec 16 re
   const res = await get('/blog/best-ai-quiz-solver-extensions');
   assert.equal(res.status, 200);
   const html = await res.text();
-  const description = 'Quiz solver Chrome extensions for Canvas, Google Forms and MyLab compared: free tiers, weekly prices, which show steps. AuraSolve starts free, no card.';
+  const description = '8 quiz solver Chrome extensions compared for 2026: real free limits, weekly prices, and which show steps. AuraSolve starts with a free daily allowance, no card.';
   const hero = 'https://aurasolve.io/blog/images/best-ai-quiz-solver-extensions/hero-best-ai-quiz-solver-extensions.jpg';
   const title = 'Best AI Quiz Solver Extensions (2026): 8 Tools Compared, Prices Checked';
   for (const tag of [
-    '<title>Best Quiz Solver Chrome Extensions (2026): 8 Free &amp; Paid</title>',
+    '<title>8 Best Quiz Solver Chrome Extensions (2026): Free and Paid</title>',
     `<h1>${title}</h1>`,
     `<meta name="description" content="${description}">`,
     `<link rel="canonical" href="${url}">`,
@@ -177,7 +177,23 @@ test('the best AI quiz solver extensions roundup is published with its Dec 16 re
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links are relative');
   assert.ok(prose.includes('You get <strong>a free daily allowance, no card needed</strong>'), 'short answer uses the free daily allowance wording');
   assert.ok(prose.includes('<strong>Free daily allowance, no card</strong>'), 'table uses the free daily allowance wording');
-  assert.ok(prose.includes('FastSolve 10 a day (multiple choice only)'), 'FastSolve keeps its own daily figure');
+  assert.ok(prose.includes('FastSolve lists 10 multiple-choice solves a day'), 'FastSolve keeps its own daily figure');
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve)'), 'keeps the spaced "Aura Solve" spelling');
+  for (const fact of [
+    '<strong>Prices checked Dec 23, 2026.</strong>',
+    're-checked all vendor pages live on <strong>Dec 23, 2026</strong>',
+    'Its Chrome Web Store listing shows 4.1 from 31 ratings (5K users).',
+    '30 requests to start; when balance hits zero, 10 more after 12 hours, no card',
+    '15 credits a week (up to 30 Chrome answers), no card required',
+    'A daily allowance, 5 answers a day, 10 multiple-choice solves a day, 30 requests, or weekly credits',
+    'Sources (re-checked Dec 23, 2026)',
+  ]) assert.ok(prose.includes(fact), fact);
+  assert.doesNotMatch(prose, /\b10 a day\b/, 'the ambiguous "10 a day" checklist item is gone');
+  assert.ok(prose.includes('Read <a href="/blog/canvas-classic-vs-new-quizzes">Canvas Classic vs New Quizzes</a>, then see our <a href="/canvas-quiz-helper">Canvas quiz solver</a> page.'), 'Canvas section links the Classic vs New post and uses the "Canvas quiz solver" anchor');
+  assert.doesNotMatch(prose, />Canvas quiz helper</, 'the old "Canvas quiz helper" anchor is gone');
+  assert.ok(prose.includes('See our breakdown of <a href="/blog/free-ai-quiz-solver-extension">free AI quiz solver extensions</a>.'), 'free FAQ links the free roundup');
+  assert.ok(prose.includes('It markets itself as &quot;The Invisible AI.&quot; See <a href="/blog/aurasolve-vs-fastsolve">AuraSolve vs FastSolve</a>.'), 'FastSolve note keeps its comparison link');
+  assert.ok(prose.includes('<a href="/">aurasolve.io</a>'), 'sources link the homepage relatively');
   assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
   assert.ok(prose.includes('Only want the <a href="/blog/free-ai-quiz-solver-extension">free options</a>? We compare each free plan&#39;s limits and card rules separately.'), 'free options paragraph is kept');
   assert.ok(prose.includes('the answer lands on the page. See <a href="/blog/ai-multiple-choice-solver-extension">MCQ solver extensions</a>.'), 'quiz-page fillers bullet keeps its MCQ link');
@@ -214,7 +230,7 @@ test('the best AI quiz solver extensions roundup is published with its Dec 16 re
   assert.equal(posting.headline, title);
   assert.equal(posting.description, description);
   assert.equal(posting.datePublished, '2026-12-09');
-  assert.equal(posting.dateModified, '2026-12-16');
+  assert.equal(posting.dateModified, '2026-12-23');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(list.numberOfItems, list.itemListElement.length);
@@ -225,7 +241,7 @@ test('the best AI quiz solver extensions roundup is published with its Dec 16 re
   assert.deepEqual(faq.mainEntity[0], {
     '@type': 'Question',
     name: 'What is the best quiz solver Chrome extension?',
-    acceptedAnswer: {'@type': 'Answer', text: 'For Canvas classic quizzes, Google Forms and Pearson MyLab, AuraSolve is our pick: it starts free with no card, shows the steps with every answer, and Pro is $8.99 a week. On other platforms, check the table: FastSolve lists the widest LMS range and StudyOutlaws covers K-12 game sites.'},
+    acceptedAnswer: {'@type': 'Answer', text: 'For answering questions right on the page in Canvas classic quizzes, Google Forms and Pearson MyLab, AuraSolve is our pick: a free daily allowance, no card needed, steps with every answer, and Pro is $8.99 a week, unlimited, cancel anytime. On other platforms, FastSolve lists the widest LMS range and StudyOutlaws covers K-12 game sites.'},
   });
   for (const question of faq.mainEntity) {
     const shown = question.name.replace(/"/g, '&quot;');
@@ -235,7 +251,7 @@ test('the best AI quiz solver extensions roundup is published with its Dec 16 re
   const index = await (await get('/blog')).text();
   assert.match(index, /href="\/blog\/best-ai-quiz-solver-extensions"/);
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, /<loc>https:\/\/aurasolve.io\/blog\/best-ai-quiz-solver-extensions<\/loc>\n    <lastmod>2026-12-16<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/aurasolve.io\/blog\/best-ai-quiz-solver-extensions<\/loc>\n    <lastmod>2026-12-23<\/lastmod>/);
 });
 
 test('the Canvas Classic vs New Quizzes post is published with its Dec 16 SEO title and meta, images, structured data and links', async t => {
@@ -1670,13 +1686,14 @@ test('/blog has a top install bar, a bottom CTA, BreadcrumbList JSON-LD and larg
   assert.match(filtered, /data-link-location="blog_index_cta"/);
 });
 
-test('/compare/solvely sends readers to solvely.ai/extension, not the renamed Chrome listing', async t => {
+test('/compare/solvely names Solvely\'s renamed Chrome listing and links it, with solvely.ai/extension for the homework extension', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
   const html = await (await fetch(`http://127.0.0.1:${server.address().port}/compare/solvely`)).text();
-  assert.doesNotMatch(html, /aedglnfjjccpifohekdeoogffomjcikm/);
-  assert.ok(html.includes('<a href="https://solvely.ai/extension" rel="noopener">Solvely&#39;s Chrome Web Store listing</a>'), 'the listing link now goes to solvely.ai/extension');
+  assert.ok(html.includes('<a href="https://chromewebstore.google.com/detail/aedglnfjjccpifohekdeoogffomjcikm" rel="noopener">Solvely&#39;s Chrome Web Store listing</a>'), 'the listing link goes to the Chrome Web Store listing');
+  assert.ok(html.includes('SolvelyAI: AI Writing Assistant, Humanizer, AI Detector &amp; Grammar Checker'), 'the copy names the listing\'s current title');
+  assert.ok(html.includes('<a href="https://solvely.ai/extension" rel="noopener">Solvely&#39;s extension page</a>'), 'the extension page link stays');
   assert.match(html, /href="https:\/\/chromewebstore\.google\.com\/detail\/aurasolve\/fmmkeamfcjpnmjcbgmmofejajeeogncm"/, 'AuraSolve\'s own store link is unchanged');
 });
 
