@@ -213,7 +213,7 @@ function assertNoDailyNumber(html, path) {
   assert.doesNotMatch(html, /solver above/i, path);
 }
 
-test('/quiz-solver-extension serves the Dec 12 refresh and /compare/solvely its Dec 23 refresh', async t => {
+test('/quiz-solver-extension serves the Dec 24 refresh and /compare/solvely its Dec 23 refresh', async t => {
   const get = await start(t);
   const refreshed = {
     '/quiz-solver-extension': {
@@ -222,8 +222,8 @@ test('/quiz-solver-extension serves the Dec 12 refresh and /compare/solvely its 
       h1: 'Free AI Quiz Solver Extension for Chrome: Canvas, Google Forms, MyLab',
       sections: ['Multiple choice (QCM), multi-select and more', 'Why students pick AuraSolve (also searched as Aura Solve)'],
       faq: ['Is there a free AI quiz solver extension?', 'Does it solve multiple-choice (QCM) questions?', 'Does it work on Canvas New Quizzes?', 'Does it work on Coursera quizzes?'],
-      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/blog/canvas-classic-vs-new-quizzes', '/compare/solvely'],
-      modified: '2026-12-12',
+      links: ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/blog/canvas-classic-vs-new-quizzes', '/compare/solvely', '/blog/question-ai-extension', '/blog/quizard-extension', '/canvas-quiz-helper'],
+      modified: '2026-12-24',
     },
     '/compare/solvely': {
       title: 'Is Solvely Free? 2026 Pricing and AuraSolve vs Solvely',
@@ -258,6 +258,12 @@ test('/quiz-solver-extension serves the Dec 12 refresh and /compare/solvely its 
     if (path === '/quiz-solver-extension') assertNoDailyNumber(html, path);
     assert.doesNotMatch(html, /href="[^"]*\/compare-solvely"/, `${path} doesn't link the 404 /compare-solvely`);
   }
+  const quiz = await (await get('/quiz-solver-extension')).text();
+  const quizProse = quiz.slice(quiz.indexOf('<div class="prose">'), quiz.indexOf('</article>'));
+  assert.ok(quizProse.includes('Read our <a href="/blog/question-ai-extension">Question AI extension</a> and <a href="/blog/quizard-extension">Quizard extension</a> reviews.'), 'links the Question AI and Quizard reviews');
+  assert.ok(quizProse.indexOf('href="/blog/answer-ai-extension"') < quizProse.indexOf('href="/blog/question-ai-extension"'), 'Question AI link follows the Answer AI sentence');
+  assert.deepEqual([...quizProse.matchAll(/<a href="\/canvas-quiz-helper">([^<]+)<\/a>/g)].map(match => match[1]), ['Canvas quiz solver', 'Canvas quiz solver']);
+  assert.doesNotMatch(quizProse, />Canvas quiz helper</, 'the old "Canvas quiz helper" anchor is gone');
   const solvely = await (await get('/compare/solvely')).text();
   assert.ok(solvely.includes('$3.99 intro week, then $8.99/week; or $12.99/month billed monthly; or $67.99/year billed yearly'), 'comparison table shows Solvely\'s Dec 23 prices');
   assert.equal((await get('/compare-solvely')).status, 404, 'the route stays /compare/solvely');
