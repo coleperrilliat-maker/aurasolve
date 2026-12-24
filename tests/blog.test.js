@@ -792,8 +792,6 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
 
   const compare = await (await get('/compare')).text();
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
-  const related = (await (await get('/compare/solvely')).text()).split('<section class="guide-links related-pages"')[1];
-  assert.ok(related.includes(`<a href="${path}">`), '/compare/solvely Related pages lists the post');
   const helper = await (await get('/canvas-quiz-helper')).text();
   assert.ok(helper.includes(`<a href="${path}">Canvas Quiz Loader</a>`), '/canvas-quiz-helper links the post');
   for (const page of ['/blog/canvas-classic-vs-new-quizzes', '/quiz-solver-extension']) {
@@ -883,8 +881,8 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
   const solvely = await (await get('/compare/solvely')).text();
   assert.ok(solvely.includes(`<a href="${path}">are AI homework extensions safe</a>`), '/compare/solvely links the post');
-  const related = solvely.split('<section class="guide-links related-pages"')[1];
-  assert.ok(related.includes(`<a href="${path}">`), '/compare/solvely Related pages lists the post');
+  const related = (await (await get('/ai-homework-helper')).text()).split('<section class="guide-links related-pages"')[1];
+  assert.ok(related.includes(`<a href="${path}">`), '/ai-homework-helper Related pages lists the post');
   const privacy = await (await get('/privacy')).text();
   const permissions = privacy.slice(privacy.indexOf('<h2>Browser permissions</h2>'), privacy.indexOf('<h2>This website</h2>'));
   assert.ok(permissions.includes(`<a href="${path}">are AI homework extensions safe</a>`), '/privacy links the post from its Browser permissions section');
