@@ -371,45 +371,64 @@ test('/tools links the Question AI and Answer AI extension posts with plain link
   for (const path of ['/blog/question-ai-extension', '/blog/answer-ai-extension']) assert.equal((await get(path)).status, 200, path);
 });
 
-test('/ai-homework-helper serves the Dec 14 refresh', async t => {
+test('/ai-homework-helper serves the Dec 24 refresh', async t => {
   const get = await start(t);
-  const refreshed = {
-    '/ai-homework-helper': {
-      title: 'Free AI Homework Helper Extension With Steps | AuraSolve',
-      description: 'Free AI extension that answers questions right on your homework page, with steps. Works on Canvas, Google Forms and MyLab. Free daily allowance, no card.',
-      h1: 'AI Homework Helper That Works on Your Homework Page',
-      sections: ['A free AI extension that answers questions where you are', 'Good to know'],
-      firstFaq: 'Is there a free AI extension that answers homework questions?',
-      links: ['/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/ai-extension-that-answers-questions-on-screen'],
-    },
-  };
-  for (const [path, want] of Object.entries(refreshed)) {
-    const res = await get(path);
-    assert.equal(res.status, 200, path);
-    const html = await res.text();
-    assert.equal(tag(html, /<title>([^<]+)<\/title>/), want.title, path);
-    assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), want.description, path);
-    assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), want.h1, path);
-    for (const section of want.sections) assert.ok(html.includes(`>${section}</h2>`), `${path} has "${section}"`);
-    assert.match(html, /Aura Solve/, `${path} keeps the spaced "Aura Solve" spelling`);
-    assert.doesNotMatch(html, /\$0\.99|first week|solver above/i, path);
-    const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
-    assert.ok(prose.includes('Free daily allowance, no card'), `${path} table uses the free daily allowance wording`);
-    assert.ok(html.includes('Add AuraSolve to Chrome and start on the free daily allowance, no card needed.'), `${path} closing call to action`);
-    assert.doesNotMatch(prose + tag(html, /<p class="post-lead">([\s\S]*?)<\/p>/), /10 (?:free )?questions/i, `${path} copy no longer prints a daily number`);
-    const ld = jsonLd(html);
-    assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, `${path} has one FAQPage`);
-    assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-14', path);
-    const questions = ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name);
-    assert.equal(questions[0], want.firstFaq.replace('&#39;', "'"), `${path} leads with the new FAQ`);
-    assert.ok(html.includes(`>${want.firstFaq}</h3>`), `${path} shows "${want.firstFaq}"`);
-    for (const link of want.links) assert.ok(html.includes(`href="${link}"`), `${path} links ${link}`);
-    assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\//, `${path} links internal pages with relative URLs`);
+  const path = '/ai-homework-helper';
+  const seoTitle = 'AI Homework Helper Extension: Free With Steps | AuraSolve';
+  const description = 'Free AI homework helper Chrome extension with steps right on Canvas, Google Forms and MyLab. Start with a free daily allowance, no card needed.';
+  const res = await get(path);
+  assert.equal(res.status, 200, path);
+  const html = await res.text();
+  assert.ok(seoTitle.length <= 60 && !seoTitle.includes('&'), 'SEO title fits in 60 characters without an ampersand');
+  assert.equal(tag(html, /<title>([^<]+)<\/title>/), seoTitle);
+  assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), description);
+  assert.equal(tag(html, /<h1>([^<]+)<\/h1>/), 'AI Homework Helper That Works on Your Homework Page');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'keeps one H1');
+  for (const section of ['A free AI extension that answers questions where you are', 'AuraSolve vs the alternatives', 'Keep going', 'Start free']) assert.ok(html.includes(`>${section}</h2>`), `has "${section}"`);
+  assert.doesNotMatch(html, />Good to know<\/h2>/, '"Is AuraSolve always right?" moved into the FAQ');
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
+  const lead = tag(html, /<p class="post-lead">([\s\S]*?)<\/p>/);
+  assert.ok((lead + prose).includes('AuraSolve (also searched as Aura Solve)'), 'keeps the spaced brand spelling');
+  assert.doesNotMatch(prose + lead + seoTitle + description, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions|solver above/i, 'copy and meta have no banned phrases');
+  assert.doesNotMatch(prose + lead, /10 (?:free )?questions/i, 'copy no longer prints a daily number');
+  assert.doesNotMatch(JSON.stringify(jsonLd(html)), /10 (?:free )?questions|\$0\.99|first week/i, 'JSON-LD has no banned phrases');
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  for (const phrase of [
+    'Free daily allowance, no card needed',
+    'Pro $8.99/week, unlimited, cancel anytime',
+    '30 free requests to start; 10 more after 12 hours when empty, no card',
+    'Paid tiers; Mastermind is $19.99/month in Chrome',
+    'Unlimited from $6.99/week, or $4.99 for a 24-hour pass (48-hour refund)',
+    'Its homepage doesn&#39;t list free-trial limits',
+    'AuraSolve, Apex Vision AI and QuizAce rechecked Dec 24, 2026',
+    'Add AuraSolve to Chrome and start on a free daily allowance, no card needed.',
+  ]) assert.ok(prose.includes(phrase), phrase);
+  assert.doesNotMatch(prose, /\$12\.99\/month|Pricing not published|rechecked Dec 14/, 'dropped Dec 14 table facts');
+  assert.deepEqual([...prose.matchAll(/<a href="\/canvas-quiz-helper">([^<]+)<\/a>/g)].map(match => match[1]), ['Canvas quiz solver']);
+  assert.doesNotMatch(prose, />Canvas quiz helper</, 'the old "Canvas quiz helper" anchor is gone');
+  for (const link of ['/blog/question-ai-extension', '/blog/answer-ai-extension', '/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/ai-extension-that-answers-questions-on-screen', '/blog/aurasolve-vs-cheatmate', '/blog/undetectable-google-forms-canvas-extensions', '/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/quiz-solver-extension', '/tools/ai-homework-helper', '/tools/ai-math-solver', '/tools', '/install', '/#how', '/#features', '/#pricing', '/#faq', '/']) {
+    assert.ok(prose.includes(`href="${link}"`), `links ${link}`);
+    if (!link.includes('#')) assert.equal((await get(link)).status, 200, `${link} resolves`);
   }
-  const homework = await (await get('/ai-homework-helper')).text();
-  assert.ok(homework.includes('Paid tiers; Mastermind is $19.99/month'), 'Apex Vision paid cell shows the Mastermind price');
+
+  const ld = jsonLd(html);
+  assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, 'one FAQPage');
+  assert.equal(ld.find(entry => entry['@type'] === 'WebPage').dateModified, '2026-12-24');
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
+  assert.deepEqual(visible, [
+    'Is there a free AI extension that answers homework questions?',
+    'Is there a free plan?',
+    'Which sites does the extension work on?',
+    'How is the extension different from the homework examples page?',
+    "Does AuraSolve write essays?",
+    'Does AuraSolve work on proctored exams or in LockDown Browser?',
+    'Is AuraSolve always right?',
+  ]);
+  assert.deepEqual(ld.find(entry => entry['@type'] === 'FAQPage').mainEntity.map(entry => entry.name), visible, 'FAQPage matches the visible FAQ');
   const xml = await (await get('/sitemap.xml')).text();
-  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-14</lastmod>`), `${path} sitemap lastmod`);
+  assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-24</lastmod>`), 'sitemap lastmod');
 });
 
 test('/canvas-quiz-helper serves the Dec 21 refresh', async t => {
@@ -1004,16 +1023,16 @@ test('Dec 16 SEO titles fit in 60 characters after HTML escaping', async t => {
 test('/ai-homework-helper and /quiz-solver-extension link the Answer AI extension post from their body copy', async t => {
   const get = await start(t);
   const want = {
-    '/ai-homework-helper': '<a href="/blog/answer-ai-extension">which Answer AI extension is which</a>',
-    '/quiz-solver-extension': '<a href="/blog/answer-ai-extension">Answer AI extension comparison</a>',
+    '/ai-homework-helper': {link: 'our <a href="/blog/answer-ai-extension">Answer AI extension</a> comparison', count: 2},
+    '/quiz-solver-extension': {link: '<a href="/blog/answer-ai-extension">Answer AI extension comparison</a>', count: 1},
   };
-  for (const [path, link] of Object.entries(want)) {
+  for (const [path, {link, count}] of Object.entries(want)) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     const html = await res.text();
     const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
     assert.ok(prose.includes(link), `${path} links the post`);
-    assert.equal(prose.split('href="/blog/answer-ai-extension"').length - 1, 1, `${path} has one link to the post`);
+    assert.equal(prose.split('href="/blog/answer-ai-extension"').length - 1, count, `${path} links the post ${count} time(s)`);
     assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\/blog\/answer-ai-extension"/, `${path} links the post with a relative URL`);
   }
   assert.equal((await get('/blog/answer-ai-extension')).status, 200, 'the linked post is live');

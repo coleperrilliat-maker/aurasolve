@@ -616,10 +616,10 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
 
   const compare = await (await get('/compare')).text();
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
-  for (const landing of ['/quiz-solver-extension', '/ai-homework-helper']) {
+  for (const [landing, anchor] of [['/quiz-solver-extension', 'extensions that answer questions on screen'], ['/ai-homework-helper', 'AI extensions that answer questions on your screen']]) {
     const page = await get(landing);
     assert.equal(page.status, 200, landing);
-    assert.ok((await page.text()).includes(`<a href="${path}">extensions that answer questions on screen</a>`), `${landing} links the post`);
+    assert.ok((await page.text()).includes(`<a href="${path}">${anchor}</a>`), `${landing} links the post`);
   }
 });
 
@@ -1079,8 +1079,8 @@ test('the Question AI extension post is published with its SEO tags, verified pr
   assert.equal(helper.status, 200);
   const helperHtml = await helper.text();
   const helperProse = helperHtml.slice(helperHtml.indexOf('<div class="prose">'), helperHtml.indexOf('</article>'));
-  assert.ok(helperProse.includes(`<a href="${path}">Question AI extension</a>`), '/ai-homework-helper links the post');
-  assert.equal(helperProse.split(`href="${path}"`).length - 1, 1, '/ai-homework-helper has one link to the post');
+  assert.ok(helperProse.includes(`our <a href="${path}">Question AI extension</a> review`), '/ai-homework-helper links the post from its intro');
+  assert.equal(helperProse.split(`href="${path}"`).length - 1, 2, '/ai-homework-helper links the post from its intro and Keep going');
 });
 
 test('the Pearson MyLab detection post is published with its SEO tags, images, structured data and links', async t => {
