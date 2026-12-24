@@ -17,7 +17,7 @@ secondary_keywords:
   - multiple choice solver extension
 disclosure: "AuraSolve is our product."
 checked_on: "2026-12-08"
-date_modified: "2026-12-12"
+date_modified: "2026-12-24"
 ---
 # Free AI Quiz Solver Extension for Chrome: Canvas, Google Forms, MyLab
 
@@ -54,11 +54,11 @@ Every answer comes with the steps, so you can see why it's right before you subm
 
 **Checked on Dec 8, 2026; CheatMate row re-checked Dec 9, 2026; AuraSolve and QuizAce re-checked Dec 12, 2026.** Sources: [aurasolve.io](/), [quizace.ai](https://quizace.ai/), [StudyOutlaws Canvas page](https://studyoutlaws.com/canvas), [cheatmate.io](https://www.cheatmate.io/), [Canvas Quiz Solver Chrome Web Store listing (title only)](https://chromewebstore.google.com/search/Canvas%20Quiz%20Solver). Plans and prices change, so check each site before you pay.
 
-Looking for the platform-specific page? See the [Canvas quiz helper](/canvas-quiz-helper), [Google Forms answer extension](/google-forms-answer-extension) or [MyLab answers](/mylab-answers) pages. Want the full field? See [the best AI quiz solver extensions, 8 compared](/blog/best-ai-quiz-solver-extensions).
+Looking for the platform-specific page? See the [Canvas quiz solver](/canvas-quiz-helper), [Google Forms answer extension](/google-forms-answer-extension) or [MyLab answers](/mylab-answers) pages. Want the full field? See [the best AI quiz solver extensions, 8 compared](/blog/best-ai-quiz-solver-extensions).
 
 Comparing free plans? See our [best free AI quiz solver](/blog/free-ai-quiz-solver-extension) breakdown.
 
-Looking at AnswerAI, AnswersAi or Answerly? See our [Answer AI extension comparison](/blog/answer-ai-extension), with free limits and prices.
+Looking at AnswerAI, AnswersAi or Answerly? See our [Answer AI extension comparison](/blog/answer-ai-extension), with free limits and prices. Comparing Question.AI or Quizard? Read our [Question AI extension](/blog/question-ai-extension) and [Quizard extension](/blog/quizard-extension) reviews.
 
 Retaking a Canvas quiz? Here's what [Canvas Quiz Loader](/blog/canvas-quiz-loader) does, and what to use on a first attempt.
 
@@ -92,7 +92,7 @@ No. AuraSolve doesn't run in Google Forms locked mode or LockDown Browser, and i
 - [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [AuraSolve vs FastSolve](/blog/aurasolve-vs-fastsolve) · [AuraSolve vs Solvely](/compare/solvely)
 - [Canvas Classic vs New Quizzes: how to tell](/blog/canvas-classic-vs-new-quizzes)
 - [Is there an undetectable Google Forms or Canvas extension?](/blog/undetectable-google-forms-canvas-extensions)
-- [Canvas quiz helper](/canvas-quiz-helper) · [Google Forms answer extension](/google-forms-answer-extension) · [Pearson MyLab answers](/mylab-answers) · [AI homework helper](/ai-homework-helper)
+- [Canvas quiz solver](/canvas-quiz-helper) · [Google Forms answer extension](/google-forms-answer-extension) · [Pearson MyLab answers](/mylab-answers) · [AI homework helper](/ai-homework-helper)
 - Homepage: [How it works](/#how) · [Features](/#features) · [Pricing](/#pricing)
 - Free tools: [AI math solver](/tools/ai-math-solver) · [All free tools](/tools)
 
