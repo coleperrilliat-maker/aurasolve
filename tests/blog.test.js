@@ -616,10 +616,10 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
 
   const compare = await (await get('/compare')).text();
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
-  for (const landing of ['/quiz-solver-extension', '/ai-homework-helper']) {
+  for (const [landing, anchor] of [['/quiz-solver-extension', 'extensions that answer questions on screen'], ['/ai-homework-helper', 'AI extensions that answer questions on your screen']]) {
     const page = await get(landing);
     assert.equal(page.status, 200, landing);
-    assert.ok((await page.text()).includes(`<a href="${path}">extensions that answer questions on screen</a>`), `${landing} links the post`);
+    assert.ok((await page.text()).includes(`<a href="${path}">${anchor}</a>`), `${landing} links the post`);
   }
 });
 
@@ -888,7 +888,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(permissions.includes(`<a href="${path}">are AI homework extensions safe</a>`), '/privacy links the post from its Browser permissions section');
 });
 
-test('the Answer AI extension post is published with its SEO tags, verified prices, images, structured data and links', async t => {
+test('the Answer AI extension post serves its Dec 24 refresh with SEO tags, verified prices, images, structured data and links', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -897,43 +897,52 @@ test('the Answer AI extension post is published with its SEO tags, verified pric
   const path = '/blog/answer-ai-extension';
   const url = `https://aurasolve.io${path}`;
   const title = 'Answer AI Extension (2026): AnswerAI vs AnswersAi vs Answerly, and Which Fits Your Quiz Page';
-  const description = 'AnswerAI, AnswersAi or Answerly? What each Answer AI extension does, free limits, permissions and prices, plus an alternative for Canvas quizzes. Dec 2026.';
+  const seoTitle = 'Answer AI Extension (2026): Free Limits, Pricing, Best Pick';
+  const description = 'AnswerAI, AnswersAi or Answerly AI? Compare free limits, live prices, permissions & official sites — plus a free on-page pick for Canvas & Forms.';
+  const escapedDescription = description.replaceAll('&', '&amp;');
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/answer-ai-extension/hero-answer-ai-extension.jpg';
   for (const tag of [
-    '<title>Answer AI Extension (2026): Free? Safe? Best Alternative</title>',
-    `<meta name="description" content="${description}">`,
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${escapedDescription}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
     `<link rel="canonical" href="${url}">`,
     `<meta property="og:image" content="${hero}">`,
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
+  assert.ok(seoTitle.length <= 60 && !seoTitle.includes('&'), 'SEO title fits in 60 characters without an ampersand');
+  assert.ok(description.length >= 110 && description.length <= 165, `description is ${description.length} characters`);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
-  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above/i);
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+  assert.match(html, /Updated <time datetime="2026-12-24">/, 'the post shows its updated date');
 
   const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
   assert.doesNotMatch(prose + description, /10 (?:free )?questions a day|10 a day/i, 'no AuraSolve daily number');
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve)'), 'keeps the spaced brand spelling');
   assert.ok(prose.includes('Free daily allowance, no card needed'), 'table uses the free daily allowance wording');
   assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io/, 'internal links are relative');
-  for (const href of ['/blog/are-ai-homework-extensions-safe', '/blog/ai-extension-that-answers-questions-on-screen', '/blog/best-ai-quiz-solver-extensions', '/blog/free-ai-quiz-solver-extension', '/blog/undetectable-google-forms-canvas-extensions', '/install', '/#pricing', '/']) {
+  for (const href of ['/blog/are-ai-homework-extensions-safe', '/blog/ai-extension-that-answers-questions-on-screen', '/blog/best-ai-quiz-solver-extensions', '/blog/free-ai-quiz-solver-extension', '/blog/undetectable-google-forms-canvas-extensions', '/blog/question-ai-extension', '/google-forms-answer-extension', '/mylab-answers', '/install', '/#pricing', '/']) {
     assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
   }
+  assert.deepEqual([...prose.matchAll(/<a href="\/canvas-quiz-helper">([^<]+)<\/a>/g)].map(match => match[1]), ['Canvas quiz solver', 'Canvas quiz solver']);
   for (const price of [
-    'Web Limited Plan: 3/day Ask AI and 3/day Question Scanner',
-    'Web: $9.99/month, or $8.33/month billed annually (no weekly plan shown on web)',
-    'iOS App Store: Pro-Weekly $2.99, Pro-Monthly $9.99 (App Store prices, Dec 17, 2026)',
-    'Web Free plan: 5 answers a day (reset at midnight), no card needed, English only',
-    'Web Pro: $12.99/month, or $39.99/year ($3.33/month)',
-    'Web: one plan at $12.99/month (200 Quiz Solver uses/day, 200 Screenshot Tool uses/day)',
+    'Free version with &quot;limited access&quot; (listing)',
+    'iOS App Store: Pro-Weekly $2.99, Pro-Monthly $9.99, Pro-Yearly $71.90 or $99.99 (Dec 24, 2026)',
+    'Paid app; FAQ says &quot;the first five questions for free on the mobile app&quot;',
+    '$12.99/month, or $39.99/year ($3.33/month billed annually) per its FAQ',
+    '$12.99/month (&quot;one plan, everything included&quot;, cancel anytime)',
+    'Chrome: 1K users, 5.0 from 27 ratings. Firefox: 740 users, 3.0 from 2 reviews',
+    'the Chrome Web Store showed 17 users and 1 rating (5.0) on Dec 24, 2026',
   ]) assert.ok(prose.includes(price), price);
-  assert.doesNotMatch(prose, /web prices not shown|Not checked \(pricing page|prices weren&#39;t checked|didn&#39;t check the price/, 'no stale "price not checked" notes');
-  for (const source of ['<a href="https://answersai.com/pricing" rel="noopener">AnswersAi pricing</a>', '<a href="https://getanswerlyai.com" rel="noopener">Answerly AI</a>', '<a href="https://answerai.pro/pricing" rel="noopener">AnswerAI pricing</a>']) {
+  assert.doesNotMatch(prose, /Web Limited Plan|\$8\.33\/month|5 answers a day \(reset at midnight\)|200 Quiz Solver uses|18 users|2K users|1,392|Dec 17, 2026/, 'dropped Dec 17 prices and store counts');
+  for (const source of ['<a href="https://answersai.com/faq" rel="noopener">AnswersAi FAQ</a>', '<a href="https://getanswerlyai.com/" rel="noopener">Answerly AI homepage</a>', '<a href="https://answerai.pro/pricing" rel="noopener">AnswerAI pricing</a>', '<a href="/">aurasolve.io</a>']) {
     assert.ok(prose.includes(source), source);
   }
+  assert.ok(prose.includes('>Sources (rechecked Dec 24, 2026)</h2>'), 'sources heading shows the recheck date');
 
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
@@ -960,21 +969,35 @@ test('the Answer AI extension post is published with its SEO tags, verified pric
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-17');
-  assert.equal(posting.dateModified, '2026-12-17');
+  assert.equal(posting.dateModified, '2026-12-24');
   assert.equal(posting.description, description);
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
-  assert.equal(faq.mainEntity.length, 7);
-  for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name.replaceAll("'", '&#39;')}</h3>`), question.name);
-  const free = faq.mainEntity.find(question => question.name === 'Is Answer AI free?').acceptedAnswer.text;
-  for (const phrase of ['3 Ask AI questions and 3 Question Scanner uses a day', '$9.99/month, or $8.33/month billed annually', 'Pro-Weekly $2.99 and Pro-Monthly $9.99', 'AuraSolve starts with a free daily allowance, no card needed.']) assert.ok(free.includes(phrase), phrase);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Is Answer AI free?',
+    'What is the official Answer AI website?',
+    'How much do AnswersAi and Answerly AI cost?',
+    'Is the Answer AI extension safe?',
+    'Does Answer AI work on Canvas?',
+    'Is AnswerAI the same as AnswersAi?',
+    "What's a free Answer AI alternative for Google Forms or MyLab?",
+    'How do I cancel Answer AI Pro?',
+    'Is there an undetectable Answer AI alternative?',
+  ]);
+  const answer = name => faq.mainEntity.find(question => question.name === name).acceptedAnswer.text;
+  for (const phrase of ['free version with limited access', 'Pro-Weekly $2.99 and Pro-Monthly $9.99', 'AuraSolve starts with a free daily allowance, no card needed.']) assert.ok(answer('Is Answer AI free?').includes(phrase), phrase);
+  for (const site of ['answerai.pro', 'answersai.ai', 'answersai.com', 'getanswerlyai.com']) assert.ok(answer('What is the official Answer AI website?').includes(site), site);
+  for (const phrase of ['$12.99/month', '$39.99/year', '$8.99 a week']) assert.ok(answer('How much do AnswersAi and Answerly AI cost?').includes(phrase), phrase);
   assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|10 a day|\$0\.99|first week/i);
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-17</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-24</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
@@ -1079,8 +1102,8 @@ test('the Question AI extension post is published with its SEO tags, verified pr
   assert.equal(helper.status, 200);
   const helperHtml = await helper.text();
   const helperProse = helperHtml.slice(helperHtml.indexOf('<div class="prose">'), helperHtml.indexOf('</article>'));
-  assert.ok(helperProse.includes(`<a href="${path}">Question AI extension</a>`), '/ai-homework-helper links the post');
-  assert.equal(helperProse.split(`href="${path}"`).length - 1, 1, '/ai-homework-helper has one link to the post');
+  assert.ok(helperProse.includes(`our <a href="${path}">Question AI extension</a> review`), '/ai-homework-helper links the post from its intro');
+  assert.equal(helperProse.split(`href="${path}"`).length - 1, 2, '/ai-homework-helper links the post from its intro and Keep going');
 });
 
 test('the Pearson MyLab detection post is published with its SEO tags, images, structured data and links', async t => {
