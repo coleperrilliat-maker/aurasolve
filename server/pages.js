@@ -27,7 +27,9 @@ const RELATED_HUB = {landing: "/tools", compare: "/compare"};
 const RELATED_MAX = 6;
 const RELATED_POSTS_MAX = 2;
 // Words too common across keywords to say what a post is about.
-const RELATED_STOPWORDS = new Set(["aurasolve", "ai", "vs", "extension", "extensions", "helper", "answer", "answers", "chrome"]);
+const RELATED_STOPWORDS = new Set(["aurasolve", "ai", "vs", "extension", "extensions", "helper", "answer", "answers", "chrome", "free", "best", "online", "tool", "tools", "and", "the", "for", "with", "of", "on", "in", "a", "an", "to", "or", "is"]);
+// Words in a post's slug or title that mark it as a comparison, for pages in that category.
+const RELATED_INTENT = {compare: new Set(["vs", "versus", "compare", "compared", "alternative"])};
 const CATALOG_MARKER = /<!--\s*catalog(?::([a-z0-9-]+))?\s*-->/;
 const SOLVER_MARKER = /<!--\s*solver-slot\s*-->/;
 
@@ -193,21 +195,48 @@ function catalogSection(page, only, catalog, used = new Set()) {
 }
 
 const words = text => String(text || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-// Published, indexable posts for a page: posts the catalog lists in the page's
-// category first, then posts sharing its keyword words, newest first.
+const stem = word => word.length > 3 ? word.replace(/zzes$/, "z").replace(/ies$/, "y").replace(/([^s])s$/, "$1") : word;
+const terms = text => new Set(words(text).filter(word => !RELATED_STOPWORDS.has(word) && !/^\d+$/.test(word)).map(stem).filter(word => !RELATED_STOPWORDS.has(word)));
+// Published, indexable posts for a page, most relevant first:
+// 1. topic: the page's keyword, slug and title words found in the post's slug or
+//    title (2 each) or only in its tags or description (1 each);
+// 2. among topic ties, posts catalog.json lists in the page's category;
+// 3. fit: tags matching the page's category titles, plus comparison wording for
+//    comparison categories;
+// 4. posts tied on all three are oldest first (the blog index already leads with
+//    the newest), rotated two places further for each Related pages page in
+//    catalog order, so sibling pages link different posts.
 function postsFor(page, catalog, posts) {
-  const categories = new Set(page.template === "hub" ? page.lists : [page.category]);
+  const categoryIds = page.template === "hub" ? page.lists : [page.category];
+  const categories = new Set(categoryIds);
   const listed = new Set(catalog.entries.filter(entry => entry.template === "link" && categories.has(entry.category)).map(entry => entry.path));
-  const terms = new Set(words(`${page.keyword || ""} ${page.path.split("/").pop()}`).filter(word => !RELATED_STOPWORDS.has(word)));
-  const score = post => {
-    const text = new Set(words(`${post.slug} ${post.title} ${post.tags.map(tag => tag.name).join(" ")}`));
-    return (listed.has(post.url) ? 10 : 0) + [...terms].filter(word => text.has(word)).length;
-  };
-  return posts
+  const topic = terms(`${page.keyword || ""} ${page.path.split("/").pop()} ${page.title || ""}`);
+  const categoryTerms = terms(catalog.categories.filter(category => categories.has(category.id)).map(category => category.title).join(" "));
+  const intent = new Set(categoryIds.flatMap(id => [...(RELATED_INTENT[id] || [])]));
+  const position = catalog.pages.filter(entry => RELATED_TEMPLATES.has(entry.template)).findIndex(entry => entry.path === page.path);
+  const start = Math.max(0, position) * RELATED_POSTS_MAX;
+  const ranked = posts
     .filter(post => !post.draft && !post.sample && !post.canonical && post.url !== page.path)
-    .map(post => ({post, score: score(post)}))
-    .sort((a, b) => b.score - a.score || b.post.date.localeCompare(a.post.date))
-    .map(({post}) => ({path: post.url, title: post.title, description: post.description}));
+    .sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug))
+    .map((post, index) => {
+      const heading = terms(`${post.slug} ${post.title}`);
+      const tags = terms(post.tags.map(tag => tag.name).join(" "));
+      const body = new Set([...tags, ...terms(post.description)]);
+      const score = [...topic].reduce((sum, word) => sum + (heading.has(word) ? 2 : body.has(word) ? 1 : 0), 0);
+      const compares = words(`${post.slug} ${post.title}`).some(word => intent.has(stem(word)));
+      return {post, index, key: [score, score > 0 && listed.has(post.url) ? 1 : 0, [...categoryTerms].filter(word => tags.has(word)).length + (compares ? 1 : 0)]};
+    })
+    .sort((a, b) => b.key[0] - a.key[0] || b.key[1] - a.key[1] || b.key[2] - a.key[2] || a.index - b.index);
+  const result = [];
+  for (let from = 0; from < ranked.length;) {
+    let to = from + 1;
+    while (to < ranked.length && ranked[to].key.join() === ranked[from].key.join()) to++;
+    const tied = ranked.slice(from, to);
+    const shift = start % tied.length;
+    result.push(...tied.slice(shift), ...tied.slice(0, shift));
+    from = to;
+  }
+  return result.map(({post}) => ({path: post.url, title: post.title, description: post.description}));
 }
 
 // The "Related pages" links at the end of a landing, comparison or hub page:

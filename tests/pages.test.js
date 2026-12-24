@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../server/index.js';
 import {buildPage, hubItems, loadPages, relatedLinks, renderPage, validateCatalog} from '../server/pages.js';
+import {visiblePosts} from '../server/blog.js';
 
 const pagesDir = fileURLToPath(new URL('../content/pages/', import.meta.url));
 const catalog = JSON.parse(await readFile(join(pagesDir, 'catalog.json'), 'utf8'));
@@ -550,6 +551,12 @@ test('landing, comparison and hub pages end with a server-rendered Related pages
   for (const path of COMPARE_PAGES.filter(path => path !== '/compare/solvely')) assert.match(compare, new RegExp(`href="${path}"`));
   assert.match(compare, /href="\/compare"/);
   assert.ok(!/href="\/canvas-quiz-helper"/.test(compare), 'comparison pages list comparisons, not landing pages');
+  const mylab = block(await (await get('/mylab-answers')).text());
+  assert.match(mylab, /href="\/blog\/can-pearson-mylab-detect-ai"/);
+  assert.doesNotMatch(mylab, /href="\/blog\/canvas-classic-vs-new-quizzes"/);
+  const forms = block(await (await get('/google-forms-answer-extension')).text());
+  assert.match(forms, /href="\/blog\/undetectable-google-forms-canvas-extensions"/);
+  assert.doesNotMatch(forms, /href="\/blog\/canvas-classic-vs-new-quizzes"/);
   for (const path of TOOL_PAGES) assert.ok(!block(await (await get(path)).text()), `${path} has no Related pages block`);
 });
 
@@ -791,13 +798,59 @@ test('Related pages follows the catalog: noindex pages drop out and new pages ap
     {slug: 'sample', url: '/blog/sample', title: 'Sample', description: 'D', date: '2026-03-01', tags: [], sample: true},
   ];
   const paths = (path, catalog = pages) => relatedLinks(page(path), catalog, posts).map(link => link.path);
-  assert.deepEqual(paths('/compare/cheatbro'), ['/compare/solvely', '/compare/apex-vision', '/compare', '/blog/new', '/blog/old']);
+  assert.deepEqual(paths('/compare/cheatbro'), ['/compare/solvely', '/compare/apex-vision', '/compare', '/blog/old', '/blog/new']);
+  assert.deepEqual(paths('/compare/solvely'), ['/compare/cheatbro', '/compare/apex-vision', '/compare', '/blog/old', '/blog/new']);
   assert.deepEqual(paths('/tools/ai-math-solver'), []);
   const hidden = {...pages, pages: pages.pages.map(entry => entry.path === '/compare/solvely' ? {...entry, indexable: false} : entry)};
   assert.ok(!paths('/compare/cheatbro', hidden).includes('/compare/solvely'));
   const added = {path: '/compare/new-tool', template: 'compare', category: 'compare', title: 'AuraSolve vs New', description: 'New comparison.'};
   const grown = {...pages, entries: [...pages.entries, added], pages: [...pages.pages, {...added, indexable: true}]};
   assert.ok(paths('/compare/cheatbro', grown).includes('/compare/new-tool'));
+});
+
+const RELATED_PAGES = [...KEYWORD_PAGES, ...COMPARE_PAGES, '/tools', '/compare'];
+const relatedPosts = (pages, posts, path) => relatedLinks(pages.pages.find(entry => entry.path === path), pages, posts).filter(link => link.path.startsWith('/blog/')).map(link => link.path);
+
+test('Related pages picks posts on the page topic, not the same catalog-listed posts everywhere', async () => {
+  const pages = loadPages(pagesDir);
+  const posts = await visiblePosts();
+  const blog = path => relatedPosts(pages, posts, path);
+  assert.ok(blog('/mylab-answers').includes('/blog/can-pearson-mylab-detect-ai'), '/mylab-answers links the MyLab post');
+  assert.ok(!blog('/mylab-answers').includes('/blog/canvas-classic-vs-new-quizzes'));
+  assert.ok(blog('/google-forms-answer-extension').includes('/blog/undetectable-google-forms-canvas-extensions'), '/google-forms-answer-extension links the Google Forms post');
+  assert.ok(!blog('/google-forms-answer-extension').includes('/blog/canvas-classic-vs-new-quizzes'));
+  assert.ok(blog('/canvas-quiz-helper').every(path => path.includes('canvas')), '/canvas-quiz-helper links Canvas posts');
+  assert.ok(blog('/ai-homework-helper').some(path => path.includes('homework')), '/ai-homework-helper links a homework post');
+  assert.ok(blog('/quiz-solver-extension').some(path => path.includes('quiz-solver')), '/quiz-solver-extension links a quiz solver post');
+
+  const compare = COMPARE_PAGES.map(path => blog(path).join());
+  assert.ok(new Set(compare).size > 1, `comparison pages don't all link the same posts: ${compare.join(' | ')}`);
+  const comparisons = posts.filter(post => post.tags.some(tag => tag.name === 'Comparisons') && /\b(?:vs|compared|alternatives?)\b/i.test(post.title));
+  assert.ok(comparisons.length >= 2);
+  for (const path of [...COMPARE_PAGES, '/compare']) {
+    assert.ok(!blog(path).includes('/blog/canvas-quiz-loader'), `${path} links comparison posts before /blog/canvas-quiz-loader`);
+    assert.ok(blog(path).some(url => comparisons.some(post => post.url === url)), `${path} links a comparison post`);
+  }
+  const distinct = new Set(RELATED_PAGES.flatMap(blog));
+  assert.ok(distinct.size >= 10, `Related pages reach ${distinct.size} posts`);
+  assert.deepEqual(RELATED_PAGES.map(blog), RELATED_PAGES.map(blog), 'the same posts give the same links');
+});
+
+test('Related pages never links draft, sample or cross-posted posts, and catalog listing never beats the topic', () => {
+  const pages = loadPages(pagesDir);
+  const post = (slug, title, extra = {}) => ({slug, url: `/blog/${slug}`, title, description: 'D', date: '2026-06-01', tags: [], ...extra});
+  const posts = [
+    post('pearson-mylab-answers-draft', 'Pearson MyLab answers', {draft: true}),
+    post('pearson-mylab-answers-sample', 'Pearson MyLab answers', {sample: true}),
+    post('pearson-mylab-answers-elsewhere', 'Pearson MyLab answers', {canonical: 'https://example.com/mylab'}),
+    post('canvas-classic-vs-new-quizzes', 'Canvas Classic vs New Quizzes', {tags: [{name: 'Guides', slug: 'guides'}]}),
+    post('mylab-homework-tips', 'MyLab homework tips', {date: '2026-01-01'}),
+    post('unrelated', 'Unrelated', {date: '2026-01-02'}),
+  ];
+  const hidden = new Set(posts.filter(entry => entry.draft || entry.sample || entry.canonical).map(entry => entry.url));
+  for (const path of RELATED_PAGES) assert.ok(!relatedPosts(pages, posts, path).some(url => hidden.has(url)), `${path} skips draft, sample and cross-posted posts`);
+  assert.deepEqual(relatedPosts(pages, posts, '/mylab-answers'), ['/blog/mylab-homework-tips'], 'the MyLab post beats the catalog-listed Canvas post');
+  assert.deepEqual(relatedPosts(pages, posts, '/canvas-quiz-helper'), ['/blog/canvas-classic-vs-new-quizzes']);
 });
 
 test('header and footer link the hubs on the static pages too', async t => {
