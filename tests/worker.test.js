@@ -568,3 +568,29 @@ test('Cmd+Shift+X at the paywall sets PRO badge and opens the upgrade popup, and
     chrome.windows.update=originalWindowsUpdate;
   }
 });
+
+test('page panel stays on one site and runs fill or next without handing in', async () => {
+  tabUpdated(1, {url:'https://mylab.pearson.com/one'}, {url:'https://mylab.pearson.com/one'});
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const on = await panelRequest({type:'setCommand', tabId:1, on:true});
+  assert.equal(on.ok, true, on.error);
+  assert.equal(on.data.on, true);
+  tabUpdated(1, {url:'https://mylab.pearson.com/two'}, {url:'https://mylab.pearson.com/two'});
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal((await panelRequest({type:'commandStatus', tabId:1})).data.on, true);
+  const next = await panelRequest({type:'runCommand', text:'click next'});
+  assert.equal(next.ok, true, next.error);
+  assert.match(next.data.note, /Next/);
+  const before = solveCalls;
+  const filled = await panelRequest({type:'fillPage'});
+  assert.equal(filled.ok, true, filled.error);
+  assert.match(filled.data.note, /Filled/);
+  assert.ok(solveCalls > before);
+  const blocked = await panelRequest({type:'runCommand', text:'submit the assignment'});
+  assert.equal(blocked.ok, true, blocked.error);
+  assert.match(blocked.data.note, /hand in/i);
+  assert.deepEqual(blocked.data.executed, ['reply']);
+  tabUpdated(1, {url:'https://example.com/leave'}, {url:'https://example.com/leave'});
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal((await panelRequest({type:'commandStatus', tabId:1})).data.on, false);
+});
