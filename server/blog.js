@@ -449,7 +449,13 @@ export function jsonLd(value) {
 export const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>';
 export const CHROME_ICON = '<svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 1 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 1 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>';
 
-export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", body}) {
+function imageSizeMeta(image, meta) {
+  if (/property="og:image:(?:width|height)"/.test(meta)) return "";
+  const size = localImageSize(image);
+  return size?.width && size?.height ? `  <meta property="og:image:width" content="${size.width}">\n  <meta property="og:image:height" content="${size.height}">\n` : "";
+}
+
+export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", preloadImage = "", body}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -469,7 +475,7 @@ export function layout({title, socialTitle = title, description, canonical, robo
   <meta property="og:url" content="${escapeHtml(canonical)}">
   <meta property="og:image" content="${escapeHtml(absolute(image))}">
   <meta property="og:image:alt" content="${escapeHtml(imageAlt)}">
-${meta}  <meta name="twitter:card" content="summary_large_image">
+${imageSizeMeta(image, meta)}${meta}  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(socialTitle)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(absolute(image))}">
@@ -479,7 +485,7 @@ ${meta}  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/inter-v21-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css?v=${STYLE_VERSION}">
   <link rel="stylesheet" href="/blog.css?v=${BLOG_STYLE_VERSION}">
-  ${structured.map(jsonLd).join("\n  ")}
+${preloadImage ? `  <link rel="preload" as="image" href="${escapeHtml(preloadImage)}" fetchpriority="high">\n` : ""}  ${structured.map(jsonLd).join("\n  ")}
 </head>
 <body class="blog-body">
   <header class="topbar">
@@ -534,9 +540,9 @@ ${renderFooterGuides()}
     </div>
   </aside>
 
-  <script type="module" src="/nav.js?v=3"></script>
+  <script type="module" src="/nav.js?v=4"></script>
   <script src="/install-bar.js?v=${INSTALL_BAR_VERSION}" defer></script>
-  <script src="/analytics.js?v=${ANALYTICS_VERSION}"></script>
+  <script src="/analytics.js?v=${ANALYTICS_VERSION}" defer></script>
 </body>
 </html>
 `;
@@ -621,6 +627,7 @@ export function renderIndex(posts, {tag = ""} = {}) {
     canonical,
     robots: active ? "noindex,follow" : "index,follow,max-image-preview:large",
     structured,
+    preloadImage: (!active && first?.cover) || "",
     body: `  <main class="blog">
     <header class="blog-head">
       <p class="blog-kicker">AuraSolve Blog</p>
@@ -705,6 +712,7 @@ export function renderPost(post, posts) {
     imageAlt,
     meta,
     structured,
+    preloadImage: post.cover || "",
     body: `  <main class="blog">
     <article class="post">
       <nav class="post-crumbs" aria-label="Breadcrumb"><a href="/blog">Blog</a>${post.tags[0] ? `<span aria-hidden="true">/</span><a href="/blog?tag=${post.tags[0].slug}">${escapeHtml(post.tags[0].name)}</a>` : ""}</nav>
