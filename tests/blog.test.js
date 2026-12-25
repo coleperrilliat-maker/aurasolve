@@ -1996,6 +1996,15 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   assert.doesNotMatch(filtered, /href="\/blog\/second-post"/);
   assert.match(filtered, /<meta name="robots" content="noindex,follow">/);
 
+  const preload = '<link rel="preload" as="image" href="/blog/images/og-default.png" fetchpriority="high">';
+  const headOf = page => page.slice(0, page.indexOf('</head>'));
+  assert.ok(headOf(indexHtml).includes(preload), '/blog preloads the featured post cover');
+  assert.equal(indexHtml.split('<link rel="preload" as="image"').length, 2, '/blog preloads one image');
+  assert.doesNotMatch(filtered, /<link rel="preload" as="image"/, 'tag pages have no featured cover to preload');
+  const mathTag = await (await get('/blog?tag=math')).text();
+  assert.ok(mathTag.indexOf('href="/blog/first-post"') > 0, 'tag pages still list posts with covers');
+  assert.doesNotMatch(mathTag, /<link rel="preload" as="image"/);
+
   const article = await get('/blog/first-post');
   assert.equal(article.status, 200);
   const html = await article.text();
@@ -2017,12 +2026,18 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
     '<meta property="og:title" content="First &lt;post&gt; &amp; more">',
     '<meta property="og:url" content="https://aurasolve.io/blog/first-post">',
     '<meta property="og:image" content="https://aurasolve.io/blog/images/og-default.png">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
     '<meta property="article:published_time" content="2026-03-01">',
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:image" content="https://aurasolve.io/blog/images/og-default.png">',
     '<h2 id="intro">Intro</h2>',
     '1 min read',
   ]) assert.ok(html.includes(tag), tag);
+  assert.ok(headOf(html).includes(preload), 'posts preload their cover in <head>');
+  assert.ok(headOf(html).indexOf('rel="stylesheet" href="/blog.css') < headOf(html).indexOf(preload), 'the cover preload follows the stylesheets');
+  assert.ok(html.includes('<img src="/blog/images/og-default.png" alt="Cover alt" width="1200" height="630" fetchpriority="high" decoding="async">'), 'the preloaded URL matches the cover <img>');
+  for (const name of ['og:image:width', 'og:image:height']) assert.equal(html.split(`property="${name}"`).length, 2, `one ${name}`);
   const related = html.slice(html.indexOf('class="related"'));
   assert.ok(related.indexOf('/blog/second-post') > 0 && related.indexOf('/blog/second-post') < related.indexOf('/blog/sample-post'), 'posts sharing a tag are listed first');
 
@@ -2031,6 +2046,8 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   const second = await (await get('/blog/second-post')).text();
   assert.ok(second.includes('<title>Second post: short SEO title</title>'), 'seoTitle replaces the <title>');
   assert.ok(second.includes('<meta property="og:title" content="Second post">'), 'link previews keep the headline');
+  assert.doesNotMatch(second, /<link rel="preload" as="image"/, 'posts without a cover preload nothing');
+  assert.ok(second.includes('<meta property="og:image:width" content="1200">') && second.includes('<meta property="og:image:height" content="630">'), 'the default share image keeps its size tags');
   const secondLd = [...second.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
   assert.deepEqual(secondLd.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
   assert.deepEqual(secondLd[2].mainEntity, [{'@type': 'Question', name: 'Is it free?', acceptedAnswer: {'@type': 'Answer', text: 'Yes.'}}]);

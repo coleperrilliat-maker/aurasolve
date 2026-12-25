@@ -98,7 +98,10 @@ test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add
     assert.ok(html.includes(`href="${STORE}"`) && />[^<]*Add to Chrome<\/a>/.test(html), `${path} links to the Chrome Web Store`);
     assert.match(html, /<aside class="install-bar" id="install-bar"/, `${path} has the sticky install bar`);
     assert.match(html, /<script src="\/install-bar\.js\?v=\d+" defer><\/script>/, `${path} loads the install-bar script`);
-    assert.match(html, /<script src="\/analytics.js\?v=\d+"><\/script>/, `${path} loads GA4`);
+    assert.match(html, /<script src="\/analytics.js\?v=\d+" defer><\/script>/, `${path} loads GA4`);
+    assert.equal((html.match(/property="og:image:width"/g) || []).length, 1, `${path} has one og:image:width`);
+    assert.equal((html.match(/property="og:image:height"/g) || []).length, 1, `${path} has one og:image:height`);
+    assert.doesNotMatch(html, /<link rel="preload" as="image"/, `${path} has no hero image to preload`);
     assert.match(html, /<nav class="footer-links"[^>]*>[\s\S]*href="\/tools"[\s\S]*href="\/compare"/, `${path} footer links the hubs`);
 
     const ld = jsonLd(html);

@@ -236,3 +236,33 @@ test('blog images carry their size so anchor links land in the right place', asy
   assert.ok(install > 0 && install < html.indexOf('class="prose"'), 'install call to action sits above the article');
   assert.match(html.slice(install, install + 800), /href="https:\/\/chromewebstore\.google\.com\/detail\/aurasolve\/[a-z]+"[^>]*>.*Add to Chrome/s);
 });
+
+test('public pages share one nav.js version, defer their scripts, size their share image once and preload blog covers', async t => {
+  const get = await start(t);
+  const home = await (await get('/')).text();
+  const nav = home.match(/<script type="module" src="\/?nav\.js\?v=(\d+)"><\/script>/)[1];
+  assert.match(home, /<script src="script\.js\?v=\d+" defer><\/script>/, 'homepage script.js is deferred');
+  assert.ok(home.includes('<link rel="preload" as="video" href="demos/forms.mp4" type="video/mp4">'), 'homepage keeps its video preload');
+
+  const paths = ['/', '/install', '/privacy', '/terms', '/blog', '/blog/aurasolve-vs-cheatmate', '/blog/question-ai-extension', '/blog/best-ai-quiz-solver-extensions', '/canvas-quiz-helper', '/compare', '/compare/solvely', '/tools', '/tools/ai-math-solver', '/no-such-page'];
+  for (const path of paths) {
+    const html = await (await get(path)).text();
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.deepEqual([...html.matchAll(/src="\/?nav\.js\?v=(\d+)"/g)].map(match => match[1]), [nav], `${path} loads nav.js?v=${nav} once`);
+    assert.match(html, /<script src="\/?analytics\.js\?v=\d+" defer><\/script>/, `${path} defers analytics.js`);
+    for (const script of html.match(/<script\b[^>]*\bsrc="[^"]+"[^>]*>/g)) assert.match(script, /\b(defer|async)\b|type="module"/, `${path} ${script} is not render-blocking`);
+    for (const name of ['og:image:width', 'og:image:height']) assert.equal(head.split(`property="${name}"`).length, 2, `${path} has one ${name}`);
+    for (const block of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => JSON.parse(block[1]), `${path} JSON-LD is valid`);
+
+    const hero = path === '/blog'
+      ? html.match(/<li class="post-card is-featured">[\s\S]*?<img src="([^"]+)"[^>]*fetchpriority="high"/)?.[1]
+      : html.match(/<figure class="post-cover"><img src="([^"]+)"/)?.[1];
+    const preloads = [...head.matchAll(/<link rel="preload" as="image" href="([^"]+)" fetchpriority="high">/g)].map(match => match[1]);
+    if (path.startsWith('/blog')) {
+      assert.ok(hero, `${path} has a hero cover`);
+      assert.deepEqual(preloads, [hero], `${path} preloads its hero cover`);
+    } else if (path !== '/') {
+      assert.deepEqual(preloads, [], `${path} preloads no image`);
+    }
+  }
+});
