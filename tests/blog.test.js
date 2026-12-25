@@ -785,7 +785,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/coursology-extension', '/blog/brainly-extension', '/blog/photomath-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension', '/blog/brainly-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -872,7 +872,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/coursology-extension', '/blog/brainly-extension', '/blog/photomath-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension', '/blog/brainly-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1502,7 +1502,7 @@ test('the Photomath extension post is published with its SEO tags, images, struc
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Coursology and Brainly posts');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]).includes(path), false, 'the post drops out of the homepage latest three');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1606,7 +1606,7 @@ test('the Brainly extension post is published with its SEO tags, images, structu
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Coursology post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Can Canvas Detect ChatGPT and Coursology posts');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-23</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1712,10 +1712,120 @@ test('the Coursology extension post is published with its SEO tags, images, stru
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Can Canvas Detect ChatGPT post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-24</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 33, 'sitemap lists 33 URLs');
+  assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+});
+
+test('the Can Canvas Detect ChatGPT post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/can-canvas-detect-chatgpt';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Can Canvas Detect ChatGPT, AI, Extensions, or Tab Switching? (2026 Guide)';
+  const seoTitle = 'Can Canvas Detect ChatGPT, AI, or Extensions? (2026 Facts)';
+  const description = 'Can Canvas detect ChatGPT, AI extensions, tab switching, or copy/paste? What Instructure logs, Turnitin, and proctoring tools actually see in 2026.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const hero = 'https://aurasolve.io/blog/images/can-canvas-detect-chatgpt/hero-can-canvas-detect-chatgpt.jpg';
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(html)[1], /&/, 'SEO title has no ampersand');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('<strong>AuraSolve makes a Chrome study extension for Canvas classic quizzes, Google Forms, and Pearson MyLab</strong>'), 'disclosure line');
+  assert.ok(prose.includes('<strong>AuraSolve (also searched as Aura Solve)</strong> is a Chrome extension for Canvas classic quizzes'), 'brand spelling line');
+  assert.ok(prose.includes('Canvas itself has no built-in AI-writing detector.'), 'short answer');
+  assert.ok(prose.includes('and promotional intro offers renewing at $9.99/week'), 'CheatMate intro offer is described without the banned price');
+  assert.ok(prose.includes('A free daily allowance, no card needed'), 'table uses the free daily allowance wording');
+  assert.ok(prose.includes('start with a free daily allowance, no card needed.'), 'closing call to action');
+  assert.ok(prose.includes('<a href="/canvas-quiz-helper">Canvas quiz solver</a>'), 'Canvas quiz helper anchor');
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  assert.doesNotMatch(prose, /href="\/(?:quiz-solver-extension|tools)[/"]/, 'no links to cooldown pages');
+  for (const href of ['/blog/canvas-classic-vs-new-quizzes', '/blog/are-ai-homework-extensions-safe', '/blog/undetectable-google-forms-canvas-extensions', '/canvas-quiz-helper', '/blog/can-pearson-mylab-detect-ai', '/install', '/terms', '/privacy']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  for (const source of [
+    '<a href="https://community.instructure.com/en/instructure/discussion/634113/is-there-an-ai-generated-paper-detection-feature" rel="noopener">',
+    '<a href="https://community.instructure.com/en/kb/articles/661037-unknown" rel="noopener">',
+    '<a href="https://community.instructure.com/en/kb/articles/661091-how-do-i-use-the-moderate-page-in-new-quizzes" rel="noopener">',
+    '<a href="https://developerdocs.instructure.com/services/canvas/openapi-reference/openapi_pageviews" rel="noopener">',
+    '<a href="https://developer.chrome.com/docs/extensions/reference/api/management" rel="noopener">',
+    '<a href="https://guides.turnitin.com/hc/en-us/articles/28234943089933-File-requirements-for-an-AI-writing-report" rel="noopener">',
+    '<a href="https://honorlock.kb.help/using-honorlock-with-canvas/" rel="noopener">',
+    '<a href="https://openai.com/index/introducing-chatgpt-atlas/" rel="noopener">',
+  ]) assert.ok(prose.includes(source), source);
+  for (const tool of ['AuraSolve', 'Apex Vision AI', 'QuizAce', 'FastSolve', 'StudyOutlaws', 'CheatMate']) {
+    assert.match(prose, new RegExp(`<td><strong>${tool}</strong>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/can-canvas-detect-chatgpt\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-can-canvas-detect-chatgpt.jpg', 'essays-pdfs-and-discussions.jpg', 'tab-switching-and-split-screen.jpg']);
+  assert.equal(prose.split('hero-can-canvas-detect-chatgpt.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  for (const src of local) {
+    assert.match(images.find(img => img.includes(src)), /alt="Illustration of [^"]+"/);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('can-canvas-detect-chatgpt-or-ai-writing-essays-pdfs-and-discussion-boards', 'essays-pdfs-and-discussions.jpg'), 'AI writing image sits under its heading');
+  assert.ok(under('can-canvas-detect-switching-tabs-split-screen-or-leaving-the-quiz-page', 'tab-switching-and-split-screen.jpg'), 'tab switching image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-25');
+  assert.equal(posting.dateModified, '2026-12-25');
+  assert.equal(posting.description, description);
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Can Canvas detect ChatGPT for multiple choice questions?',
+    'Can Canvas detect if you switch tabs or use split screen during a quiz?',
+    'Can Canvas detect AI in discussion posts or uploaded PDFs?',
+    'Can Canvas detect Chrome extensions, or is there an "undetectable" Canvas extension?',
+    'Can Canvas detect ChatGPT Atlas?',
+    'Can Canvas detect copy and paste or screenshots?',
+  ]);
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-25</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 34, 'sitemap lists 34 URLs');
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
