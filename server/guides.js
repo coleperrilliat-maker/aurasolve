@@ -108,6 +108,11 @@ export function renderGuidesBlock(post = null) {
     </section>`;
 }
 
+const EXTENSION_REVIEWS = [
+  {path: "/blog/question-ai-extension", title: "Question AI extension"},
+  {path: "/blog/answer-ai-extension", title: "Answer AI extension comparison"},
+];
+
 // The homepage's "Popular guides" section.
 export function renderHomeGuides() {
   const {keyword, compare, lead} = guideLinks();
@@ -117,6 +122,7 @@ export function renderHomeGuides() {
       ${lead ? `<p class="section-lead">${html(lead)}</p>` : ""}
       ${cards(keyword)}
       ${row("Compare AuraSolve", withHub(compare, "/compare"))}
+      ${row("Extension reviews", EXTENSION_REVIEWS)}
       ${allLink(hubLink("/tools"))}
     </section>`;
 }

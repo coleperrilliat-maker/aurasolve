@@ -43,6 +43,19 @@ test('the homepage links every new keyword, comparison and hub page with its cat
   for (const hub of ['/compare', '/tools']) assert.match(guides, new RegExp(`href="${hub}"`), `${hub} linked`);
 });
 
+test('the homepage renders the Extension reviews row right after Compare AuraSolve', async t => {
+  const get = await start(t);
+  const guides = section(await (await get('/')).text(), 'home-guides');
+  const rows = [...guides.matchAll(/<p class="guide-row"><span class="guide-row-label">([^<]+)<\/span>([\s\S]*?)<\/p>/g)];
+  const labels = rows.map(match => match[1]);
+  const at = labels.indexOf('Extension reviews');
+  assert.ok(at > 0, 'Extension reviews row present');
+  assert.equal(labels[at - 1], 'Compare AuraSolve', 'directly after Compare AuraSolve');
+  assert.equal(rows[at][2], '<a href="/blog/question-ai-extension">Question AI extension</a><a href="/blog/answer-ai-extension">Answer AI extension comparison</a>');
+  const blog = section(await (await get('/blog/question-ai-extension')).text(), 'guide-links');
+  assert.ok(!blog.includes('Extension reviews'), 'blog guides block unchanged');
+});
+
 test('the footer links the guides and comparisons on every template, static pages in sync', async t => {
   const get = await start(t);
   const posts = await visiblePosts();
