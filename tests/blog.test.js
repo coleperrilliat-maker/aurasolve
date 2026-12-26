@@ -442,7 +442,7 @@ test('the AuraSolve vs FastSolve post serves its Dec 19 refresh with SEO tags, i
   assert.ok(fastsolve.includes(`<a href="${path}">AuraSolve vs FastSolve</a>`), 'the roundup links the post from its FastSolve entry');
 });
 
-test('the MCQ solver extensions post serves its Dec 19 refresh with SEO tags, images, structured data and links', async t => {
+test('the MCQ solver extensions post serves its Dec 26 refresh with SEO tags, images, structured data and links', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -452,8 +452,8 @@ test('the MCQ solver extensions post serves its Dec 19 refresh with SEO tags, im
   const url = `https://aurasolve.io${path}`;
   const title = 'Best AI Multiple Choice (MCQ) Solver Extensions (2026): Free & Paid Compared';
   const escapedTitle = title.replace('&', '&amp;');
-  const seoTitle = 'AI Multiple Choice Solver Extensions (2026): 7 Compared';
-  const description = 'Compare 7 AI multiple choice (MCQ) solver extensions on free plans, weekly prices, and on-page auto-fill. Start free with no card. Checked Dec 19, 2026.';
+  const seoTitle = 'AI Multiple Choice Solver Extensions (2026): 7 MCQ Tools';
+  const description = 'Looking for an MCQ answer finder AI? Compare 7 multiple choice (QCM) solver extensions on free daily limits, pricing and auto-fill. Checked Dec 26, 2026.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
@@ -476,11 +476,15 @@ test('the MCQ solver extensions post serves its Dec 19 refresh with SEO tags, im
     'AuraSolve (also searched as Aura Solve) makes one of the tools compared, and we rank it first for its three platforms.',
     'Start with a free daily allowance, no card needed, get step-by-step explanations with every answer',
     '<td>Pay as you go: $3 for 50 credits ($4 for 75, $5 for 125), no subscription</td>',
-    '<strong>Checked Dec 19, 2026.</strong>',
+    '<strong>Re-checked Dec 26, 2026.</strong>',
+    '<td>$5.99/mo (120/mo), $9.99/mo (800/mo), $24.99/mo (unlimited); lower billed yearly ($5.42–$18.75/mo)</td>',
+    '<td>$9 7-day pass (one-time) or $12/month, unlimited</td>',
+    '<td>10 free AI answers/month, no card (3 instant + 7 after sign-in)</td>',
+    '<a href="/blog/can-canvas-detect-chatgpt">Canvas ChatGPT detection guide</a>',
     '<a href="https://vezz.me/pricing" rel="noopener">Vezz me</a>',
   ]) assert.ok(body.includes(phrase), phrase);
   assert.doesNotMatch(body, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
-  for (const href of ['/', '/quiz-solver-extension', '/blog/free-ai-quiz-solver-extension', '/blog/undetectable-google-forms-canvas-extensions', '/blog/can-pearson-mylab-detect-ai', '/blog/canvas-classic-vs-new-quizzes', '/blog/are-ai-homework-extensions-safe', '/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve', '/blog/aurasolve-vs-cheatmate', '/compare', '/tools', '/install', '/#pricing']) {
+  for (const href of ['/', '/quiz-solver-extension', '/blog/free-ai-quiz-solver-extension', '/blog/undetectable-google-forms-canvas-extensions', '/blog/can-pearson-mylab-detect-ai', '/blog/can-canvas-detect-chatgpt', '/blog/canvas-classic-vs-new-quizzes', '/blog/are-ai-homework-extensions-safe', '/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve', '/blog/aurasolve-vs-cheatmate', '/compare', '/tools', '/install', '/#pricing']) {
     assert.ok(body.includes(`href="${href}"`), `links ${href}`);
     assert.equal((await get(href)).status, 200, `${href} resolves`);
   }
@@ -513,14 +517,14 @@ test('the MCQ solver extensions post serves its Dec 19 refresh with SEO tags, im
   assert.equal(posting.url, url);
   assert.equal(posting.description, description);
   assert.equal(posting.datePublished, '2026-12-12');
-  assert.equal(posting.dateModified, '2026-12-19');
+  assert.equal(posting.dateModified, '2026-12-26');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
   assert.deepEqual(faq.mainEntity.map(question => question.name), [
     'What is the best free AI multiple choice solver extension?',
     'Can ChatGPT solve multiple choice questions?',
-    'What is a QCM solver?',
+    'What is a QCM solver or MCQ answer finder?',
     'Does an MCQ solver work on Google Forms?',
     'Do these extensions press Submit?',
     'Is there an MCQ solver for screenshots?',
@@ -529,12 +533,13 @@ test('the MCQ solver extensions post serves its Dec 19 refresh with SEO tags, im
   for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name}</h3>`), question.name);
   const answer = name => faq.mainEntity.find(question => question.name === name).acceptedAnswer.text;
   assert.match(answer('How much does AuraSolve cost?'), /^AuraSolve starts with a free daily allowance, no card needed\. Pro is \$8\.99 a week, unlimited, cancel anytime\./);
+  assert.match(answer('What is a QCM solver or MCQ answer finder?'), /^QCM \(questionnaire à choix multiples\) is French for multiple choice questions, so a QCM solver — also searched as an MCQ answer finder AI or MCQs solver — is a tool that helps identify and explain multiple-choice answers\.$/);
   assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i);
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-19</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-26</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const compare = await (await get('/compare')).text();
