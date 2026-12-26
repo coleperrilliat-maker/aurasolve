@@ -5,7 +5,7 @@ import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseFrontmatter, buildPost, loadAllPosts, parseSchema, renderMarkdown, renderPost, relatedPosts} from '../server/blog.js';
+import {parseFrontmatter, buildPost, loadAllPosts, parseSchema, renderMarkdown, renderPost, relatedPosts, imageSize} from '../server/blog.js';
 import {createServer} from '../server/index.js';
 
 const post = (fields, body = 'Some body text for the post.') => `---\n${fields}\n---\n\n${body}\n`;
@@ -785,7 +785,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension', '/blog/brainly-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/knowt-extension', '/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -872,7 +872,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension', '/blog/brainly-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/knowt-extension', '/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1609,7 +1609,7 @@ test('the Brainly extension post is published with its SEO tags, images, structu
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Can Canvas Detect ChatGPT and Coursology posts');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]).includes(path), false, 'the post drops out of the homepage latest three');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-23</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1715,7 +1715,7 @@ test('the Coursology extension post is published with its SEO tags, images, stru
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Can Canvas Detect ChatGPT post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Knowt and Can Canvas Detect ChatGPT posts');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-24</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1825,10 +1825,143 @@ test('the Can Canvas Detect ChatGPT post is published with its SEO tags, images,
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Knowt post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-25</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 34, 'sitemap lists 34 URLs');
+    assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+});
+
+test('the Knowt extension post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/knowt-extension';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Knowt Extension (2026): Features, Pricing, Browser Support, Quizlet Import Fixes and Alternatives';
+  const seoTitle = 'Knowt Extension (2026): Pricing, Fixes and Alternatives';
+  const description = 'What the Knowt Chrome extension does, Safari/Opera/Firefox status, Quizlet import fixes, Ultra pricing ($7.99–$24.99/mo), safety notes, and alternatives.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const cover = '/blog/images/knowt-extension/hero-knowt-extension.jpg';
+  const hero = `https://aurasolve.io${cover}`;
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta property="og:image:width" content="1280">',
+    '<meta property="og:image:height" content="720">',
+    `<link rel="preload" as="image" href="${cover}" fetchpriority="high">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(html)[1], /&/, 'SEO title has no ampersand');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('<strong>AuraSolve makes one of the tools compared on this page</strong>'), 'disclosure line');
+  assert.ok(prose.includes('<strong>AuraSolve (also searched as Aura Solve)</strong> is a Chrome extension for Canvas classic quizzes'), 'brand spelling line');
+  assert.ok(prose.includes('The Knowt extension imports Quizlet, Cram, and SlideShare flashcard sets into Knowt'), 'short answer');
+  for (const fact of [
+    '<strong>&quot;Knowt: Quizlet Import, AI Notes and Flashcards&quot;</strong> by KNOWT INC.',
+    '<td>4.9 from 2.2K ratings</td>',
+    '<td>4.6.27, updated December 23, 2026</td>',
+    '<strong>The official Knowt browser extension is for Chrome.</strong>',
+    'We found no official Knowt extension for Safari, Opera, or Firefox.',
+    'now imports every card from large Quizlet sets, not just the first 100.',
+    '<td>$7.99 per month, billed upfront for $95.99</td>',
+    '<td>$24.99 per month</td>',
+    'AI Summarizers: 1 summary per month',
+    '&quot;$149.99/year (about $12.50/month) or $24.99/month,&quot;',
+    'minus about 3.5% transaction fees',
+    'Tooltivity reviewed Knowt version 4.5.3',
+    'Pro $8.99/week, unlimited, cancel anytime',
+    'Pro is $8.99 a week, unlimited, cancel anytime.',
+    'A free daily allowance, no card needed',
+    'AuraSolve asks for storage, activeTab, and scripting only.',
+    'start with a free daily allowance, no card needed.',
+  ]) assert.ok(prose.includes(fact), fact);
+  assert.ok(prose.includes('<a href="/canvas-quiz-helper">Canvas quiz solver</a>'), 'Canvas quiz helper anchor');
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  assert.doesNotMatch(prose, /href="\/(?:quiz-solver-extension|tools)[/"]/, 'no links to cooldown pages');
+  for (const href of ['/blog/are-ai-homework-extensions-safe', '/blog/coursology-extension', '/canvas-quiz-helper', '/blog/best-ai-quiz-solver-extensions', '/blog/can-canvas-detect-chatgpt', '/install', '/terms', '/privacy']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  for (const source of [
+    '<a href="https://chromewebstore.google.com/detail/knowt-quizlet-import-ai-n/akegecpdcdbkjioddaingaedacjgfjhm" rel="noopener">',
+    '<a href="https://knowt.com/plans" rel="noopener">',
+    '<a href="https://help.knowt.com/en/articles/10298040-chrome-extension-is-not-working-on-quizlet" rel="noopener">',
+    '<a href="https://help.knowt.com/en/articles/10298122-browser-and-device-compatibility" rel="noopener">',
+    '<a href="https://help.knowt.com/en/articles/16905163-what-s-included-in-the-free-plan-for-students" rel="noopener">',
+    '<a href="https://tooltivity.com/extensions/knowt/security" rel="noopener">',
+  ]) assert.ok(prose.includes(source), source);
+  for (const tool of ['Knowt', 'AuraSolve', 'Quizlet Plus', 'Apex Vision AI', 'StudyOutlaws', 'QuizAce', 'Solvely']) {
+    assert.match(prose, new RegExp(`<td><strong>${tool}</strong>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/knowt-extension\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-knowt-extension.jpg', 'quizlet-import-fixes.jpg', 'flashcards-vs-quiz-helpers.jpg']);
+  assert.equal(prose.split('hero-knowt-extension.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  assert.ok(html.includes(`<img src="${cover}" alt="Illustration of a laptop browser with a stack of flashcards`), 'the preloaded URL matches the cover <img>');
+  for (const src of local) {
+    const img = images.find(tag => tag.includes(src));
+    assert.match(img, /alt="Illustration [^"]+"/);
+    assert.match(img, /width="1280" height="720"/, src);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+    assert.deepEqual(imageSize(Buffer.from(await image.arrayBuffer())), {width: 1280, height: 720}, src);
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('knowt-chrome-extension-not-working-on-quizlet-how-to-fix-it', 'quizlet-import-fixes.jpg'), 'Quizlet fixes image sits under its heading');
+  assert.ok(under('which-type-of-study-tool-do-you-need', 'flashcards-vs-quiz-helpers.jpg'), 'tool types image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-26');
+  assert.equal(posting.dateModified, '2026-12-26');
+  assert.equal(posting.description, description);
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Is there a Knowt Safari or Opera extension?',
+    'Is Knowt completely free?',
+    'Why is the Knowt Chrome extension not working on Quizlet?',
+    'Is the Knowt Chrome extension safe?',
+    'Does Knowt work on Canvas or Google Forms quizzes?',
+    'How much is Knowt Ultra?',
+    'What is the best alternative to Knowt for practice homework?',
+  ]);
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-26</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 35, 'sitemap lists 35 URLs');
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
