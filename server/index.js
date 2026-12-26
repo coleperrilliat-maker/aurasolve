@@ -339,8 +339,12 @@ async function sendPublicFile(req, res, file) {
   const info = await stat(file.file);
   const longCache = file.type.startsWith("image/") || file.type === "video/mp4";
   const isHome = file.file === homeFile;
+  const noStore = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file);
+  // Pages bump ?v= on every change to these assets, so a versioned URL never changes content.
+  const versioned = /^\d+$/.test(new URL(req.url || "/", "http://localhost").searchParams.get("v") || "")
+    && (file.type === "text/css; charset=utf-8" || file.type === "text/javascript; charset=utf-8" || file.type.startsWith("image/"));
   // Font filenames carry the upstream version, so a new font ships under a new URL.
-  const cache = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file) ? "no-store" : file.type === "font/woff2" ? "public, max-age=31536000, immutable" : longCache ? "public, max-age=86400, stale-while-revalidate=604800" : "public, max-age=300";
+  const cache = noStore ? "no-store" : file.type === "font/woff2" || versioned ? "public, max-age=31536000, immutable" : longCache ? "public, max-age=86400, stale-while-revalidate=604800" : "public, max-age=300";
   const isHtml = file.type.startsWith("text/html");
   const https = requestOrigin(req).startsWith("https://");
   const lastModified = cache !== "no-store" && !isHome ? new Date(Math.floor(info.mtimeMs / 1000) * 1000) : null;
