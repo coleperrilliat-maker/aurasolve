@@ -221,6 +221,33 @@ test('text responses are compressed and static files revalidate', async t => {
   assert.match((await get('/icon.png')).headers.get('cache-control'), /max-age=86400/);
 });
 
+test('versioned CSS, JS and images are cached for a year; unversioned ones keep short caching', async t => {
+  const get = await start(t);
+  const immutable = 'public, max-age=31536000, immutable';
+  for (const path of ['/style.css?v=80', '/blog.css?v=7', '/nav.js?v=4', '/icon.png?v=3']) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    assert.equal(res.headers.get('cache-control'), immutable, path);
+  }
+  const modified = (await get('/style.css?v=80')).headers.get('last-modified');
+  const notModified = await get('/style.css?v=80', {'if-modified-since': modified});
+  assert.equal(notModified.status, 304);
+  assert.equal(notModified.headers.get('cache-control'), immutable);
+
+  for (const path of ['/style.css', '/nav.js']) assert.equal((await get(path)).headers.get('cache-control'), 'public, max-age=300', path);
+  assert.match((await get('/icon.png')).headers.get('cache-control'), /max-age=86400/);
+  for (const path of ['/style.css?v=abc', '/icon.png?v=abc']) assert.doesNotMatch((await get(path)).headers.get('cache-control'), /immutable/, path);
+});
+
+test('static sitemap pages let search engines show large image previews', async t => {
+  const get = await start(t);
+  for (const path of ['/', '/install', '/privacy', '/terms']) {
+    const html = await (await get(path)).text();
+    assert.equal((html.match(/<meta name="robots"/g) || []).length, 1, path);
+    assert.ok(html.includes('<meta name="robots" content="index,follow,max-image-preview:large">'), path);
+  }
+});
+
 test('blog images carry their size so anchor links land in the right place', async t => {
   assert.deepEqual(localImageSize('/blog/images/og-default.png'), {width: 1200, height: 630});
   assert.deepEqual(localImageSize('/logos/mit.webp'), {width: 453, height: 80});
