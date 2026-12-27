@@ -790,7 +790,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/knowt-extension', '/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-google-forms-detect-ai', '/blog/knowt-extension', '/blog/can-canvas-detect-chatgpt']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -877,7 +877,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/knowt-extension', '/blog/can-canvas-detect-chatgpt', '/blog/coursology-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/can-google-forms-detect-ai', '/blog/knowt-extension', '/blog/can-canvas-detect-chatgpt']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1720,7 +1720,7 @@ test('the Coursology extension post is published with its SEO tags, images, stru
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Knowt and Can Canvas Detect ChatGPT posts');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]).includes(path), false, 'the post drops out of the homepage latest three');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-24</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1830,7 +1830,7 @@ test('the Can Canvas Detect ChatGPT post is published with its SEO tags, images,
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Knowt post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Can Google Forms Detect AI and Knowt posts');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-25</lastmod>`));
     assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1963,10 +1963,145 @@ test('the Knowt extension post is published with its SEO tags, images, structure
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Can Google Forms Detect AI post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-26</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 35, 'sitemap lists 35 URLs');
+  assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+});
+
+test('the Can Google Forms Detect AI post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/can-google-forms-detect-ai';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Can Google Forms Detect AI? Cheating, Tab Switching, Copy-Paste and Screenshots (2026)';
+  const seoTitle = 'Can Google Forms Detect AI, Cheating or Tab Switching?';
+  const description = 'Can Google Forms detect AI, cheating, tab switching, copy-paste or screenshots? What Google documents for normal quizzes, locked mode and proctor add-ons.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const cover = '/blog/images/can-google-forms-detect-ai/hero-can-google-forms-detect-ai.jpg';
+  const hero = `https://aurasolve.io${cover}`;
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    '<meta property="og:image:width" content="1280">',
+    '<meta property="og:image:height" content="720">',
+    `<link rel="preload" as="image" href="${cover}" fetchpriority="high">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(html)[1], /&/, 'SEO title has no ampersand');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('<strong>This guide is published by AuraSolve, which makes a Chrome study extension for Google Forms, Canvas classic quizzes, and Pearson MyLab</strong>'), 'disclosure line');
+  assert.ok(prose.includes('<strong>AuraSolve (also searched as Aura Solve)</strong> is a Chrome extension for Google Forms'), 'brand spelling line');
+  assert.ok(prose.includes('<strong>The short answer:</strong> Google&#39;s Forms help pages document no AI detector.'), 'short answer');
+  for (const fact of [
+    '<strong>Google&#39;s Forms help pages document no AI-authorship detection.</strong>',
+    '<strong>You can&#39;t generate summaries of quiz responses.</strong>',
+    'Google refers to &quot;the timestamp when users submit them&quot; for downloaded responses.',
+    '<strong>On a normal Google Forms quiz, Google&#39;s help pages document no tab-switch tracking.</strong>',
+    '&quot;If a student exits the quiz, or opens any other tab, the teacher is notified via email.&quot;',
+    '&quot;If a student reopens the quiz within 30 days, the teacher is notified via email.&quot;',
+    'a Chromebook managed by the school for each student, and Chrome OS 75 and up',
+    'Unmanaged devices can&#39;t access the Forms quiz.',
+    '&quot;We cannot detect If the person responding to the Google Form takes a screenshot of their screen.&quot;',
+    '&quot;your progress is automatically saved as a draft for 30 days.&quot;',
+    '<strong>Google documents a submission timestamp, but no start time or time per question.</strong>',
+    'Pro $8.99/week, unlimited, cancel anytime',
+    'Pro is $8.99 a week, unlimited, cancel anytime.',
+    'A free daily allowance, no card needed',
+    '17 Chrome Web Store users on Dec 27, 2026',
+    'AuraSolve does not run in Google Forms locked mode or LockDown Browser.',
+    'start with a free daily allowance, no card needed.',
+  ]) assert.ok(prose.includes(fact), fact);
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  assert.doesNotMatch(prose, /href="\/(?:quiz-solver-extension|tools)[/"]/, 'no links to cooldown pages');
+  for (const href of ['/blog/undetectable-google-forms-canvas-extensions', '/google-forms-answer-extension', '/blog/can-canvas-detect-chatgpt', '/blog/can-pearson-mylab-detect-ai', '/blog/best-ai-quiz-solver-extensions', '/install', '/terms', '/privacy']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  for (const source of [
+    '<a href="https://support.google.com/docs/answer/7032287" rel="noopener">',
+    '<a href="https://support.google.com/docs/answer/139706" rel="noopener">',
+    '<a href="https://support.google.com/docs/answer/2917686" rel="noopener">',
+    '<a href="https://support.google.com/docs/answer/10952360" rel="noopener">',
+    '<a href="https://support.google.com/docs/answer/16232990" rel="noopener">',
+    '<a href="https://support.google.com/docs/answer/7634943" rel="noopener">',
+    '<a href="https://support.google.com/edu/classroom/answer/9095575" rel="noopener">',
+    '<a href="https://www.autoproctor.co/add-timer-proctor-google-forms/" rel="noopener">',
+    '<a href="https://help.autoproctor.co/what-gets-tracked-during-proctoring" rel="noopener">',
+  ]) assert.ok(prose.includes(source), source);
+  for (const tool of ['AuraSolve', 'StudyOutlaws', 'QuizAce', 'Canvas Quiz Solver \\(canvasquiz\\.com\\)', 'FastSolve', 'Apex Vision AI']) {
+    assert.match(prose, new RegExp(`<td><strong>${tool}</strong>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/can-google-forms-detect-ai\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-can-google-forms-detect-ai.jpg', 'responses-and-timestamps.jpg', 'locked-mode-and-proctoring.jpg']);
+  assert.equal(prose.split('hero-can-google-forms-detect-ai.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  assert.ok(html.includes(`<img src="${cover}" alt="Illustration of a laptop showing an online form with answer choices`), 'the preloaded URL matches the cover <img>');
+  for (const src of local) {
+    const img = images.find(tag => tag.includes(src));
+    assert.match(img, /alt="Illustration [^"]+"/);
+    assert.match(img, /width="1280" height="720"/, src);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+    assert.deepEqual(imageSize(Buffer.from(await image.arrayBuffer())), {width: 1280, height: 720}, src);
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('what-teachers-can-see-on-a-normal-google-forms-quiz', 'responses-and-timestamps.jpg'), 'responses image sits under its heading');
+  assert.ok(under('google-forms-locked-mode-and-classroom-quiz-assignments', 'locked-mode-and-proctoring.jpg'), 'locked mode image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-27');
+  assert.equal(posting.dateModified, '2026-12-27');
+  assert.equal(posting.description, description);
+  assert.equal(posting.image[0], hero);
+  assert.equal(posting.image.length, 3);
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Can Google Forms detect AI use or AI-written answers?',
+    'Can Google Forms detect cheating?',
+    'Can Google Forms see if you switch tabs?',
+    'Can Google Forms detect copy and paste or screenshots?',
+    'Can teachers see how long you took on a Google Form?',
+    'Does Google Forms locked mode detect tab switching?',
+    'Is there an undetectable Google Forms extension?',
+  ]);
+  assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-27</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 36, 'sitemap lists 36 URLs');
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
