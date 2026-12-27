@@ -83,6 +83,7 @@ Put images in `docs/blog/images/<slug>/` and reference them with a path that sta
 - **Inline images:** up to 1600 px wide is plenty. Keep files under about 300 KB; compress PNG screenshots or use WebP/JPG for photos.
 - Always write alt text describing what the image shows.
 - Images must be stored in the repo. The site's Content-Security-Policy blocks images loaded from other domains.
+- Run `npm run images` after adding JPG/PNG images and commit the `.webp` and `-640.webp` files it writes next to them. Pages serve those to browsers that support WebP (through `<picture>`), and the tests fail until every blog JPG/PNG has them. Link previews, structured data and the image sitemap keep using the original file.
 
 ## 5. Preview and test locally
 

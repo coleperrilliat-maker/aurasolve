@@ -283,8 +283,8 @@ test('public pages share one nav.js version, defer their scripts, size their sha
 
     const hero = path === '/blog'
       ? html.match(/<li class="post-card is-featured">[\s\S]*?<img src="([^"]+)"[^>]*fetchpriority="high"/)?.[1]
-      : html.match(/<figure class="post-cover"><img src="([^"]+)"/)?.[1];
-    const preloads = [...head.matchAll(/<link rel="preload" as="image" href="([^"]+)" fetchpriority="high">/g)].map(match => match[1]);
+      : html.match(/<figure class="post-cover">(?:<picture>[\s\S]*?)?<img src="([^"]+)"/)?.[1];
+    const preloads = [...head.matchAll(/<link rel="preload" as="image" href="([^"]+)"[^>]* fetchpriority="high">/g)].map(match => match[1]);
     if (path.startsWith('/blog')) {
       assert.ok(hero, `${path} has a hero cover`);
       assert.deepEqual(preloads, [hero], `${path} preloads its hero cover`);

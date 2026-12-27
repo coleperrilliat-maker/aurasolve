@@ -1861,7 +1861,7 @@ test('the Knowt extension post is published with its SEO tags, images, structure
     `<meta property="og:image" content="${hero}">`,
     '<meta property="og:image:width" content="1280">',
     '<meta property="og:image:height" content="720">',
-    `<link rel="preload" as="image" href="${cover}" fetchpriority="high">`,
+    `<link rel="preload" as="image" href="${cover}" imagesrcset="${cover.replace(/\.jpg$/, '-640.webp')} 640w, ${cover.replace(/\.jpg$/, '.webp')} 1280w" imagesizes="(max-width: 720px) 100vw, 760px" type="image/webp" fetchpriority="high">`,
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
   assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
@@ -1994,7 +1994,7 @@ test('the Can Google Forms Detect AI post is published with its SEO tags, images
     `<meta property="og:image" content="${hero}">`,
     '<meta property="og:image:width" content="1280">',
     '<meta property="og:image:height" content="720">',
-    `<link rel="preload" as="image" href="${cover}" fetchpriority="high">`,
+    `<link rel="preload" as="image" href="${cover}" imagesrcset="${cover.replace(/\.jpg$/, '-640.webp')} 640w, ${cover.replace(/\.jpg$/, '.webp')} 1280w" imagesizes="(max-width: 720px) 100vw, 760px" type="image/webp" fetchpriority="high">`,
     '<meta name="robots" content="index,follow,max-image-preview:large">',
   ]) assert.ok(html.includes(tag), tag);
   assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
@@ -2272,9 +2272,11 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   assert.doesNotMatch(filtered, /href="\/blog\/second-post"/);
   assert.match(filtered, /<meta name="robots" content="noindex,follow">/);
 
-  const preload = '<link rel="preload" as="image" href="/blog/images/og-default.png" fetchpriority="high">';
+  const webp = 'imagesrcset="/blog/images/og-default-640.webp 640w, /blog/images/og-default.webp 1200w"';
+  const preload = `<link rel="preload" as="image" href="/blog/images/og-default.png" ${webp} imagesizes="(max-width: 720px) 100vw, 760px" type="image/webp" fetchpriority="high">`;
+  const indexPreload = `<link rel="preload" as="image" href="/blog/images/og-default.png" ${webp} imagesizes="(max-width: 960px) 100vw, 640px" type="image/webp" fetchpriority="high">`;
   const headOf = page => page.slice(0, page.indexOf('</head>'));
-  assert.ok(headOf(indexHtml).includes(preload), '/blog preloads the featured post cover');
+  assert.ok(headOf(indexHtml).includes(indexPreload), '/blog preloads the featured post cover');
   assert.equal(indexHtml.split('<link rel="preload" as="image"').length, 2, '/blog preloads one image');
   assert.doesNotMatch(filtered, /<link rel="preload" as="image"/, 'tag pages have no featured cover to preload');
   const mathTag = await (await get('/blog?tag=math')).text();

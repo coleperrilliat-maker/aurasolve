@@ -154,6 +154,27 @@ export function sizeAttrs(src) {
   return size?.width && size?.height ? ` width="${size.width}" height="${size.height}"` : "";
 }
 
+// "<name>-640.webp 640w, <name>.webp 1280w" for a blog JPEG/PNG whose variants
+// from `npm run images` are on disk, or "" so the page keeps the plain <img>.
+export function webpSrcset(src) {
+  const match = /^(\/blog\/images\/[\w./-]+)\.(?:jpe?g|png)$/i.exec(String(src || ""));
+  if (!match || match[1].includes("..")) return "";
+  const variants = [`${match[1]}-640.webp`, `${match[1]}.webp`].map(path => ({path, size: localImageSize(path)}));
+  if (variants.some(variant => !variant.size?.width)) return "";
+  const widths = new Set();
+  return variants.filter(variant => !widths.has(variant.size.width) && widths.add(variant.size.width))
+    .map(variant => `${variant.path} ${variant.size.width}w`).join(", ");
+}
+// Wraps an <img> for `src` in <picture> with its WebP variants, when they exist.
+export function pictureHtml(src, img, sizes) {
+  const srcset = webpSrcset(src);
+  return srcset ? `<picture><source type="image/webp" srcset="${escapeHtml(srcset)}" sizes="${escapeHtml(sizes)}">${img}</picture>` : img;
+}
+const PROSE_SIZES = "(max-width: 800px) 100vw, 760px";
+const COVER_SIZES = "(max-width: 720px) 100vw, 760px";
+const CARD_SIZES = "(max-width: 720px) 100vw, 420px";
+const FEATURED_SIZES = "(max-width: 960px) 100vw, 640px";
+
 export function renderMarkdown(body) {
   const ids = new Map();
   let lastHeading = "";
@@ -171,7 +192,7 @@ export function renderMarkdown(body) {
       },
       image({href, title, text}) {
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-        return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttr}${sizeAttrs(href)} loading="lazy" decoding="async">`;
+        return pictureHtml(href, `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttr}${sizeAttrs(href)} loading="lazy" decoding="async">`, PROSE_SIZES);
       },
       link({href, title, tokens}) {
         const text = this.parser.parseInline(tokens);
@@ -351,7 +372,7 @@ export function buildPost(fileName, source, schemaSource = null) {
     readingMinutes: Math.max(1, Math.round(countWords(body) / WORDS_PER_MINUTE)),
     html,
     headings,
-    images: [...new Set([...html.matchAll(/<img src="(\/[^"/][^"]*)"/g)].map(match => match[1]))],
+    images: [...new Set([...html.matchAll(/<img src="(\/[^"/][^"]*)"/g)].map(match => plainText(match[1])))],
     schema: schemaSource === null ? [] : parseSchema(schemaSource, `${slug}${SCHEMA_SUFFIX}`),
   };
 }
@@ -455,7 +476,8 @@ function imageSizeMeta(image, meta) {
   return size?.width && size?.height ? `  <meta property="og:image:width" content="${size.width}">\n  <meta property="og:image:height" content="${size.height}">\n` : "";
 }
 
-export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", preloadImage = "", body}) {
+export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", preloadImage = "", preloadSizes = "", body}) {
+  const preloadSrcset = preloadImage && preloadSizes ? webpSrcset(preloadImage) : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -485,7 +507,7 @@ ${imageSizeMeta(image, meta)}${meta}  <meta name="twitter:card" content="summary
   <link rel="preload" href="/fonts/inter-v21-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css?v=${STYLE_VERSION}">
   <link rel="stylesheet" href="/blog.css?v=${BLOG_STYLE_VERSION}">
-${preloadImage ? `  <link rel="preload" as="image" href="${escapeHtml(preloadImage)}" fetchpriority="high">\n` : ""}  ${structured.map(jsonLd).join("\n  ")}
+${preloadImage ? `  <link rel="preload" as="image" href="${escapeHtml(preloadImage)}"${preloadSrcset ? ` imagesrcset="${escapeHtml(preloadSrcset)}" imagesizes="${escapeHtml(preloadSizes)}" type="image/webp"` : ""} fetchpriority="high">\n` : ""}  ${structured.map(jsonLd).join("\n  ")}
 </head>
 <body class="blog-body">
   <header class="topbar">
@@ -561,14 +583,14 @@ function tagList(post, className = "post-tags") {
 function metaLine(post) {
   return `<time datetime="${post.date}">${formatDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readingMinutes} min read</span>`;
 }
-function coverArt(post, {eager = false, sizes = "(max-width: 720px) 100vw, 420px"} = {}) {
+function coverArt(post, {eager = false, sizes = CARD_SIZES} = {}) {
   if (!post.cover) return `<div class="post-card-art is-placeholder" aria-hidden="true"><img src="/icon.png?v=3" alt="" width="128" height="128"></div>`;
-  return `<div class="post-card-art"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} sizes="${sizes}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div>`;
+  return `<div class="post-card-art">${pictureHtml(post.cover, `<img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} sizes="${sizes}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`, sizes)}</div>`;
 }
 function card(post, {featured = false, heading = "h2"} = {}) {
   return `<li class="post-card${featured ? " is-featured" : ""}">
         <a class="post-card-link" href="${post.url}">
-          ${coverArt(post, {eager: featured, sizes: featured ? "(max-width: 960px) 100vw, 640px" : undefined})}
+          ${coverArt(post, {eager: featured, sizes: featured ? FEATURED_SIZES : undefined})}
           <div class="post-card-body">
             <div class="post-card-top">${badges(post)}${post.tags.slice(0, 2).map(tag => `<span class="post-card-tag">${escapeHtml(tag.name)}</span>`).join("")}</div>
             <${heading} class="post-card-title">${escapeHtml(post.title)}</${heading}>
@@ -628,6 +650,7 @@ export function renderIndex(posts, {tag = ""} = {}) {
     robots: active ? "noindex,follow" : "index,follow,max-image-preview:large",
     structured,
     preloadImage: (!active && first?.cover) || "",
+    preloadSizes: FEATURED_SIZES,
     body: `  <main class="blog">
     <header class="blog-head">
       <p class="blog-kicker">AuraSolve Blog</p>
@@ -713,6 +736,7 @@ export function renderPost(post, posts) {
     meta,
     structured,
     preloadImage: post.cover || "",
+    preloadSizes: COVER_SIZES,
     body: `  <main class="blog">
     <article class="post">
       <nav class="post-crumbs" aria-label="Breadcrumb"><a href="/blog">Blog</a>${post.tags[0] ? `<span aria-hidden="true">/</span><a href="/blog?tag=${post.tags[0].slug}">${escapeHtml(post.tags[0].name)}</a>` : ""}</nav>
@@ -733,7 +757,7 @@ export function renderPost(post, posts) {
         <p><strong>AuraSolve</strong> fills supported answers right on the page and shows the steps. Start free, no card required.</p>
         <a class="btn btn-primary" href="${CHROME_STORE}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a>
       </aside>
-      ${post.cover ? `<figure class="post-cover"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} fetchpriority="high" decoding="async"></figure>` : ""}
+      ${post.cover ? `<figure class="post-cover">${pictureHtml(post.cover, `<img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${sizeAttrs(post.cover)} fetchpriority="high" decoding="async">`, COVER_SIZES)}</figure>` : ""}
       <div class="prose">
 ${withInlineCta(withToc(post.html, post.headings))}
       </div>
@@ -852,10 +876,14 @@ export async function renderSitemap(posts, pages = []) {
   const base = await readFile(nodePath.join(docsRoot, "sitemap.xml"), "utf8");
   if (!base.includes("</urlset>")) throw new Error("docs/sitemap.xml is missing </urlset>");
   const listed = posts.filter(indexable);
-  const entry = (path, lastmod, priority) => `  <url>\n    <loc>${xmlEscape(siteUrl() + path)}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ""}    <priority>${priority}</priority>\n  </url>\n`;
+  const imageEntries = images => images.map(src => `    <image:image>\n      <image:loc>${xmlEscape(absolute(src))}</image:loc>\n    </image:image>\n`).join("");
+  const entry = (path, lastmod, priority, images = []) => `  <url>\n    <loc>${xmlEscape(siteUrl() + path)}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ""}    <priority>${priority}</priority>\n${imageEntries(images)}  </url>\n`;
   const newest = listed.map(post => post.updated || post.date).sort().at(-1);
-  const extra = pages.map(page => entry(page.path, page.lastmod, page.priority)).join("") + entry("/blog", newest, "0.7") + listed.map(post => entry(post.url, post.updated || post.date, "0.6")).join("");
-  return base.replace("</urlset>", `${extra}</urlset>`);
+  const postImages = post => [...new Set([post.cover, ...post.images].filter(Boolean))];
+  const extra = pages.map(page => entry(page.path, page.lastmod, page.priority, page.images)).join("") + entry("/blog", newest, "0.7") + listed.map(post => entry(post.url, post.updated || post.date, "0.6", postImages(post))).join("");
+  const urlset = /<urlset\b[^>]*>/.exec(base)?.[0] || "";
+  const withNamespace = urlset.includes("xmlns:image=") ? base : base.replace(urlset, urlset.replace(/>$/, ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'));
+  return withNamespace.replace("</urlset>", `${extra}</urlset>`);
 }
 
 export function renderFeed(posts) {
