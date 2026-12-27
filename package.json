@@ -9,6 +9,7 @@
     "test:blog": "node --test tests/blog.test.js",
     "demo": "node scripts/demo-server.js",
     "check": "node scripts/check.js",
+    "images": "node scripts/images.js",
     "package:extension": "sh scripts/package-extension.sh"
   },
   "engines": {
@@ -18,5 +19,8 @@
     "marked": "^16.4.2",
     "pg": "^8.23.1",
     "posthog-node": "^5.74.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
   }
 }
