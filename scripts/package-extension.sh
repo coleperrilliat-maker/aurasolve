@@ -32,6 +32,7 @@ $ESBUILD src/content/canvas-mc.js $FLAGS --outfile="$BUILD/src/content/canvas-mc
 $ESBUILD src/content/gforms-solver.js $FLAGS --outfile="$BUILD/src/content/gforms-solver.js"
 $ESBUILD src/content/bootstrap.js $FLAGS --outfile="$BUILD/src/content/bootstrap.js"
 $ESBUILD src/content/region-pick.js $FLAGS --outfile="$BUILD/src/content/region-pick.js"
+$ESBUILD src/content/command-panel.js $FLAGS --outfile="$BUILD/src/content/command-panel.js"
 $ESBUILD src/popup/popup.css $FLAGS --loader:.css=css --outfile="$BUILD/src/popup/popup.css"
 $ESBUILD src/popup/access-gate.css $FLAGS --loader:.css=css --outfile="$BUILD/src/popup/access-gate.css"
 $ESBUILD src/popup/mini.css $FLAGS --loader:.css=css --outfile="$BUILD/src/popup/mini.css"

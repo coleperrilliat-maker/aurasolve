@@ -45,8 +45,8 @@ const QUESTION_CONTROL_SELECTOR = [
 ].join(', ');
 
 export function createUI() {
-  // MyMathLab / Pearson uses highlight-to-solve (same as Google Forms & Canvas)
-  // with no floating on-page Fill/Screenshot overlay buttons.
+  // Highlight-to-solve stays on for MyLab, Google Forms, and Canvas.
+  // The separate Page panel switch mounts its own Fill / Screenshot / instruction card.
   globalThis.__auraUIStop?.();
   document.getElementById('aurasolve-root')?.remove();
 

@@ -269,7 +269,10 @@ chrome.commands?.getAll?.().then(commands => {
 $('shortcut').onclick = () => chrome.tabs.create({url: 'chrome://extensions/shortcuts'});
 let highlightOn = false;
 drawOverlay();
-if (tab?.id) highlightOn = Boolean((await sendExtension({type: 'highlightStatus', tabId: tab.id}).catch(() => ({on: false}))).on);
+if (tab?.id) {
+  const highlight = await sendExtension({type: 'highlightStatus', tabId: tab.id}).catch(() => ({on: false}));
+  highlightOn = Boolean(highlight.on);
+}
 drawOverlay();
 if ($('buttons-switch')) $('buttons-switch').onclick = async () => {
   const show = !(overlay.showFill || overlay.showShot);

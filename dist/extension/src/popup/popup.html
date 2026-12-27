@@ -14,6 +14,7 @@
     <img src="../../icons/icon-128.png" alt="" width="52" height="52">
     <h1 id="gate-title">Checking your account…</h1><p id="gate-copy">This only takes a moment.</p>
     <button id="gate-login" class="gate-primary" type="button" hidden>Sign in</button>
+    <div id="gate-timer" class="gate-timer" hidden aria-live="polite"></div>
     <button id="gate-retry" class="gate-link" type="button" hidden>Try again</button>
     <button id="gate-signout" class="gate-link" type="button" hidden>Sign out</button>
     <p id="gate-note" role="status" aria-live="polite"></p>
@@ -89,7 +90,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
             <span>Screen</span>
           </button>
-          <span class="kbd"></span>
+          <span class="kbd" id="home-shortcut" title="Toggle Solve mode"><kbd>⌘⇧X</kbd></span>
           <button type="submit" id="send" class="send" aria-label="Send" title="Send">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
           </button>
@@ -175,7 +176,11 @@
 
       <div class="group" id="plans" hidden>
         <h3>AuraSolve Pro</h3>
-        <p class="muted" id="plan-terms">Free accounts get 10 questions every day. Upgrade to Pro for $8.99 a week for unlimited solves. No trial.</p>
+        <p class="muted" id="plan-terms">Upgrade to Pro for $8.99 a week for unlimited solves. No trial. Cancel anytime.</p>
+        <div id="plan-reset" class="reset-timer" hidden aria-live="polite">
+          <span class="reset-label">Free resets in</span>
+          <strong id="plan-reset-time">00:00:00</strong>
+        </div>
         <div class="plans" id="plan-list" role="radiogroup" aria-label="Plans" hidden></div>
         <button class="primary" type="button" id="subscribe">Upgrade to Pro · $8.99/week</button>
         <p class="fine">Direct Stripe checkout with Apple Pay, Link, or card. Cancel anytime from Manage subscription.</p>
@@ -219,11 +224,11 @@
       <div class="page-head"><h2>How to use</h2></div>
       <div class="group">
         <ul class="howto">
-          <li><span class="howto-ic">1</span><div><strong>Screenshot</strong><small>Solves whatever is visible in your tab, on any website.</small></div></li>
-          <li><span class="howto-ic">2</span><div><strong>Help me solve</strong><small>Reads the current MyLab question, explains it, and can fill in the answer.</small></div></li>
-          <li><span class="howto-ic">3</span><div><strong>AutoPilot</strong><small>Works through the practice set, pressing Check answer and Next. Never Submit assignment.</small></div></li>
-          <li><span class="howto-ic">4</span><div><strong>Ask anything</strong><small>Type a question. Tap Screen to include what's on your page.</small></div></li>
-          <li><span class="howto-ic">5</span><div><strong>Buttons</strong><small>Change the MyLab Fill button color, zone, or make it invisible.</small></div></li>
+          <li><span class="howto-ic">1</span><div><strong>Shortcut <kbd class="inline-kbd">⌘⇧X</kbd></strong><small>Toggle Solve mode on any homework page (Ctrl+Shift+X on Windows).</small></div></li>
+          <li><span class="howto-ic">2</span><div><strong>Screenshot</strong><small>Solves whatever is visible in your tab, on any website.</small></div></li>
+          <li><span class="howto-ic">3</span><div><strong>Help me solve</strong><small>Reads the current MyLab question, explains it, and can fill in the answer.</small></div></li>
+          <li><span class="howto-ic">4</span><div><strong>AutoPilot</strong><small>Works through the practice set, pressing Check answer and Next. Never Submit assignment.</small></div></li>
+          <li><span class="howto-ic">5</span><div><strong>Ask anything</strong><small>Type a question. Tap Screen to include what's on your page.</small></div></li>
         </ul>
       </div>
       <div class="group links">

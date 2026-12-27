@@ -542,6 +542,40 @@
         })
         .finally(() => pending.delete(root));
     };
+    const canRead = (reader, root) => {
+      try { return Boolean(reader?.(root)); } catch { return false; }
+    };
+    globalThis.__auraFillPage = async () => {
+      const mc = globalThis.__auraCanvasMC;
+      const gf = globalThis.__auraGForms;
+      const seen = new Set();
+      const jobs = [];
+      if (mc?.extractCanvasMC) {
+        for (const root of document.querySelectorAll('.question_holder, .display_question, [data-automation="quiz_question"]')) {
+          if (seen.has(root) || !canRead(mc.extractCanvasMC, root)) continue;
+          seen.add(root);
+          jobs.push(() => solveCanvasMC(root, null, selectionVersion));
+        }
+      }
+      if (gf?.extractGoogleFormQuestion) {
+        for (const root of document.querySelectorAll('.Qr7Oae, [role="listitem"]')) {
+          if (seen.has(root) || !canRead(gf.extractGoogleFormQuestion, root)) continue;
+          const parent = root.parentElement?.closest?.('.Qr7Oae, [role="listitem"]');
+          if (parent?.querySelector?.('[role="heading"]')) continue;
+          seen.add(root);
+          jobs.push(() => solveGoogleForm(root, null, selectionVersion));
+        }
+      }
+      if (!jobs.length) return null;
+      let filled = 0;
+      let firstError = '';
+      for (const job of jobs) {
+        try { await job(); filled += 1; }
+        catch (error) { if (!firstError) firstError = error?.message || 'Could not fill a question.'; }
+      }
+      if (!filled) return {filled: 0, total: jobs.length, error: firstError || 'Could not fill this page.'};
+      return {filled, total: jobs.length, error: firstError};
+    };
     document.getElementById('aurasolve-status')?.remove();
     document.addEventListener('selectionchange', () => {
       if (restoringSelection) return;
