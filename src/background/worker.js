@@ -1816,7 +1816,7 @@ chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
     }).catch(() => {});
   }
 });
-chrome.commands.onCommand.addListener(async command => {
+chrome.commands?.onCommand?.addListener(async command => {
   if (command !== 'activate-aurasolve' && command !== 'open-aurasolve') return;
   const [focused] = await chrome.tabs.query({active: true, lastFocusedWindow: true});
   const [current] = focused?.id ? [] : await chrome.tabs.query({active: true, currentWindow: true});

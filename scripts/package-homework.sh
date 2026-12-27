@@ -1,11 +1,11 @@
 #!/usr/bin/env sh
 set -eu
 
-# Builds the separate AuraSolve Homework extension into homework/.
+# Builds the separate AuraSolve Homework extension into extensions/aurasolve-homework/.
 # Popup files stay as written. This only refreshes the bundled worker,
 # the page scripts it injects, and the icons.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-HW="$ROOT/homework"
+HW="$ROOT/extensions/aurasolve-homework"
 ESBUILD="npx --yes esbuild@0.25.0"
 FLAGS="--minify --legal-comments=none --target=chrome120 --log-level=warning"
 
