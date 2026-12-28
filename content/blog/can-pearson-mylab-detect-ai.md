@@ -1,9 +1,9 @@
 ---
 title: "Can Pearson MyLab Detect AI, Tab Switching, or Extensions? (2026 Guide)"
-seoTitle: "Can Pearson MyLab Detect AI, Tabs or Extensions? (2026)"
-description: "What Pearson MyLab tracks on homework vs LockDown Browser tests (time, tabs, AI, copy-paste), plus an honest Dec 2026 comparison of 6 MyLab AI study tools."
+seoTitle: "Can Pearson MyLab Detect Cheating, AI or Tab Switching?"
+description: "What Pearson MyLab can see on homework vs LockDown Browser quizzes: time, tab switching, copy-paste, screenshots, ChatGPT and Gemini. Checked Dec 28, 2026."
 date: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-28
 author: AuraSolve Team
 cover: /blog/images/can-pearson-mylab-detect-ai/hero-can-pearson-mylab-detect-ai.jpg
 coverAlt: "Illustration of a browser window with a math homework card, answer box and checkmark beside a clock and a small bar chart, next to a locked navy browser window with a padlock and a webcam, representing MyLab homework tracking and locked-down tests"
@@ -11,9 +11,9 @@ tags: [Guides, Chrome extensions]
 faq: frequently-asked-questions
 ---
 
-*Disclosure: AuraSolve (also searched as Aura Solve) is our product. We read Pearson's official documents, Chrome Web Store listings and vendor pricing pages on Dec 19, 2026. We didn't run a hands-on accuracy benchmark or test any tool on a real course.*
+*Disclosure: AuraSolve (also searched as Aura Solve) is our product. We read Pearson's official documents on Dec 19, 2026, and re-checked Chrome Web Store figures and vendor pricing pages on Dec 28, 2026. We didn't run a hands-on accuracy benchmark or test any tool on a real course.*
 
-**Short answer:** On regular MyLab homework, Pearson doesn't document a screen watcher, tab-switch log or AI detector. Pearson's own instructor guide says its Plagiarism Check "is currently unable to detect if an answer is being produced by ChatGPT", and instead suggests instructors compare completion time with the class median, use algorithmic variations and enable Show Work. Tests and quizzes are different: instructors can require **Pearson LockDown Browser**, which blocks other windows, apps and copying, and can add **Respondus Monitor** webcam proctoring.
+**Short answer:** Pearson MyLab gives instructors ways to spot cheating, but not the way most students think. On regular MyLab homework, Pearson doesn't document a screen watcher, tab-switch log or AI detector. Pearson's own instructor guide says its Plagiarism Check "is currently unable to detect if an answer is being produced by ChatGPT", and instead suggests instructors compare completion time with the class median, use algorithmic variations and enable Show Work. Tests and quizzes are different: instructors can require **Pearson LockDown Browser**, which blocks other windows, apps and copying, and can add **Respondus Monitor** webcam proctoring.
 
 ## What Pearson MyLab actually tracks on homework vs proctored tests
 
@@ -45,13 +45,13 @@ No tool can honestly promise it can't be detected. Here's why, factually:
 - **Show Work asks for steps.** When enabled, students must show how they reached an answer.
 - **Locked-down tests run elsewhere.** Pearson LockDown Browser is a separate application on PC and Mac (an extension on Chromebook), not regular Chrome, so Chrome extensions don't run inside it.
 
-A practice helper's real value is helping you understand the steps, not being invisible. For how this works on Canvas and Google Forms, see [what Canvas and Google Forms record](/blog/undetectable-google-forms-canvas-extensions).
+A practice helper's real value is helping you understand the steps, not being invisible. For how this works on Canvas and Google Forms, see [what Canvas and Google Forms record](/blog/undetectable-google-forms-canvas-extensions), [can Canvas detect ChatGPT?](/blog/can-canvas-detect-chatgpt) and [can Google Forms detect AI?](/blog/can-google-forms-detect-ai).
 
 ## How this comparison works
 
-AuraSolve is our product. Prices, store figures and Pearson documents were checked on Dec 19, 2026. Store counts are the stores' own figures, and vendor claims are attributed. Anything we couldn't confirm is marked "not checked".
+AuraSolve is our product. Pearson documents were read on Dec 19, 2026. Prices and store figures were re-checked on Dec 28, 2026. Store counts are the stores' own figures, and vendor claims are attributed. Anything we couldn't confirm is marked "not checked".
 
-## Pearson MyLab AI study tools compared (checked Dec 19, 2026)
+## Pearson MyLab AI study tools compared (checked Dec 28, 2026)
 
 | Tool | What it is | Where it runs | Free tier | Paid from | Shows working? | Skip it if… |
 |---|---|---|---|---|---|---|
@@ -60,7 +60,7 @@ AuraSolve is our product. Prices, store figures and Pearson documents were check
 | **Canvas Quiz Solver** | Chrome extension that shows answers under questions | Chrome; lists Pearson MyLab homework among supported sites | "Your first answers are free" | $14.99/month or $48.99 every 4 months | Demos show the answer; steps aren't the focus | You want supported answers filled into the field, or steps with every answer |
 | **Silent Student** | Desktop or cloud agent that types answers, checks and submits | Mac and Windows app, or cloud | No free plan | $4.99 Week pass; plans from $11.99/month | Built around completing and submitting | You want to review the steps and submit your own work, or try before paying |
 | **Apex Vision AI** | General Chrome study extension | Chrome, any website | 30 free requests, then 10 more every 12 hours | $7.99/month | Yes, step-by-step explanations | You want answers filled into MyLab fields |
-| **ExamClutch** | Chrome quiz helper | Chrome | 5 free questions on a new account, no card | $9/week, $19/month or $129/year | Focused on answers | You want a free tier that renews daily, or MyLab math steps |
+| **ExamClutch** | Chrome quiz helper | Chrome | Not stated on its homepage or pricing page (Dec 28, 2026) | $9/week, $19/month or $129/year | Focused on answers | You want a free tier that renews daily, or MyLab math steps |
 
 Silent Student says it launches MyLab from your Canvas assignment and "does not ask for or type your Pearson password". It does sign in to Canvas, so you are still trusting a third-party app with your course session. ExamClutch markets itself as "100% Undetectable"; that's the vendor's claim, and no tool can back up that promise.
 
@@ -86,20 +86,29 @@ Silent Student says it launches MyLab from your Canvas assignment and "does not 
 
 **It fits** for practice on Pearson MyLab and MyMathLab, Canvas classic quizzes and Google Forms. AuraSolve works on the MyLab page, so there's no tab switching. It needs no API key, and Solve mode stays off until you press Cmd+Shift+X (Mac) or Ctrl+Shift+X (Windows). It never presses the final Submit, and every answer comes with the steps, which helps when Show Work is required. Its Chrome permissions are only `storage`, `activeTab` and `scripting`. Start with a free daily allowance, no card needed. Pro is a cheap $8.99 a week, unlimited, and you can cancel anytime.
 
-**It doesn't fit** if you need Canvas New Quizzes, Blackboard or McGraw, or a phone app. It doesn't run inside Pearson LockDown Browser, and it isn't built for proctored exams. AuraSolve is also new: the Chrome Web Store showed 18 users and 1 rating on Dec 19, 2026. It's a practice and homework tool, so follow your course's rules on outside help.
+**It doesn't fit** if you need Canvas New Quizzes, Blackboard or McGraw, or a phone app. It doesn't run inside Pearson LockDown Browser, and it isn't built for proctored exams. AuraSolve is also new: the Chrome Web Store showed 18 users and 1 rating on Dec 28, 2026. It's a practice and homework tool, so follow your course's rules on outside help.
 
 See the [Pearson MyLab and MyMathLab practice helper](/mylab-answers), our [best AI quiz solver extensions](/blog/best-ai-quiz-solver-extensions) roundup, or [install AuraSolve](/install).
 
 ## Frequently asked questions
 
+### Can Pearson MyLab detect cheating?
+Not with a single cheating detector. Pearson's guides point instructors to patterns instead: scores and attempts, time compared with the class median, algorithmic variations so each student gets different values, and Show Work. On tests, instructors can add Pearson LockDown Browser and webcam proctoring. The honest takeaway is to use any AI tool to learn the steps and follow your course's rules.
+
 ### Can Pearson MyLab detect AI like ChatGPT or Gemini?
 Pearson says its Plagiarism Check "is currently unable to detect if an answer is being produced by ChatGPT". It suggests instructors compare a student's time with the class average and use Show Work.
 
 ### Can Pearson MyLab detect switching tabs?
-Pearson doesn't document a tab-switch log for regular homework on the pages we read, but any web page can notice when it loses focus. On a locked-down test, LockDown Browser stops you leaving the assignment.
+Pearson doesn't document a tab-switch log for regular homework on the pages we read, but any web page can notice when it loses focus.
 
-### Can Pearson MyLab detect copy-paste or screenshots?
-Pearson doesn't document a copy or screenshot log for regular homework. Pearson LockDown Browser prevents copying on locked-down tests and quizzes.
+### Can Pearson detect switching tabs during a quiz?
+It depends on how the instructor set up the quiz. If it requires Pearson LockDown Browser, you can't open other windows or navigate away in the first place. On a quiz without LockDown Browser, Pearson doesn't document a tab-switch log on the pages we read, but the page can still notice when it loses focus, and your instructor's rules still apply.
+
+### Does Pearson know if you copy and paste?
+Pearson doesn't document a copy-paste log for regular homework on the pages we read. On locked-down tests and quizzes, Pearson LockDown Browser "prevents students from printing, copying…".
+
+### Can Pearson see if you screenshot?
+Pearson doesn't document a screenshot log for regular homework. On locked-down tests, LockDown Browser restricts other apps and copying, and webcam proctoring can record you if the instructor turns it on.
 
 ### Does Pearson MyMathLab use LockDown Browser or record your webcam?
 It can, if the instructor turns it on for a test or quiz. Pearson LockDown Browser locks the test, and Respondus Monitor can add webcam proctoring.
@@ -114,6 +123,6 @@ For practice, look for a tool that shows the steps, stays off until you ask and 
 
 **Add AuraSolve to Chrome and start with a free daily allowance, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing)
 
-## Sources (retrieved Dec 19, 2026)
+## Sources (Pearson documents retrieved Dec 19, 2026; vendor pages and Chrome Web Store re-checked Dec 28, 2026)
 
 [Pearson: How does MyLab help deter and reduce student cheating? (PDF)](https://www.pearson.com/content/dam/global-store/en-ca/resources/overcoming-cheating-mylab-2.pdf) · [Pearson: Methods to Mitigate Cheating (PDF)](https://www.pearson.com/content/dam/global-store/en-ca/resources/methods-to-prevent-cheating-jan-2024.pdf) · [Pearson Support: Pearson LockDown Browser](https://support.pearson.com/getsupport/s/article/XL-MyLab-Courses-Using-the-Pearson-LockDown-Browser) · [Pearson Support: Proctoring with MyLab and Mastering](https://support.pearson.com/getsupport/s/article/Proctoring-with-Pearson-MyLab-and-Mastering-Products) · [Pearson blog: remote proctoring tools](https://www.pearson.com/ped-blogs/blogs/2022/11/the-role-of-remote-proctoring-tools-in-academic-integrity.html) · [ProctorU: Pearson MyLab instructors](https://www.proctoru.com/in/pearson-mylab-instructors) · [Pearson Help: Do homework](https://help.pearsoncmg.com/xl/student/bb/Content/do_homework.htm) · [Pearson AI-Powered Study Tools](https://www.pearson.com/en-us/higher-education/products-services/aistudytool.html) · [AuraSolve MyLab answers](/mylab-answers) · [AuraSolve on Chrome Web Store](https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm) · [Canvas Quiz Solver](https://canvasquiz.com/) · [Silent Student MyLab](https://silentstudent.com/platforms/pearson-mylab) · [Silent Student pricing](https://silentstudent.com/pricing) · [Apex Vision AI pricing](https://apexvision.ai/pricing) · [ExamClutch pricing](https://examclutch.com/pricing)

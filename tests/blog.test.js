@@ -1123,8 +1123,8 @@ test('the Pearson MyLab detection post is published with its SEO tags, images, s
   const path = '/blog/can-pearson-mylab-detect-ai';
   const url = `https://aurasolve.io${path}`;
   const title = 'Can Pearson MyLab Detect AI, Tab Switching, or Extensions? (2026 Guide)';
-  const seoTitle = 'Can Pearson MyLab Detect AI, Tabs or Extensions? (2026)';
-  const description = 'What Pearson MyLab tracks on homework vs LockDown Browser tests (time, tabs, AI, copy-paste), plus an honest Dec 2026 comparison of 6 MyLab AI study tools.';
+  const seoTitle = 'Can Pearson MyLab Detect Cheating, AI or Tab Switching?';
+  const description = 'What Pearson MyLab can see on homework vs LockDown Browser quizzes: time, tab switching, copy-paste, screenshots, ChatGPT and Gemini. Checked Dec 28, 2026.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
@@ -1148,7 +1148,7 @@ test('the Pearson MyLab detection post is published with its SEO tags, images, s
   assert.ok(prose.includes('is currently unable to detect if an answer is being produced by ChatGPT'), 'quotes Pearson on ChatGPT detection');
   assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
   assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
-  for (const href of ['/blog/undetectable-google-forms-canvas-extensions', '/blog/are-ai-homework-extensions-safe', '/mylab-answers', '/blog/best-ai-quiz-solver-extensions', '/install', '/#pricing']) {
+  for (const href of ['/blog/undetectable-google-forms-canvas-extensions', '/blog/can-canvas-detect-chatgpt', '/blog/can-google-forms-detect-ai', '/blog/are-ai-homework-extensions-safe', '/mylab-answers', '/blog/best-ai-quiz-solver-extensions', '/install', '/#pricing']) {
     assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
   }
   for (const source of [
@@ -1185,7 +1185,7 @@ test('the Pearson MyLab detection post is published with its SEO tags, images, s
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-19');
-  assert.equal(posting.dateModified, '2026-12-19');
+  assert.equal(posting.dateModified, '2026-12-28');
   assert.equal(posting.description, description);
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
@@ -1194,9 +1194,12 @@ test('the Pearson MyLab detection post is published with its SEO tags, images, s
   const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
   assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
   assert.deepEqual(visible, [
+    'Can Pearson MyLab detect cheating?',
     'Can Pearson MyLab detect AI like ChatGPT or Gemini?',
     'Can Pearson MyLab detect switching tabs?',
-    'Can Pearson MyLab detect copy-paste or screenshots?',
+    'Can Pearson detect switching tabs during a quiz?',
+    'Does Pearson know if you copy and paste?',
+    'Can Pearson see if you screenshot?',
     'Does Pearson MyMathLab use LockDown Browser or record your webcam?',
     'Do Chrome extensions work inside Pearson LockDown Browser?',
     'What is the safest AI tool for Pearson MyLab practice?',
@@ -1206,7 +1209,7 @@ test('the Pearson MyLab detection post is published with its SEO tags, images, s
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-19</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-28</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
@@ -2500,7 +2503,7 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   assert.equal(await head.text(), '');
 });
 
-test('/blog/undetectable-google-forms-canvas-extensions serves the Dec 18 refresh', async t => {
+test('/blog/undetectable-google-forms-canvas-extensions serves the Dec 28 refresh', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -2533,10 +2536,12 @@ test('/blog/undetectable-google-forms-canvas-extensions serves the Dec 18 refres
     'and get <strong>a free daily allowance, no card needed</strong>.',
   ]) assert.ok(prose.includes(phrase), phrase);
   assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
-  for (const href of ['/google-forms-answer-extension', '/canvas-quiz-helper', '/mylab-answers', '/blog/canvas-classic-vs-new-quizzes', '/blog/are-ai-homework-extensions-safe', '/blog/best-ai-quiz-solver-extensions', '/install', '/#pricing', '/']) {
+  for (const href of ['/google-forms-answer-extension', '/canvas-quiz-helper', '/mylab-answers', '/blog/canvas-classic-vs-new-quizzes', '/blog/can-google-forms-detect-ai', '/blog/can-canvas-detect-chatgpt', '/blog/can-pearson-mylab-detect-ai', '/blog/are-ai-homework-extensions-safe', '/blog/best-ai-quiz-solver-extensions', '/install', '/#pricing', '/']) {
     assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
     assert.equal((await get(href)).status, 200, `${href} resolves`);
   }
+  assert.ok(prose.includes('<a href="/canvas-quiz-helper">Canvas quiz solver</a>'), 'Keep reading uses the Canvas quiz solver anchor');
+  assert.doesNotMatch(prose, />Canvas quiz helper</, 'the old "Canvas quiz helper" anchor is gone');
 
   const images = html.match(/<img\b[^>]*>/g);
   const local = [...new Set(images.map(img => /src="(\/blog\/images\/undetectable-google-forms-canvas-extensions\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
@@ -2549,7 +2554,7 @@ test('/blog/undetectable-google-forms-canvas-extensions serves the Dec 18 refres
   const [posting, , faq] = ld;
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-08');
-  assert.equal(posting.dateModified, '2026-12-18');
+  assert.equal(posting.dateModified, '2026-12-28');
   assert.equal(posting.description, description.replace('&#39;', "'"));
   const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
   const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
@@ -2569,7 +2574,7 @@ test('/blog/undetectable-google-forms-canvas-extensions serves the Dec 18 refres
   assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i);
 
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-18</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-28</lastmod>`));
 });
 
 const relatedFixture = (slug, date, tags = ['Comparisons', 'Chrome extensions'], title = slug) => ({slug, title, date, tags: tags.map(name => ({name, slug: name.toLowerCase().replace(/\s+/g, '-')}))});

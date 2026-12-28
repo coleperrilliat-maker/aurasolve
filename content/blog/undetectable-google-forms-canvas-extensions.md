@@ -3,7 +3,7 @@ title: "Is There an Undetectable Google Forms Extension or Undetectable Canvas E
 seoTitle: "Undetectable Google Forms and Canvas Extensions? 2026 Facts"
 description: "Looking for an undetectable Google Forms or Canvas extension? See what Canvas logs and locked mode actually record — plus AuraSolve's free daily allowance."
 date: 2026-12-08
-updated: 2026-12-18
+updated: 2026-12-28
 author: AuraSolve Team
 cover: /blog/images/undetectable-google-forms-canvas-extensions/hero-undetectable-extensions.jpg
 coverAlt: "Illustration of a browser window with a four-row activity timeline under a magnifying glass and a question mark, representing what quiz platforms actually record"
@@ -78,7 +78,7 @@ No tool can honestly promise it. Google's locked mode disables some extensions a
 No tool can honestly promise it. Canvas can log quiz events when an instructor turns on quiz logs, and LockDown Browser blocks other software. AuraSolve works right on Canvas classic quiz pages, explains each answer, and stays off until you ask.
 
 ### Can Google Forms detect extensions?
-Google's help pages document no extension detection for a normal Forms quiz. In locked mode on school-managed Chromebooks, some extensions and keyboard shortcuts are disabled.
+Google's help pages document no extension detection for a normal Forms quiz. In locked mode on school-managed Chromebooks, some extensions and keyboard shortcuts are disabled. For what Forms records about AI use, see [Can Google Forms detect AI?](/blog/can-google-forms-detect-ai)
 
 ### Can Canvas detect switching tabs?
 In Classic Quizzes with quiz logs on, opening another tab or application can produce "Stopped viewing the Canvas quiz-taking page" and "Resumed" entries, according to UW-IT.
@@ -97,5 +97,6 @@ Google says some extensions and keyboard shortcuts are disabled in locked mode. 
 [Add AuraSolve to Chrome](/install) and get **a free daily allowance, no card needed**. Highlight a question, get the answer, and read the steps.
 
 ## Keep reading
-- [Google Forms answer extension](/google-forms-answer-extension) · [Canvas quiz helper](/canvas-quiz-helper) · [Canvas Classic vs. New Quizzes](/blog/canvas-classic-vs-new-quizzes)
+- [Google Forms answer extension](/google-forms-answer-extension) · [Canvas quiz solver](/canvas-quiz-helper) · [Canvas Classic vs. New Quizzes](/blog/canvas-classic-vs-new-quizzes)
+- [Can Google Forms detect AI?](/blog/can-google-forms-detect-ai) · [Can Canvas detect ChatGPT?](/blog/can-canvas-detect-chatgpt) · [Can Pearson MyLab detect cheating?](/blog/can-pearson-mylab-detect-ai)
 - [Are AI homework extensions safe?](/blog/are-ai-homework-extensions-safe) · [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [Best AI quiz solver extensions](/blog/best-ai-quiz-solver-extensions)
