@@ -239,6 +239,25 @@ test('versioned CSS, JS and images are cached for a year; unversioned ones keep 
   for (const path of ['/style.css?v=abc', '/icon.png?v=abc']) assert.doesNotMatch((await get(path)).headers.get('cache-control'), /immutable/, path);
 });
 
+test('homepage images are versioned so they get the year-long cache, and the hero preload is the video poster', async t => {
+  const get = await start(t);
+  const html = await (await get('/')).text();
+  const urls = new Set();
+  for (const match of html.matchAll(/\b(?:src|poster)="([^"]+)"/g)) urls.add(match[1]);
+  for (const match of html.matchAll(/\bsrcset="([^"]+)"/g)) for (const item of match[1].split(', ')) urls.add(item.split(' ')[0]);
+  const images = [...urls].filter(url => !/^(?:https?:)?\/\/|^\/blog\//.test(url) && /\.(?:jpe?g|png|webp)(?:\?|$)/.test(url));
+  assert.ok(images.length > 40);
+  for (const url of images) {
+    assert.match(url, /\?v=\d+$/, url);
+    const res = await get(url.startsWith('/') ? url : `/${url}`);
+    assert.equal(res.status, 200, url);
+    assert.equal(res.headers.get('cache-control'), 'public, max-age=31536000, immutable', url);
+    await res.arrayBuffer();
+  }
+  const poster = html.match(/<video id="demo-video"[^>]* poster="([^"]+)"/)[1];
+  assert.ok(html.includes(`<link rel="preload" as="image" href="${poster}" type="image/webp" fetchpriority="high">`), 'the preloaded image is the poster the video shows');
+});
+
 test('static sitemap pages let search engines show large image previews', async t => {
   const get = await start(t);
   for (const path of ['/', '/install', '/privacy', '/terms']) {
