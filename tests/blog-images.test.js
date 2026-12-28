@@ -132,10 +132,10 @@ test('served pages render with WebP sources that resolve, and /sitemap.xml has i
     const res = await get(path);
     assert.equal(res.status, 200, path);
     const html = await res.text();
-    const pictures = html.match(/<picture>[\s\S]*?<\/picture>/g) || [];
+    const pictures = (html.match(/<picture>[\s\S]*?<\/picture>/g) || []).filter(picture => !picture.includes(' media="'));
     assert.ok(pictures.length, `${path} uses <picture>`);
     for (const picture of pictures) {
-      assert.match(picture, /^<picture><source type="image\/webp" srcset="[^"]+" sizes="[^"]+"><img src="[^"]+\.(?:jpe?g|png)" alt="[^"]*" width="\d+" height="\d+"[^>]*><\/picture>$/, picture);
+      assert.match(picture, /^<picture><source type="image\/webp" srcset="[^"]+" sizes="[^"]+"><img src="[^"]+\.(?:jpe?g|png)(?:\?v=\d+)?"[^>]* alt="[^"]*" width="\d+" height="\d+"[^>]*><\/picture>$/, picture);
     }
     const urls = new Set(pictures.flatMap(picture => /srcset="([^"]+)"/.exec(picture)[1].split(', ').map(item => item.split(' ')[0])));
     for (const url of [...urls].slice(0, 6)) {

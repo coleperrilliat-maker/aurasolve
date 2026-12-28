@@ -2,9 +2,9 @@ const demoVideo = document.getElementById("demo-video");
 const demoButtons = [...document.querySelectorAll(".app-btn")];
 if (demoVideo && demoButtons.length) {
   const demos = [
-    {id: "forms", src: "demos/forms.mp4", poster: "demos/posters/forms.jpg", label: "AuraSolve on Google Forms"},
-    {id: "canvas", src: "demos/canvas.mp4", poster: "demos/posters/canvas.jpg", label: "AuraSolve on Canvas"},
-    {id: "pearson", src: "demos/pearson.mp4", poster: "demos/posters/pearson.jpg", label: "AuraSolve on Pearson"},
+    {id: "forms", src: "demos/forms.mp4", poster: "demos/posters/forms.webp?v=1", label: "AuraSolve on Google Forms"},
+    {id: "canvas", src: "demos/canvas.mp4", poster: "demos/posters/canvas.webp?v=1", label: "AuraSolve on Canvas"},
+    {id: "pearson", src: "demos/pearson.mp4", poster: "demos/posters/pearson.webp?v=1", label: "AuraSolve on Pearson"},
   ];
   let index = 0;
   const show = next => {
