@@ -369,6 +369,7 @@ test('/tools links the Question AI and Answer AI extension posts with plain link
   const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
   assert.ok(prose.includes('<a href="/blog/question-ai-extension">Question AI extension</a>'), 'links /blog/question-ai-extension');
   assert.ok(prose.includes('<a href="/blog/answer-ai-extension">Answer AI extension comparison</a>'), 'links /blog/answer-ai-extension');
+  assert.deepEqual([...prose.matchAll(/<a href="\/canvas-quiz-helper">([^<]+)<\/a>/g)].map(match => match[1]), ['Canvas quiz solver'], 'How to pick a page anchor');
   assert.equal(tag(html, /<title>([^<]+)<\/title>/), 'Free AI Answer Extension &amp; Tools for Canvas | AuraSolve');
   assert.equal(tag(html, /<meta name="description" content="([^"]+)">/), 'Free AI answer extension for Canvas quizzes, Google Forms and MyLab. Step-by-step answers in Chrome, free to start, no card. Try it free.');
   for (const path of ['/blog/question-ai-extension', '/blog/answer-ai-extension']) assert.equal((await get(path)).status, 200, path);
