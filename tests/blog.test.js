@@ -587,13 +587,13 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
   const path = '/blog/ai-extension-that-answers-questions-on-screen';
   const url = `https://aurasolve.io${path}`;
   const title = 'AI Extensions That Answer Questions on Your Screen (2026): Free and Paid Compared';
-  const description = 'Compare AI Chrome extensions that answer questions on screen: page-text vs screenshot tools, free plans, and prices. Start AuraSolve free—no card needed.';
+  const description = 'Find an AI that reads your screen and answers questions. Compare 9 extensions and prices, and try AuraSolve with a free daily allowance, no card needed.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/ai-extension-that-answers-questions-on-screen/hero-ai-extension-answers-questions-on-screen.jpg';
   for (const tag of [
-    '<title>AI Extension That Answers Questions on Screen (2026)</title>',
+    '<title>AI Extension That Answers Questions on Screen (Start Free)</title>',
     `<meta name="description" content="${description}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
@@ -631,18 +631,18 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-13');
-  assert.equal(posting.dateModified, '2026-12-21');
+  assert.equal(posting.dateModified, '2026-12-29');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
-  assert.equal(faq.mainEntity.length, 8);
+  assert.equal(faq.mainEntity.length, 9);
   assert.ok(faq.mainEntity.some(question => question.name === 'How does an AI screen reader answer questions on screen?'), 'FAQ answers the screen reader query');
   for (const question of faq.mainEntity) assert.ok(html.includes(`>${question.name.replace(/'/g, '&#39;')}</h3>`), question.name);
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-21</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-29</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\//, 'internal links are relative');
   for (const link of ['/canvas-quiz-helper', '/blog/question-ai-extension', '/blog/answer-ai-extension']) assert.ok(prose.includes(`href="${link}"`), `links ${link}`);
@@ -1249,9 +1249,9 @@ test('the Gauth AI Chrome extension post is published with its SEO tags, images,
   const get = path => fetch(base + path, {redirect: 'manual'});
   const path = '/blog/gauth-ai-chrome-extension';
   const url = `https://aurasolve.io${path}`;
-  const title = 'Gauth AI Chrome Extension: Is There an Official Extension in 2026? (+ 6 Alternatives)';
-  const seoTitle = 'Gauth AI Chrome Extension (2026): Is There an Official One?';
-  const description = 'Looking for the Gauth AI Chrome extension? As of Dec 2026 there is no live official listing. See what happened to lookalikes and compare 6 working options.';
+  const title = 'Gauth AI Chrome Extension: Is There an Official Extension in 2026? (+ 5 Alternatives)';
+  const seoTitle = 'Gauth AI Chrome Extension (2026): What to Use Instead';
+  const description = 'Looking for the Gauth extension for Chrome? No official one is live. Compare 5 alternatives and try AuraSolve with a free daily allowance, no card needed.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
@@ -1273,7 +1273,7 @@ test('the Gauth AI Chrome extension post is published with its SEO tags, images,
   assert.ok(prose.includes('AuraSolve (also searched as Aura Solve) is our product.'), 'disclosure line');
   assert.ok(prose.includes('there is no live official Gauth Chrome extension on the Chrome Web Store'), 'short answer');
   assert.ok(prose.includes('Free daily allowance, no card needed'), 'table uses the free daily allowance wording');
-  assert.ok(prose.includes('Gauth PLUS: $11.99/month, $31.99/3 months or $99.99/year'), 'table lists Gauth PLUS prices');
+  assert.ok(prose.includes('Gauth PLUS $11.99/month, $31.99/quarter or $99.99/year'), 'table lists Gauth PLUS prices');
   assert.ok(prose.includes('Add AuraSolve to Chrome and start with a free daily allowance, no card needed.'), 'closing call to action');
   assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
   for (const href of ['/blog/are-ai-homework-extensions-safe', '/blog/question-ai-extension', '/blog/best-ai-quiz-solver-extensions', '/blog/undetectable-google-forms-canvas-extensions', '/blog/can-pearson-mylab-detect-ai', '/install', '/#pricing', '/']) {
@@ -1281,7 +1281,7 @@ test('the Gauth AI Chrome extension post is published with its SEO tags, images,
   }
   for (const source of [
     '<a href="https://apps.apple.com/us/app/gauth-ai-study-companion/id1542571008" rel="noopener">',
-    '<a href="https://www.gauthmath.com/plus" rel="noopener">Gauth PLUS pricing</a>',
+    '<a href="https://www.gauth.com/plus" rel="noopener">Gauth pricing</a>',
     '<a href="https://chrome-stats.com/d/aahodnigalncogkhfolddkmkklijeoap" rel="noopener">',
     '<a href="https://chrome-stats.com/d/aljcineoligadngfdamhaennofmhflpb" rel="noopener">',
     '<a href="https://apexvision.ai/pricing" rel="noopener">Apex Vision AI pricing</a>',
@@ -1315,7 +1315,7 @@ test('the Gauth AI Chrome extension post is published with its SEO tags, images,
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-20');
-  assert.equal(posting.dateModified, '2026-12-20');
+  assert.equal(posting.dateModified, '2026-12-29');
   assert.equal(posting.description, description);
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
@@ -1325,17 +1325,18 @@ test('the Gauth AI Chrome extension post is published with its SEO tags, images,
   assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
   assert.deepEqual(visible, [
     'Does Gauth AI have an official Chrome extension in 2026?',
-    'Is GAuth Authenticator the same as Gauth AI?',
     'Why was the Gauth AI Chrome extension removed from the Chrome Web Store?',
     'Is there an "undetectable" Gauth Chrome extension for Canvas, Google Forms, or Pearson MyLab?',
     'What is the best free Chrome extension alternative to Gauth?',
+    'How much does Gauth cost without a Chrome extension?',
+    'Can I install the old Gauthmath extension in Chrome?',
   ]);
   assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-20</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-29</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 });
 
