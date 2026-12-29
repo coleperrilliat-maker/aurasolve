@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
-import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, readdir, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -2638,4 +2638,72 @@ test('Markdown tables render in a labelled, focusable scroll region named after 
   assert.match(wraps[0][0], /<th align="left">A<\/th>\n<th align="right">B<\/th>/, 'alignments are kept');
   assert.match(wraps[0][0], /<td align="left"><a href="\/y">x<\/a> &amp; <i><\/td>\n<td align="right"><strong>z<\/strong><\/td>/, 'inline links and formatting are kept');
   assert.match(renderMarkdown('| C |\n|---|\n| d |'), /aria-label="Table"/, 'heading state does not leak between calls');
+});
+
+const EXTENSION_REVIEW_LINKS = [
+  ['question-ai-extension', 'Question AI extension'],
+  ['answer-ai-extension', 'Answer AI extension comparison'],
+  ['can-pearson-mylab-detect-ai', 'Can Pearson MyLab detect AI?'],
+  ['canvas-quiz-loader', 'Canvas Quiz Loader'],
+];
+const extensionReviewsRow = slug => `<p class="guide-row"><span class="guide-row-label">Extension reviews</span>${EXTENSION_REVIEW_LINKS.filter(([linked]) => linked !== slug).map(([linked, text]) => `<a href="/blog/${linked}">${text}</a>`).join('')}</p>`;
+
+test('every blog post shows one fixed Extension reviews row after Keep reading and before </main>, skipping itself', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const slugs = (await readdir(fileURLToPath(new URL('../content/blog/', import.meta.url)))).filter(file => file.endsWith('.md') && !file.startsWith('_')).map(file => file.slice(0, -3));
+  assert.equal(slugs.length, 22);
+  for (const [slug] of EXTENSION_REVIEW_LINKS) assert.ok(slugs.includes(slug), `${slug} is a real post`);
+  for (const slug of slugs) {
+    const res = await fetch(`${base}/blog/${slug}`);
+    assert.equal(res.status, 200, slug);
+    const html = await res.text();
+    const row = extensionReviewsRow(slug);
+    assert.equal(html.split(row).length - 1, 1, `${slug} has the row exactly once`);
+    assert.equal(html.split('Extension reviews').length - 1, 1, `${slug} has one Extension reviews label`);
+    const related = html.indexOf('<section class="related" aria-labelledby="related-title">');
+    assert.ok(related > 0, `${slug} has Keep reading`);
+    const relatedEnd = html.indexOf('</section>', related) + '</section>'.length;
+    assert.equal(html.slice(relatedEnd, html.indexOf('</main>')).trim(), row, `${slug} row sits between </section> and </main>`);
+    assert.equal(row.includes(`href="/blog/${slug}"`), false, `${slug} does not link itself`);
+    const links = [...row.matchAll(/<a href="\/blog\/[^"]+">/g)].length;
+    assert.equal(links, EXTENSION_REVIEW_LINKS.some(([linked]) => linked === slug) ? 3 : 4, `${slug} link count`);
+    assert.ok(html.includes('<p class="guide-row"><span class="guide-row-label">Guides</span>') || html.includes('<p class="guide-row"><span class="guide-row-label">Compare AuraSolve</span>'), `${slug} keeps its Related guides row`);
+    assert.ok(html.indexOf('<section class="guide-links"') < related, `${slug} keeps the guides block before Keep reading`);
+  }
+});
+
+test('the Extension reviews row is fixed even when a post has no related posts', () => {
+  const lone = buildPost('canvas-quiz-loader.md', post('title: "Lone"\ndescription: Alone.\ndate: 2020-01-01'));
+  const html = renderPost(lone, [lone]);
+  assert.doesNotMatch(html, /<section class="related"/);
+  assert.equal(html.split(extensionReviewsRow('canvas-quiz-loader')).length - 1, 1);
+  assert.match(html, new RegExp(`${extensionReviewsRow('canvas-quiz-loader').replace(/[?]/g, '\\?')}\\s*</main>`));
+  const other = buildPost('lone-other.md', post('title: "Other"\ndescription: Alone.\ndate: 2031-06-01\ntags: [Nothing]'));
+  assert.equal(renderPost(other, [other]).split(extensionReviewsRow('lone-other')).length - 1, 1, 'date and tags do not matter');
+});
+
+test('the homepage and blog index do not get the blog post Extension reviews row', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const home = await (await fetch(`${base}/`)).text();
+  assert.equal(home.split('Extension reviews').length - 1, 1, 'homepage keeps its single Extension reviews row');
+  assert.ok(home.includes('<p class="guide-row"><span class="guide-row-label">Extension reviews</span><a href="/blog/question-ai-extension">Question AI extension</a><a href="/blog/answer-ai-extension">Answer AI extension comparison</a></p>'), 'homepage row keeps its two links');
+  assert.ok(!home.includes('>Can Pearson MyLab detect AI?</a>') && !home.includes('>Canvas Quiz Loader</a>'), 'homepage does not gain the new links');
+  assert.match(home, /href="blog\.css\?v=7"/, 'homepage stylesheet link is untouched');
+  const source = await readFile(fileURLToPath(new URL('../docs/index.html', import.meta.url)), 'utf8');
+  const chunks = source.split(/<!-- (?:home:faq-schema|home:guides|blog:latest) -->/);
+  assert.equal(chunks.length, 4, 'docs/index.html keeps its three markers');
+  let at = 0;
+  for (const chunk of chunks) {
+    const found = home.indexOf(chunk, at);
+    assert.ok(found >= at, 'every static part of docs/index.html is served as written, in order');
+    at = found + chunk.length;
+  }
+  assert.ok(home.startsWith(chunks[0]) && home.endsWith(chunks[3]));
+  assert.doesNotMatch(await (await fetch(`${base}/blog`)).text(), /Extension reviews/, 'blog index unchanged');
 });

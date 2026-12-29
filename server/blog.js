@@ -19,7 +19,7 @@ const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
 const STYLE_VERSION = "80";
-const BLOG_STYLE_VERSION = "7";
+const BLOG_STYLE_VERSION = "8";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
 const WORDS_PER_MINUTE = 220;
@@ -783,8 +783,22 @@ ${related.length ? `
       ${related.map(other => card(other, {heading: "h3"})).join("\n      ")}
       </ul>
     </section>` : ""}
+    ${extensionReviewsRow(post)}
   </main>`,
   });
+}
+
+// Fixed on every post, independent of date, tags and related-post rotation.
+const EXTENSION_REVIEWS = [
+  {path: "/blog/question-ai-extension", title: "Question AI extension"},
+  {path: "/blog/answer-ai-extension", title: "Answer AI extension comparison"},
+  {path: "/blog/can-pearson-mylab-detect-ai", title: "Can Pearson MyLab detect AI?"},
+  {path: "/blog/canvas-quiz-loader", title: "Canvas Quiz Loader"},
+];
+
+function extensionReviewsRow(post) {
+  const links = EXTENSION_REVIEWS.filter(entry => entry.path !== post.url);
+  return `<p class="guide-row"><span class="guide-row-label">Extension reviews</span>${links.map(entry => `<a href="${entry.path}">${escapeHtml(entry.title)}</a>`).join("")}</p>`;
 }
 
 function renderNotFound() {

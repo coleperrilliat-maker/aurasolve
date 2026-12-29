@@ -215,7 +215,8 @@ body.has-install-bar{padding-bottom:var(--install-bar-h,64px)}
 .post-cta{margin-bottom:96px}
 .related{padding:0}
 .related h2{margin:0;font-size:clamp(28px,2.8vw,38px);font-weight:600;letter-spacing:-.035em;text-align:center}
-.post-grid.is-related{margin-top:32px}
+.post-grid.is-related{margin-top:32px;padding-bottom:0}
+.blog>.guide-row{margin:40px 0 110px}
 
 /* Landing, comparison and tool pages (server/pages.js). */
 .page-hub,.page-compare{max-width:860px}
@@ -277,6 +278,7 @@ body.has-install-bar{padding-bottom:var(--install-bar-h,64px)}
   .home-guides{padding-bottom:72px}
   .guide-links{margin-bottom:64px}
   .guide-row{gap:8px}
+  .blog>.guide-row{margin:32px 0 72px}
 }
 @media(prefers-reduced-motion:reduce){
   .post-card-link:hover,.post-card-link:hover .post-card-art img{transform:none}

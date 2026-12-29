@@ -130,7 +130,9 @@ test('content templates, the homepage and /install ship a sticky install bar; lo
   for (const path of ['/', '/install', '/blog/aurasolve-vs-cheatmate', '/canvas-quiz-helper', '/compare/solvely', '/blog', '/compare', '/tools']) {
     const html = await (await get(path)).text();
     assert.equal((html.match(/id="install-bar"/g) || []).length, 1, `${path} has one install bar`);
-    assert.match(html, new RegExp(`href="/?blog\\.css\\?v=${blogCss}"`), `${path} loads the current blog.css`);
+    // docs/index.html and install.html pin their own blog.css version, bumped separately.
+    const css = ['/', '/install'].includes(path) ? '\\d+' : blogCss;
+    assert.match(html, new RegExp(`href="/?blog\\.css\\?v=${css}"`), `${path} loads the current blog.css`);
     assert.match(html, new RegExp(`src="/install-bar\\.js\\?v=${barJs}"`), `${path} loads the current install-bar.js`);
     assert.match(html, /<aside class="install-bar" id="install-bar"[^>]*aria-label="Add AuraSolve to Chrome"/, path);
     assert.match(html, new RegExp(`class="install-bar"[\\s\\S]*?href="${'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm'}"[^>]*target="_blank"[^>]*rel="noopener"[\\s\\S]*?Add to Chrome`), path);
@@ -224,7 +226,7 @@ test('text responses are compressed and static files revalidate', async t => {
 test('versioned CSS, JS and images are cached for a year; unversioned ones keep short caching', async t => {
   const get = await start(t);
   const immutable = 'public, max-age=31536000, immutable';
-  for (const path of ['/style.css?v=80', '/blog.css?v=7', '/nav.js?v=4', '/icon.png?v=3']) {
+  for (const path of ['/style.css?v=80', '/blog.css?v=8', '/nav.js?v=4', '/icon.png?v=3']) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     assert.equal(res.headers.get('cache-control'), immutable, path);
