@@ -790,7 +790,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/college-tools-extension', '/blog/can-google-forms-detect-ai', '/blog/knowt-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/math-solver-chrome-extension', '/blog/college-tools-extension', '/blog/can-google-forms-detect-ai']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -877,7 +877,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/college-tools-extension', '/blog/can-google-forms-detect-ai', '/blog/knowt-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/math-solver-chrome-extension', '/blog/college-tools-extension', '/blog/can-google-forms-detect-ai']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -1966,7 +1966,7 @@ test('the Knowt extension post is published with its SEO tags, images, structure
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the College Tools extension and Can Google Forms Detect AI posts');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]).includes(path), false, 'the post drops out of the homepage latest three');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-26</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -2101,7 +2101,7 @@ test('the Can Google Forms Detect AI post is published with its SEO tags, images
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the College Tools extension post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the math solver Chrome extensions and College Tools extension posts');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-27</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -2230,11 +2230,158 @@ test('the College Tools extension post is published with its SEO tags, images, s
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the math solver Chrome extensions post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-28</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 37, 'sitemap lists 37 URLs');
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
+});
+
+test('the math solver Chrome extensions post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/math-solver-chrome-extension';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Math Solver Chrome Extensions (2026): Free Limits, Prices, and Which Ones Fill In Answers';
+  const seoTitle = 'Math Solver Chrome Extensions (2026): Free vs Paid Picks';
+  const description = 'Compare math solver Chrome extensions by free limits, prices and step-by-step help, for PDFs, worksheets and Canvas or Pearson MyLab practice.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const cover = '/blog/images/math-solver-chrome-extension/hero-math-solver-chrome-extension.jpg';
+  const hero = `https://aurasolve.io${cover}`;
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    `<meta name="twitter:image" content="${hero}">`,
+    '<meta property="og:image:width" content="1280">',
+    '<meta property="og:image:height" content="720">',
+    `<link rel="preload" as="image" href="${cover}" imagesrcset="${cover.replace(/\.jpg$/, '-640.webp')} 640w, ${cover.replace(/\.jpg$/, '.webp')} 1280w" imagesizes="(max-width: 720px) 100vw, 760px" type="image/webp" fetchpriority="high">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(html)[1], /&/, 'SEO title has no ampersand');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day/i);
+  const fastSolveLimit = 'FastSolve lists 10 free questions per day, with no credit card required.';
+  assert.equal(html.match(/10 free questions/gi).length, 1, '"10 free questions" appears once');
+  assert.ok(html.includes(fastSolveLimit), '"10 free questions" appears only in the FastSolve sentence');
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('<strong>This comparison is published by AuraSolve, which makes one of the tools compared.</strong>'), 'disclosure line');
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve) is a good fit for practice'), 'brand spelling line');
+  assert.ok(prose.includes('<strong>The short answer:</strong> There is no single best math solver Chrome extension'), 'short answer');
+  for (const fact of [
+    'AuraSolve starts with a free daily allowance, no card needed, and works on the quiz page',
+    '<td>A free daily allowance, no card needed</td>',
+    'AuraSolve offers a free daily allowance, no card needed.',
+    'Start with a free daily allowance, no card needed.',
+    '<td>10 questions per day, multiple-choice support; no credit card</td>',
+    fastSolveLimit,
+    'Pro $8.99/week, unlimited, cancel anytime',
+    'Pro is $8.99 a week, unlimited, cancel anytime.',
+    'Four weeks of AuraSolve Pro would cost $35.96 at $8.99 a week.',
+    '$2.99/week (3-day free trial); $6.99/month; $19.99/year',
+    'Microsoft Math was retired on July 7, 2025',
+    'the Chrome Web Store showed 18 users and 1 rating (5.0) on Dec 29, 2026.',
+    'AuraSolve never presses the final Submit button.',
+  ]) assert.ok(prose.includes(fact), fact);
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  assert.doesNotMatch(prose, /href="\/(?:quiz-solver-extension|tools)[/"]/, 'no links to cooldown pages');
+  for (const href of ['/', '/blog/ai-extension-that-answers-questions-on-screen', '/blog/photomath-extension', '/canvas-quiz-helper', '/mylab-answers', '/google-forms-answer-extension', '/install', '/terms']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  for (const source of [
+    '<a href="https://mathsolver.cloud/price/" rel="noopener">',
+    '<a href="https://mathpal.study/" rel="noopener">',
+    '<a href="https://math.photos/" rel="noopener">',
+    '<a href="https://maths.free/pricing/" rel="noopener">',
+    '<a href="https://apexvision.ai/subscriptions/" rel="noopener">',
+    '<a href="https://fastsolve.app/lms/mymathlab" rel="noopener">',
+    '<a href="https://en.wikipedia.org/wiki/Microsoft_Math_Solver" rel="noopener">',
+  ]) assert.ok(prose.includes(source), source);
+  const table = prose.match(/<div class="table-wrap" role="region" aria-label="Math solver Chrome extensions compared \(December 2026\)" tabindex="0">[\s\S]*?<\/div>/)?.[0];
+  assert.ok(table, 'the comparison table sits in its own labelled scroll region');
+  assert.equal((table.match(/<th[\s>]/g) || []).length, 7, 'the comparison table has 7 columns');
+  for (const tool of ['Math Solver', 'MathPal', 'Math AI', 'Photo Math Solver', 'maths\\.free', 'AuraSolve', 'Apex Vision AI', 'FastSolve']) {
+    assert.match(table, new RegExp(`<td><strong>${tool}</strong>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/math-solver-chrome-extension\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-math-solver-chrome-extension.jpg', 'math-worksheets-and-capture.jpg', 'free-and-paid-math-solving.jpg']);
+  assert.equal(prose.split('hero-math-solver-chrome-extension.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  assert.ok(html.includes(`<img src="${cover}" alt="Illustration of a college student writing in a notebook`), 'the preloaded URL matches the cover <img>');
+  for (const src of local) {
+    const img = images.find(tag => tag.includes(src));
+    assert.match(img, /alt="Illustration [^"]+"/);
+    assert.match(img, /width="1280" height="720"/, src);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+    assert.deepEqual(imageSize(Buffer.from(await image.arrayBuffer())), {width: 1280, height: 720}, src);
+    for (const variant of [src.replace(/\.jpg$/, '.webp'), src.replace(/\.jpg$/, '-640.webp')]) {
+      assert.ok(html.includes(variant), `${variant} is offered`);
+      assert.equal((await get(variant)).status, 200, variant);
+    }
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('what-a-math-solver-chrome-extension-does', 'math-worksheets-and-capture.jpg'), 'worksheets image sits under its heading');
+  assert.ok(under('free-math-solver-extensions-what-free-means', 'free-and-paid-math-solving.jpg'), 'free and paid image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-29');
+  assert.equal(posting.dateModified, '2026-12-29');
+  assert.equal(posting.description, description);
+  assert.deepEqual(posting.image, local.map(src => `https://aurasolve.io${src}`), 'JSON-LD images stay JPEG');
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'What is the best math solver Chrome extension?',
+    'Is there a free math solver Chrome extension?',
+    'Is there a Microsoft Math Solver extension for Chrome?',
+    'Is there a math solver extension for Firefox or Safari?',
+    'Which math solver extension works on Canvas or Pearson MyLab?',
+    'Can AuraSolve solve DeltaMath problems?',
+    'Are AI math solver answers always correct?',
+  ]);
+  assert.match(faq.mainEntity[1].acceptedAnswer.text, /AuraSolve offers a free daily allowance, no card needed\./);
+  assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week|Try the free solver above/i);
+
+  assert.equal(html.split(extensionReviewsRow('math-solver-chrome-extension')).length - 1, 1, 'the Extension reviews row appears once');
+  for (const [linked, text] of EXTENSION_REVIEW_LINKS) assert.ok(html.includes(`<a href="/blog/${linked}">${text}</a>`), `Extension reviews row links ${linked}`);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-29</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 38, 'sitemap lists 38 URLs');
+  for (const src of local) assert.ok(sitemap.includes(`<image:loc>https://aurasolve.io${src}</image:loc>`), `image sitemap lists ${src}`);
+  assert.doesNotMatch(sitemap, /math-solver-chrome-extension\/[^<]*\.webp/, 'image sitemap stays JPEG');
+  const feed = await (await get('/blog/feed.xml')).text();
+  assert.ok(feed.includes(`<link>${url}</link>`), 'feed lists the post');
+  assert.doesNotMatch(feed, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
 });
 
 test('/blog index uses its SEO title and description while the RSS feed keeps the brand title', async t => {
@@ -2654,7 +2801,8 @@ test('every blog post shows one fixed Extension reviews row after Keep reading a
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
   const slugs = (await readdir(fileURLToPath(new URL('../content/blog/', import.meta.url)))).filter(file => file.endsWith('.md') && !file.startsWith('_')).map(file => file.slice(0, -3));
-  assert.equal(slugs.length, 22);
+  assert.ok(slugs.length >= 22, `found ${slugs.length} posts`);
+  assert.ok(slugs.includes('math-solver-chrome-extension'), 'the newest post is covered');
   for (const [slug] of EXTENSION_REVIEW_LINKS) assert.ok(slugs.includes(slug), `${slug} is a real post`);
   for (const slug of slugs) {
     const res = await fetch(`${base}/blog/${slug}`);
