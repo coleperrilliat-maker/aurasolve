@@ -27,7 +27,7 @@ For most students on Canvas classic quizzes, Google Forms or Pearson MyLab, **Au
 
 | | **AuraSolve** | **CheatMate** |
 |---|---|---|
-| Start free | **Free daily allowance, no card needed** | Paid intro offers shown, such as promotional intro offers for 3 days or 1 week; free-trial limits not published |
+| Start free | **Free daily allowance, no card needed** | Promotional intro offers shown for 3 days or 1 week; free-trial limits not published |
 | Prices shown publicly | **Yes: Free, or Pro at $8.99/week** | Varies by the version shown: renewals at $9.99 or $5.99 a week, $19.99 a month, or $89.99 a year ($44.99 a year at 50% off) (Dec 27, 2026) |
 | Step-by-step explanations | **Yes, with every answer** | Listed on some versions of its homepage; not on its store listing |
 | Platforms | Canvas classic quizzes, Google Forms, Pearson MyLab | Canvas, Blackboard, Moodle, D2L Brightspace, Schoology, Google Classroom and more (per its site and listing) |
@@ -49,7 +49,7 @@ For most students on Canvas classic quizzes, Google Forms or Pearson MyLab, **Au
 It's all on the [pricing section](/#pricing) of our homepage. You know what you pay before you create an account.
 
 **CheatMate:** CheatMate's prices load in the browser, and they change from one visit to the next. When we loaded cheatmate.io and cheatmate.io/pricing several times on Dec 27, 2026, we saw:
-- **Intro offers:** promotional intro offers for 3 days or for 1 week, then a weekly renewal.
+- **Intro offers:** promotional pricing for 3 days or for 1 week, then a weekly renewal.
 - **Weekly renewals:** $9.99 a week on most versions, $5.99 a week on others.
 - **Monthly and longer plans:** $19.99 a month (one version showed $9.99 a month as a "50% Off" price), $39.99 for 3 months, and $89.99 a year (one version showed $44.99 a year as a "50% Off" price).
 
@@ -123,7 +123,7 @@ CheatMate has the longer platform list, but its Chrome Web Store rating sits at 
 Yes. You get a free daily allowance, no card needed. Want unlimited? Pro is $8.99 a week, cancel anytime.
 
 ### Is CheatMate free?
-The versions of cheatmate.io we loaded on Dec 27, 2026 showed paid intro offers, such as promotional intro offers for 3 days or 1 week, renewing at $9.99 or $5.99 a week. CheatMate's page markup still includes FAQ text saying a free trial is available, but it doesn't publish the trial length or limits. AuraSolve gives you a free daily allowance, no card needed.
+The versions of cheatmate.io we loaded on Dec 27, 2026 showed promotional intro offers for 3 days or 1 week, renewing at $9.99 or $5.99 a week. CheatMate's page markup still includes FAQ text saying a free trial is available, but it doesn't publish the trial length or limits. AuraSolve gives you a free daily allowance, no card needed.
 
 ### Is CheatMate the same as Study Buddy?
 Yes. The Chrome Web Store listing named "Study Buddy" links to cheatmate.io as its website, and cheatmate.io links to that same listing.
