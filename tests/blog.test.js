@@ -18,6 +18,34 @@ test('every post in content/blog is valid, so a typo fails the test run instead 
   assert.ok(posts.every(entry => !entry.slug.startsWith('_')), 'files starting with _ are never published');
 });
 
+test('every post shows a Home > Blog > post breadcrumb matching its BreadcrumbList, and links author and publisher to the site Organization', async () => {
+  const {posts} = await loadAllPosts(fileURLToPath(new URL('../content/blog/', import.meta.url)));
+  const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  for (const entry of posts) {
+    const html = renderPost(entry, posts);
+    const nav = html.match(/<nav class="post-crumbs" aria-label="Breadcrumb">(.*?)<\/nav>/)?.[1];
+    assert.ok(nav, `${entry.slug} has a visible breadcrumb`);
+    assert.ok(html.indexOf('class="post-crumbs"') < html.indexOf('<h1>'), `${entry.slug} breadcrumb sits above the H1`);
+    const items = [...nav.matchAll(/<li([^>]*)>(.*?)<\/li>/g)];
+    assert.deepEqual(items.map(match => match[2]), ['<a href="/">Home</a>', '<a href="/blog">Blog</a>', escape(entry.title)], entry.slug);
+    assert.deepEqual(items.map(match => match[1]), ['', '', ' aria-current="page"'], `${entry.slug} marks only the last item current`);
+
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+    const crumbs = ld.find(item => item['@type'] === 'BreadcrumbList').itemListElement;
+    assert.deepEqual(crumbs.map(item => item.item), ['https://aurasolve.io/', 'https://aurasolve.io/blog', entry.canonical || `https://aurasolve.io${entry.url}`], entry.slug);
+    assert.deepEqual(crumbs.map(item => item.name), ['Home', 'Blog', entry.title], entry.slug);
+
+    const posting = ld.find(item => item['@type'] === 'BlogPosting');
+    if (entry.author === 'AuraSolve Team') assert.deepEqual(posting.author, {'@type': 'Organization', name: 'AuraSolve Team', url: 'https://aurasolve.io/'}, entry.slug);
+    assert.equal(posting.publisher['@id'], 'https://aurasolve.io/#organization', entry.slug);
+    assert.equal(posting.publisher['@type'], 'Organization');
+    assert.equal(posting.publisher.name, 'AuraSolve');
+    assert.equal(posting.publisher.url, 'https://aurasolve.io/');
+    assert.equal(posting.publisher.logo.url, 'https://aurasolve.io/app-icon.png');
+    for (const field of ['headline', 'image', 'datePublished', 'dateModified', 'mainEntityOfPage']) assert.ok(posting[field], `${entry.slug} keeps ${field}`);
+  }
+});
+
 test('frontmatter reads quoted strings, booleans, inline lists and dash lists', () => {
   const {data, body} = parseFrontmatter('---\ntitle: "Colon: inside quotes"\nalt: \'It\'\'s fine\'\ndraft: true\ntags: [Math, Study tips]\nmore:\n  - One\n  - "Two"\n# comment\n---\nBody\n');
   assert.equal(data.title, 'Colon: inside quotes');
@@ -2571,8 +2599,11 @@ test('blog pages, SEO tags, sitemap and feed are served from the content folder'
   assert.equal(posting.datePublished, '2026-03-01');
   assert.equal(posting.dateModified, '2026-03-04');
   assert.deepEqual(posting.author, {'@type': 'Person', name: 'Jane Doe'});
+  assert.equal(posting.publisher['@id'], 'https://aurasolve.io/#organization');
   assert.deepEqual(posting.image, ['https://aurasolve.io/blog/images/og-default.png']);
-  assert.ok(ld.some(entry => entry['@type'] === 'BreadcrumbList'));
+  const breadcrumbList = ld.find(entry => entry['@type'] === 'BreadcrumbList');
+  assert.ok(html.includes('<nav class="post-crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/blog">Blog</a></li><li aria-current="page">First &lt;post&gt; &amp; more</li></ol></nav>'), 'visible breadcrumb escapes the title');
+  assert.deepEqual(breadcrumbList.itemListElement.map(item => [item.name, item.item]), [['Home', 'https://aurasolve.io/'], ['Blog', 'https://aurasolve.io/blog'], ['First <post> & more', 'https://aurasolve.io/blog/first-post']]);
   assert.doesNotMatch(html, /<\/script>.*<post>/, 'JSON-LD escapes < so it cannot close the script tag');
   for (const tag of [
     '<title>First &lt;post&gt; &amp; more · AuraSolve Blog</title>',
