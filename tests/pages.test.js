@@ -279,15 +279,15 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve their latest refresh
   const get = await start(t);
   const refreshed = {
     '/mylab-answers': {
-      title: 'Pearson MyLab &amp; MyMathLab Answers With Steps | AuraSolve',
-      description: 'Get Pearson MyLab and MyMathLab answers with steps. AuraSolve fills supported fields in Chrome and shows the work. Free daily allowance, no card needed.',
-      h1: 'Pearson MyLab &amp; MyMathLab Answers With Steps',
-      sections: ['MyMathLab homework answers, with the work shown', 'Looking for a Pearson auto answer extension?', 'Good to know'],
-      faq: ['Is there a free plan?', 'Does AuraSolve work on Pearson MyLab?', 'Does AuraSolve work on MyMathLab?', 'Can AuraSolve work as a Pearson auto answer tool on MyLab?', 'Does it show the steps?', 'Does AuraSolve work on proctored exams or in LockDown Browser?'],
-      links: ['/blog/can-pearson-mylab-detect-ai', '/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-cheatmate', '/tools/mylab-math-help', '/install', '/#pricing'],
+      title: 'Pearson MyLab and MyMathLab Answers With Steps | AuraSolve',
+      description: 'MyMathLab and My Pearson Lab answers with steps, plus MyCompLab and MyITLab. AuraSolve works on MyLab practice pages. Free daily allowance, no card needed.',
+      h1: 'Pearson MyLab and MyMathLab Answers With Steps',
+      sections: ['MyMathLab homework answers, with the work shown', 'Works across MyLab courses: MyMathLab, MyCompLab, MyITLab and more', 'Looking for a Pearson auto answer extension?', 'Keep going', 'Start free'],
+      faq: ['Is there a free plan?', 'Can I get My Pearson Lab and MyMathLab answers with AuraSolve?', 'Does AuraSolve work on MyCompLab, MyITLab or MyLabsPlus?', 'Does AuraSolve work on proctored exams or in LockDown Browser?', 'Is AuraSolve always right?'],
+      links: ['/blog/can-pearson-mylab-detect-ai', '/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-cheatmate', '/blog/undetectable-google-forms-canvas-extensions', '/tools/mylab-math-help', '/tools/ai-math-solver', '/tools', '/compare', '/install', '/#pricing', '/#how', '/#features', '/#faq'],
       schema: 'WebPage',
       end: '</article>',
-      modified: '2026-12-20',
+      modified: '2026-12-29',
     },
     '/blog/aurasolve-vs-cheatmate': {
       title: 'AuraSolve vs CheatMate (2026): Free Plan vs Hidden Price',
