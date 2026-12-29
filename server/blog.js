@@ -19,7 +19,7 @@ const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
 const STYLE_VERSION = "80";
-const BLOG_STYLE_VERSION = "8";
+const BLOG_STYLE_VERSION = "9";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
 const WORDS_PER_MINUTE = 220;
@@ -700,8 +700,8 @@ export function renderPost(post, posts) {
       image: [...new Set([image, ...post.images].map(absolute))],
       datePublished: post.date,
       dateModified: modified,
-      author: {"@type": post.author === DEFAULT_AUTHOR ? "Organization" : "Person", name: post.author},
-      publisher: organization(),
+      author: post.author === DEFAULT_AUTHOR ? {"@type": "Organization", name: post.author, url: `${siteUrl()}/`} : {"@type": "Person", name: post.author},
+      publisher: {"@id": `${siteUrl()}/#organization`, ...organization()},
       ...(post.tags.length ? {keywords: post.tags.map(tag => tag.name).join(", ")} : {}),
       url: canonical,
     },
@@ -739,7 +739,7 @@ export function renderPost(post, posts) {
     preloadSizes: COVER_SIZES,
     body: `  <main class="blog">
     <article class="post">
-      <nav class="post-crumbs" aria-label="Breadcrumb"><a href="/blog">Blog</a>${post.tags[0] ? `<span aria-hidden="true">/</span><a href="/blog?tag=${post.tags[0].slug}">${escapeHtml(post.tags[0].name)}</a>` : ""}</nav>
+      <nav class="post-crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/blog">Blog</a></li><li aria-current="page">${escapeHtml(post.title)}</li></ol></nav>
       ${notice}
       <header class="post-head">
         <h1>${escapeHtml(post.title)}</h1>
