@@ -275,7 +275,7 @@ test('/quiz-solver-extension serves the Dec 24 refresh and /compare/solvely its 
   for (const [path, want] of Object.entries(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>${want.modified}</lastmod>`), `${path} sitemap lastmod`);
 });
 
-test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 20 refresh', async t => {
+test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve their latest refreshes', async t => {
   const get = await start(t);
   const refreshed = {
     '/mylab-answers': {
@@ -287,16 +287,18 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 20 refresh',
       links: ['/blog/can-pearson-mylab-detect-ai', '/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-cheatmate', '/tools/mylab-math-help', '/install', '/#pricing'],
       schema: 'WebPage',
       end: '</article>',
+      modified: '2026-12-20',
     },
     '/blog/aurasolve-vs-cheatmate': {
       title: 'AuraSolve vs CheatMate (2026): Free Plan vs Hidden Price',
       description: 'AuraSolve vs CheatMate (Study Buddy, 2.4★ on Chrome Web Store). Compare pricing, platforms, and step-by-step help. Start free with AuraSolve, no card needed.',
       h1: 'AuraSolve vs CheatMate (2026): Pricing, Platforms, and Which One to Pick',
       sections: ['Keep reading', 'Start free with AuraSolve'],
-      faq: ['Is there a free AuraSolve plan?', 'Is CheatMate free?', 'Is CheatMate the same as Study Buddy?', 'Is CheatMate a Chrome extension or smart glasses?', 'Does AuraSolve submit for me?', 'Does AuraSolve work on Blackboard or Moodle?', 'Is it AuraSolve or Aura Solve?'],
+      faq: ['Is there a free AuraSolve plan?', 'Is CheatMate free?', 'Is CheatMate the same as Study Buddy?', 'What are CheatMate glasses?', 'How much do CheatMate glasses cost?', 'Is CheatMate a Chrome extension or smart glasses?', 'Does AuraSolve submit for me?', 'Does AuraSolve work on Blackboard or Moodle?', 'Is it AuraSolve or Aura Solve?'],
       links: ['/quiz-solver-extension', '/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/compare/solvely', '/canvas-quiz-helper', '/mylab-answers', '/install', '/#pricing', '/#how', '/#faq'],
       schema: 'BlogPosting',
       end: '<footer class="post-foot">',
+      modified: '2026-12-29',
     },
   };
   for (const [path, want] of Object.entries(refreshed)) {
@@ -317,7 +319,7 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 20 refresh',
     const ld = jsonLd(html);
     assert.equal(ld.filter(entry => entry['@type'] === 'FAQPage').length, 1, `${path} has one FAQPage`);
     assert.equal(ld.filter(entry => entry['@type'] === want.schema).length, 1, `${path} has one ${want.schema}`);
-    assert.equal(ld.find(entry => entry['@type'] === want.schema).dateModified, '2026-12-20', path);
+    assert.equal(ld.find(entry => entry['@type'] === want.schema).dateModified, want.modified, path);
     assert.doesNotMatch(JSON.stringify(ld), /10 (?:free )?questions|\$0\.99|first week/i, `${path} JSON-LD has no banned phrases`);
     const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
     const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'"));
@@ -345,9 +347,9 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 20 refresh',
 
   const post = await (await get('/blog/aurasolve-vs-cheatmate')).text();
   const postProse = post.slice(post.indexOf('<div class="prose">'), post.indexOf('<footer class="post-foot">'));
-  assert.match(post, /Updated <time datetime="2026-12-20">/, 'the post shows its updated date');
-  for (const phrase of ['2.4 (18 ratings)', 'rated <strong>2.4 out of 5</strong> from 18 ratings', 'Weekly, Monthly and Annual tiers', 'cheatmate.us sells novelty AR chess glasses', 'Checked on Dec 20, 2026.']) assert.ok(postProse.includes(phrase), phrase);
-  assert.doesNotMatch(postProse, /2\.7 \(15 ratings\)|2\.7 out of 5|15 ratings|sends you back to the homepage|Checked on Dec 8/, 'dropped Dec 8 store and pricing facts');
+  assert.match(post, /Updated <time datetime="2026-12-29">/, 'the post shows its updated date');
+  for (const phrase of ['2.4 (18 ratings)', 'rated <strong>2.4 out of 5</strong> from 18 ratings', 'renewals at $9.99 or $5.99 a week', 'CHEATMATE AR Chess Glasses', 'Checked on Dec 27, 2026.']) assert.ok(postProse.includes(phrase), phrase);
+  assert.doesNotMatch(postProse, /2\.7 \(15 ratings\)|2\.7 out of 5|15 ratings|sends you back to the homepage|Checked on Dec 8|Checked on Dec 20/, 'dropped Dec 8 and Dec 20 store and pricing facts');
   const platforms = postProse.slice(postProse.indexOf('<h2 id="platforms">'), postProse.indexOf('<h2', postProse.indexOf('<h2 id="platforms">') + 1));
   assert.ok(platforms.includes('<a href="/quiz-solver-extension">AuraSolve quiz solver extension</a>'), 'Platforms keeps the /quiz-solver-extension link');
   assert.ok(post.includes('/blog/images/aurasolve-vs-cheatmate/hero-aurasolve-vs-cheatmate.jpg'), 'the post keeps its cover image');
@@ -360,7 +362,7 @@ test('/mylab-answers and /blog/aurasolve-vs-cheatmate serve the Dec 20 refresh',
   for (const link of ['/blog/best-ai-quiz-solver-extensions', '/blog/ai-multiple-choice-solver-extension', '/blog/aurasolve-vs-fastsolve', '/compare/solvely', '/canvas-quiz-helper', '/mylab-answers']) assert.ok(keepReading.includes(`href="${link}"`), `Keep reading links ${link}`);
 
   const xml = await (await get('/sitemap.xml')).text();
-  for (const path of Object.keys(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-20</lastmod>`), `${path} sitemap lastmod`);
+  for (const [path, want] of Object.entries(refreshed)) assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>${want.modified}</lastmod>`), `${path} sitemap lastmod`);
 });
 
 test('/tools links the Question AI and Answer AI extension posts with plain links', async t => {
