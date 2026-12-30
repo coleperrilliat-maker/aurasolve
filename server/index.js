@@ -8,6 +8,8 @@ import {solveWithOpenAI, pickModel, aiApiKey, aiProvider, askOpenAI, answerFormQ
 import {issueToken, verifyToken, bearer, originAllowed, createLimiter, createBudget} from "./auth.js";
 import {PLANS, paywallEnabled, freeSolves, upgradeMessage, normalizeEmail, createChallenge, checkChallenge, issueSession, readSession, issueHandoff, readHandoff, sendCode, sendReset, issueOauth, readOauth, issueReset, readReset, issueSignup, readSignup, randomNonce, createStripe, verifyStripeEvent} from "./billing.js";
 import {createMemoryUsers, createPostgresUsers} from "./users.js";
+import {accountId, createMemoryRecipes, createPostgresRecipes} from "./recipes.js";
+import {readHost, readRecipe} from "../src/shared/site-recipe.js";
 import {hashPassword, verifyPassword, passwordOk, passwordError, sameText, dummyPasswordHash} from "./passwords.js";
 import {googleConfigured, googleStartUrl, googleIdentity} from "./google.js";
 import {setAiUsageRecorder, shutdownPosthog} from "./posthog.js";
@@ -30,6 +32,7 @@ const guessesPerChallenge = createLimiter(5, 15 * 60_000);
 const loginsPerIp = createLimiter(30, 15 * 60_000);
 const loginsPerEmail = createLimiter(10, 15 * 60_000);
 const billingPerIp = createLimiter(25, 15 * 60_000);
+const learnsPerAccount = createLimiter(100, 24 * 60 * 60_000);
 const pageviewsPerIp = createLimiter(120, 60_000);
 const accountCache = new Map();
 let stripe = createStripe();
@@ -37,14 +40,16 @@ let mailer = sendCode;
 let resetMailer = sendReset;
 let users = createMemoryUsers();
 let stats = createMemoryStatsStore();
+let recipes = createMemoryRecipes();
 let googleFetcher = fetch;
 // Tests swap in fakes for Stripe, email, and the account directory.
-export function setBillingDeps({stripe: nextStripe, mailer: nextMailer, resetMailer: nextReset, users: nextUsers, googleFetcher: nextGoogle, stats: nextStats} = {}) {
+export function setBillingDeps({stripe: nextStripe, mailer: nextMailer, resetMailer: nextReset, users: nextUsers, googleFetcher: nextGoogle, stats: nextStats, recipes: nextRecipes} = {}) {
   if (nextStripe) stripe = nextStripe;
   if (nextMailer) mailer = nextMailer;
   if (nextReset) resetMailer = nextReset;
   if (nextUsers) users = nextUsers;
   if (nextGoogle) googleFetcher = nextGoogle;
+  if (nextRecipes) recipes = nextRecipes;
   if (nextStats) {
     stats = nextStats;
     setAiUsageRecorder(payload => stats.recordAiCall(payload));
@@ -85,6 +90,7 @@ async function openUsers() {
   }
   users = await createPostgresUsers(url);
   stats = await createPostgresStats(url);
+  recipes = await createPostgresRecipes(url);
   setAiUsageRecorder(payload => stats.recordAiCall(payload));
 }
 // Extensions released before per-install tokens send this old public value.
@@ -1006,6 +1012,25 @@ async function handleRequest(req, res) {
     } catch (error) {
       sendJson(res, error.status === 400 ? 400 : 502, {error: error.status === 400 ? error.message : "Checkout is unavailable right now. Try again in a minute."});
     }
+    return;
+  }
+
+  if ((path === "/api/v1/sites/lookup" || path === "/api/v1/sites/learn") && req.method === "POST") {
+    if (!authorize(req, res)) return;
+    const payload = await readJson(req, res);
+    if (!payload) return;
+    const email = readSession(req.headers["x-aurasolve-session"]);
+    if (!email) { sendJson(res, 401, {code: "signin", error: "Sign in first."}); return; }
+    const host = readHost(payload.host);
+    if (!host) { sendJson(res, 400, {error: "Missing site."}); return; }
+    try {
+      if (path === "/api/v1/sites/lookup") { sendJson(res, 200, {recipes: await recipes.list(host, accountId(email))}); return; }
+      const recipe = readRecipe(payload.recipe);
+      if (!recipe || typeof payload.ok !== "boolean") { sendJson(res, 400, {error: "Invalid site layout."}); return; }
+      if (!learnsPerAccount(email)) { sendJson(res, 429, {error: BUSY}); return; }
+      await recipes.vote(host, accountId(email), recipe, payload.ok);
+      sendJson(res, 200, {saved: true});
+    } catch { sendJson(res, 503, {error: "AuraSolve couldn't reach its site list. Try again in a minute."}); }
     return;
   }
 
