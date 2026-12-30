@@ -57,6 +57,16 @@
       <button id="allow-sites" type="button">Allow</button>
     </div>
 
+    <div id="site-check" class="sc-check" aria-live="polite" hidden>
+      <div class="sc-head">
+        <span class="sc-mark" aria-hidden="true"></span>
+        <span class="sc-copy"><strong id="site-check-title"></strong><small id="site-check-detail"></small></span>
+        <button id="site-check-again" class="sc-again" type="button">Recheck</button>
+      </div>
+      <div id="site-check-pills" class="sc-pills" hidden></div>
+      <button id="site-check-go" class="sc-go" type="button"></button>
+    </div>
+
     <button id="home-highlight" class="power" type="button" role="switch" aria-checked="false" aria-label="Solve mode">
       <span class="power-copy">
         <strong>Solve mode</strong>
