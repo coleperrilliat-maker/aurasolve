@@ -818,7 +818,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/math-solver-chrome-extension', '/blog/college-tools-extension', '/blog/can-google-forms-detect-ai']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/wizard-quiz-solver', '/blog/math-solver-chrome-extension', '/blog/college-tools-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -905,7 +905,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/math-solver-chrome-extension', '/blog/college-tools-extension', '/blog/can-google-forms-detect-ai']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/wizard-quiz-solver', '/blog/math-solver-chrome-extension', '/blog/college-tools-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -2130,7 +2130,7 @@ test('the Can Google Forms Detect AI post is published with its SEO tags, images
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the math solver Chrome extensions and College Tools extension posts');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]).includes(path), false, 'the post drops out of the homepage latest three');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-27</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -2259,7 +2259,7 @@ test('the College Tools extension post is published with its SEO tags, images, s
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the math solver Chrome extensions post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Wizard quiz solver and math solver Chrome extensions posts');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-28</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -2402,15 +2402,162 @@ test('the math solver Chrome extensions post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Wizard quiz solver post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-29</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 38, 'sitemap lists 38 URLs');
   for (const src of local) assert.ok(sitemap.includes(`<image:loc>https://aurasolve.io${src}</image:loc>`), `image sitemap lists ${src}`);
   assert.doesNotMatch(sitemap, /math-solver-chrome-extension\/[^<]*\.webp/, 'image sitemap stays JPEG');
   const feed = await (await get('/blog/feed.xml')).text();
   assert.ok(feed.includes(`<link>${url}</link>`), 'feed lists the post');
   assert.doesNotMatch(feed, /\$0\.99|first week|Try the free solver above|10 questions a day|10 free questions/i);
+});
+
+test('the Wizard quiz solver post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/wizard-quiz-solver';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Wizard Quiz Solver (2026): Wizard for Canvas vs Quiz Wizard, Pricing and Alternatives';
+  const seoTitle = 'Wizard Quiz Solver (2026): Two Extensions Compared';
+  const description = 'Wizard for Canvas vs Quiz Wizard: see which Chrome extension is which, plus free limits, prices, permissions and a practice-focused alternative.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const cover = '/blog/images/wizard-quiz-solver/hero-wizard-quiz-solver.jpg';
+  const hero = `https://aurasolve.io${cover}`;
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    `<meta name="twitter:image" content="${hero}">`,
+    '<meta property="og:image:width" content="1280">',
+    '<meta property="og:image:height" content="720">',
+    `<link rel="preload" as="image" href="${cover}" imagesrcset="${cover.replace(/\.jpg$/, '-640.webp')} 640w, ${cover.replace(/\.jpg$/, '.webp')} 1280w" imagesizes="(max-width: 720px) 100vw, 760px" type="image/webp" fetchpriority="high">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(html)[1], /&/, 'SEO title has no ampersand');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('<strong>This comparison is published by AuraSolve, which makes one of the tools compared.</strong>'), 'disclosure line');
+  assert.ok(prose.includes('AuraSolve (also searched as Aura Solve) starts with a free daily allowance, no card needed.'), 'brand spelling line');
+  assert.ok(prose.includes('<strong>The short answer:</strong> There is no single best &quot;Wizard quiz solver,&quot; because two different Chrome extensions go by similar names.'), 'short answer');
+  for (const fact of [
+    'AuraSolve starts with a free daily allowance, no card needed: it works on the quiz page with no tab switching and no API key',
+    '<td>A free daily allowance, no card needed</td>',
+    '<td>Pro $8.99/week, unlimited, cancel anytime</td>',
+    'Pro is $8.99 a week, unlimited, cancel anytime.',
+    'four weeks of AuraSolve Pro cost $35.96 (4 × $8.99).',
+    '<code>hbofbijkdaghocnmlkenlfjbajkbaafb</code>',
+    '<code>dbdlpnflbhppbhpleflgbecaloaombpj</code>',
+    '<strong>Wizard</strong> offers 48 hours of unlimited access for free, followed by $7.99/month',
+    'gives 50 free &quot;Spells&quot; every month with no credit card',
+    'its return policy says all sales are final and no refunds are issued.',
+    'the Chrome Web Store showed 19 users and 1 rating (5.0) on Dec 30, 2026.',
+    'never presses the final Submit button for you.',
+  ]) assert.ok(prose.includes(fact), fact);
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  assert.doesNotMatch(prose, /href="\/(?:quiz-solver-extension|tools)[/"]/, 'no links to cooldown pages');
+  for (const href of ['/', '/blog/quizard-extension', '/blog/are-ai-homework-extensions-safe', '/canvas-quiz-helper', '/mylab-answers', '/google-forms-answer-extension', '/terms', '/privacy']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  for (const source of [
+    '<a href="https://canvaswizard.co/" rel="noopener">',
+    '<a href="https://canvaswizard.co/page/refund-policy" rel="noopener">',
+    '<a href="https://quizwizard.app/pricing" rel="noopener">',
+    '<a href="https://quizwizard.app/legal/return-policy" rel="noopener">',
+    '<a href="https://quizace.ai/pricing" rel="noopener">',
+    '<a href="https://apexvision.ai/subscriptions/" rel="noopener">',
+    '<a href="https://developer.chrome.com/docs/extensions/reference/api/debugger" rel="noopener">',
+  ]) assert.ok(prose.includes(source), source);
+  const identity = prose.match(/<div class="table-wrap" role="region" aria-label="Which Wizard extension is which\?" tabindex="0">[\s\S]*?<\/div>/)?.[0];
+  assert.ok(identity, 'the extension identity table sits in its own labelled scroll region');
+  assert.equal((identity.match(/<th[\s>]/g) || []).length, 6, 'the identity table has 6 columns');
+  const table = prose.match(/<div class="table-wrap" role="region" aria-label="Wizard quiz solver alternatives compared \(December 2026\)" tabindex="0">[\s\S]*?<\/div>/)?.[0];
+  assert.ok(table, 'the comparison table sits in its own labelled scroll region');
+  assert.equal((table.match(/<th[\s>]/g) || []).length, 7, 'the comparison table has 7 columns');
+  for (const tool of ['Wizard', 'Quiz Wizard', 'AuraSolve', 'QuizAce', 'Apex Vision AI']) {
+    assert.match(table, new RegExp(`<td><strong>${tool}</strong>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/wizard-quiz-solver\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-wizard-quiz-solver.jpg', 'wizard-trial-and-pricing.jpg', 'wizard-extensions-permissions.jpg']);
+  assert.equal(prose.split('hero-wizard-quiz-solver.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  assert.ok(html.includes(`<img src="${cover}" alt="Illustration of a college student with two open books`), 'the preloaded URL matches the cover <img>');
+  for (const src of local) {
+    const img = images.find(tag => tag.includes(src));
+    assert.match(img, /alt="Illustration [^"]+"/);
+    assert.match(img, /width="1280" height="720"/, src);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+    assert.deepEqual(imageSize(Buffer.from(await image.arrayBuffer())), {width: 1280, height: 720}, src);
+    for (const variant of [src.replace(/\.jpg$/, '.webp'), src.replace(/\.jpg$/, '-640.webp')]) {
+      assert.ok(html.includes(variant), `${variant} is offered`);
+      assert.equal((await get(variant)).status, 200, variant);
+    }
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('is-wizard-quiz-solver-free-pricing-renewals-and-refunds', 'wizard-trial-and-pricing.jpg'), 'pricing image sits under its heading');
+  assert.ok(under('are-these-wizard-extensions-safe-permissions-and-data', 'wizard-extensions-permissions.jpg'), 'permissions image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-30');
+  assert.equal(posting.dateModified, '2026-12-30');
+  assert.equal(posting.description, description);
+  assert.deepEqual(posting.image, local.map(src => `https://aurasolve.io${src}`), 'JSON-LD images stay JPEG');
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'What is Wizard quiz solver?',
+    'Are Wizard for Canvas and Quiz Wizard the same extension?',
+    'Is Wizard quiz solver free?',
+    'Is Quiz Wizard AI free?',
+    'Does Wizard work on Google Forms or Pearson MyLab?',
+    'Is there a Wizard quiz solver for Firefox or Safari?',
+    'Is Wizard the same as Quizard?',
+  ]);
+  assert.match(faq.mainEntity[2].acceptedAnswer.text, /free 48-hour trial with unlimited access/);
+  assert.doesNotMatch(JSON.stringify(ld), /\$0\.99|first week|Try the free solver above|10 questions a day/i);
+
+  assert.equal(html.split(extensionReviewsRow('wizard-quiz-solver')).length - 1, 1, 'the Extension reviews row appears once');
+  for (const [linked, text] of EXTENSION_REVIEW_LINKS) assert.ok(html.includes(`<a href="/blog/${linked}">${text}</a>`), `Extension reviews row links ${linked}`);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-30</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 39, 'sitemap lists 39 URLs');
+  assert.equal((sitemap.match(/<image:loc>/g) || []).length, 72, 'image sitemap lists 72 images');
+  for (const src of local) assert.ok(sitemap.includes(`<image:loc>https://aurasolve.io${src}</image:loc>`), `image sitemap lists ${src}`);
+  assert.doesNotMatch(sitemap, /wizard-quiz-solver\/[^<]*\.webp/, 'image sitemap stays JPEG');
+  const feed = await (await get('/blog/feed.xml')).text();
+  assert.ok(feed.includes(`<link>${url}</link>`), 'feed lists the post');
+  assert.doesNotMatch(feed, /\$0\.99|first week|Try the free solver above|10 questions a day/i);
 });
 
 test('/blog index uses its SEO title and description while the RSS feed keeps the brand title', async t => {
@@ -2834,7 +2981,7 @@ test('every blog post shows one fixed Extension reviews row after Keep reading a
   const base = `http://127.0.0.1:${server.address().port}`;
   const slugs = (await readdir(fileURLToPath(new URL('../content/blog/', import.meta.url)))).filter(file => file.endsWith('.md') && !file.startsWith('_')).map(file => file.slice(0, -3));
   assert.ok(slugs.length >= 22, `found ${slugs.length} posts`);
-  assert.ok(slugs.includes('math-solver-chrome-extension'), 'the newest post is covered');
+  assert.ok(slugs.includes('wizard-quiz-solver'), 'the newest post is covered');
   for (const [slug] of EXTENSION_REVIEW_LINKS) assert.ok(slugs.includes(slug), `${slug} is a real post`);
   for (const slug of slugs) {
     const res = await fetch(`${base}/blog/${slug}`);
