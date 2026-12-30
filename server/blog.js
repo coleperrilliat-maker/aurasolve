@@ -22,6 +22,7 @@ const STYLE_VERSION = "80";
 const BLOG_STYLE_VERSION = "9";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
+const MOBILE_CTA_VERSION = "1";
 const WORDS_PER_MINUTE = 220;
 const TOC_MIN_HEADINGS = 4;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -565,6 +566,7 @@ ${renderFooterGuides()}
   <script type="module" src="/nav.js?v=4"></script>
   <script src="/install-bar.js?v=${INSTALL_BAR_VERSION}" defer></script>
   <script src="/analytics.js?v=${ANALYTICS_VERSION}" defer></script>
+  <script src="/mobile-cta.js?v=${MOBILE_CTA_VERSION}" defer></script>
 </body>
 </html>
 `;
