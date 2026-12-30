@@ -1,0 +1,19 @@
+.mcta{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin-top:12px;text-align:center}
+.hero .mcta{align-items:flex-start;text-align:left}
+.post-install .mcta,.inline-cta .mcta{flex:1 1 100%;margin-top:0}
+.mcta-send{min-height:44px;padding:0 18px;border:1px solid var(--line,rgba(15,18,34,.14));background:#fff;color:var(--ink,#0f1222);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.post-install .mcta-send,.inline-cta .mcta-send,.login-card .mcta-send{width:100%}
+.mcta-send:focus-visible{outline:2px solid var(--blue,#3b6cff);outline-offset:2px}
+.prose .mcta p.mcta-helper,.mcta-helper{margin:0;color:var(--ink-3,#8a90a3);font-size:13px;line-height:1.4}
+.mcta-status{display:block;color:#15803d;font-size:13.5px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.mcta-status:empty{display:none}
+.install-bar.mcta-bar .install-bar-copy{display:none}
+.install-bar.mcta-bar .install-bar-inner{justify-content:flex-end}
+.install-bar.mcta-bar .btn{height:38px;padding:0 12px;font-size:13px}
+.install-bar.mcta-bar .btn.mcta-send{flex:1 1 auto;min-height:0;min-width:0;padding:0 8px}
+@media(max-width:540px){
+  .hero .mcta,.cta .mcta{align-items:stretch;text-align:center}
+  .hero .mcta-send,.cta .mcta-send{width:100%;min-height:50px}
+}
+.install-bar.mcta-bar .mcta-status{max-width:960px;margin:6px auto 0;text-align:center}
+.mcta-offscreen{position:fixed;top:0;left:-9999px;opacity:0}
