@@ -737,7 +737,7 @@ test('the best free AI quiz solver post is published with its SEO tags, images, 
   const backlinks = {
     '/quiz-solver-extension': 'best free AI quiz solver',
     '/blog/best-ai-quiz-solver-extensions': 'free options',
-    '/compare/solvely': 'free AI quiz solvers',
+    '/compare/solvely': 'Free AI quiz solver extensions compared',
   };
   for (const [page, anchor] of Object.entries(backlinks)) {
     const res = await get(page);
@@ -913,7 +913,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   const compare = await (await get('/compare')).text();
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
   const solvely = await (await get('/compare/solvely')).text();
-  assert.ok(solvely.includes(`<a href="${path}">are AI homework extensions safe</a>`), '/compare/solvely links the post');
+  assert.ok(solvely.includes(`<a href="${path}">are AI homework extensions safe?</a>`), '/compare/solvely links the post');
   const related = (await (await get('/ai-homework-helper')).text()).split('<section class="guide-links related-pages"')[1];
   assert.ok(related.includes(`<a href="${path}">`), '/ai-homework-helper Related pages lists the post');
   const privacy = await (await get('/privacy')).text();

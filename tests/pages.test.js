@@ -217,7 +217,7 @@ function assertNoDailyNumber(html, path) {
   assert.doesNotMatch(html, /solver above/i, path);
 }
 
-test('/quiz-solver-extension serves the Dec 24 refresh and /compare/solvely its Dec 23 refresh', async t => {
+test('/quiz-solver-extension serves the Dec 24 refresh and /compare/solvely its Dec 30 refresh', async t => {
   const get = await start(t);
   const refreshed = {
     '/quiz-solver-extension': {
@@ -230,13 +230,13 @@ test('/quiz-solver-extension serves the Dec 24 refresh and /compare/solvely its 
       modified: '2026-12-24',
     },
     '/compare/solvely': {
-      title: 'Is Solvely Free? 2026 Pricing and AuraSolve vs Solvely',
-      description: 'Is Solvely free? Starter lists 2 solves; Pro is $3.99 intro week then $8.99/wk, $12.99/mo or $67.99/yr. Compare with AuraSolve&#39;s free daily allowance.',
+      title: 'Is Solvely AI Free? 2 Solves, Then $8.99/wk (2026)',
+      description: 'Is Solvely AI free? Only 2 Starter solves, then a $3.99 intro week and $8.99/wk. AuraSolve gives a free daily allowance, no card needed. Compare both.',
       h1: 'AuraSolve vs Solvely (2026): Free Plan, Pricing, Which to Pick',
       sections: ['Is Solvely free? What each free plan gets you'],
-      faq: ['Is Solvely free?', 'How much does Solvely cost?', 'Does AuraSolve submit for me?'],
+      faq: ['Is Solvely free?', 'Is the Solvely extension safe? What data does it collect?', 'Does AuraSolve submit for me?'],
       links: ['/blog/best-ai-quiz-solver-extensions', '/blog/aurasolve-vs-fastsolve', '/blog/free-ai-quiz-solver-extension', '/blog/are-ai-homework-extensions-safe', '/canvas-quiz-helper'],
-      modified: '2026-12-23',
+      modified: '2026-12-30',
     },
   };
   for (const [path, want] of Object.entries(refreshed)) {
@@ -904,7 +904,7 @@ test('the footer links /install with the "Install AuraSolve" anchor, except on /
   assert.doesNotMatch(footerLinks(await (await get('/install')).text()), /href="\/install"/, '/install footer does not link to itself');
 });
 
-test('/compare/solvely serves the Dec 23 pricing refresh without regressing earlier fixes', async t => {
+test('/compare/solvely serves the Dec 30 refresh without regressing earlier fixes', async t => {
   const get = await start(t);
   const html = await (await get('/compare/solvely')).text();
   const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('</article>'));
@@ -918,13 +918,13 @@ test('/compare/solvely serves the Dec 23 pricing refresh without regressing earl
     '<li><strong>Weekly:</strong> $3.99 intro week, then $8.99/week',
     '<li><strong>Monthly:</strong> $12.99 per month, billed monthly',
     '<li><strong>Yearly:</strong> $67.99 per year, billed yearly',
-    '4.5 (210 ratings), 100K users',
-    '5.0 (1 rating), 16 users',
-    '<strong>Checked Dec 23, 2026.</strong>',
+    '4.4 (211 ratings), 90K users',
+    '5.0 (1 rating), 19 users',
+    '<strong>Checked Dec 30, 2026</strong> (Solvely monthly and yearly prices as listed Dec 23, 2026).',
     'Add AuraSolve to Chrome and start with a free daily allowance, no card needed.',
     '<a href="/canvas-quiz-helper">Canvas quiz solver</a>',
-    '<a href="/blog/free-ai-quiz-solver-extension">free AI quiz solvers</a>',
-    '<a href="/blog/are-ai-homework-extensions-safe">are AI homework extensions safe</a>',
+    '<a href="/blog/free-ai-quiz-solver-extension">Free AI quiz solver extensions compared</a>',
+    '<a href="/blog/are-ai-homework-extensions-safe">are AI homework extensions safe?</a>',
   ]) assert.ok(prose.includes(phrase), phrase);
   assert.doesNotMatch(prose, />Canvas quiz helper</, 'the old "Canvas quiz helper" anchor is gone');
   assert.doesNotMatch(prose, /clear limit|number up front/i, 'stale free-plan wording is gone');
@@ -933,8 +933,10 @@ test('/compare/solvely serves the Dec 23 pricing refresh without regressing earl
   const faq = jsonLd(html).find(entry => entry['@type'] === 'FAQPage');
   const answer = name => faq.mainEntity.find(entry => entry.name === name).acceptedAnswer.text;
   assert.equal(answer('Is there a free AuraSolve plan?'), 'Yes. AuraSolve includes a free daily allowance, no card needed. Want unlimited? Pro is $8.99 a week, unlimited, cancel anytime.');
-  assert.match(answer('Is Solvely free?'), /Starter tier with 2 solves[\s\S]*AuraSolve gives you a free daily allowance, no card needed\.$/);
-  assert.match(answer('How much does Solvely cost?'), /^Per Solvely's pricing page on Dec 23, 2026: Weekly is \$3\.99 for the intro week, then \$8\.99\/week; Monthly is \$12\.99\/month billed monthly; Yearly is \$67\.99\/year billed yearly\./);
+  assert.equal(faq.mainEntity.length, 7, 'seven FAQs');
+  assert.match(answer('Is Solvely free?'), /Starter tier with 2 solves[\s\S]*\$12\.99\/month billed monthly, or \$67\.99\/year billed yearly\. AuraSolve gives you a free daily allowance, no card needed, and Pro at \$8\.99 a week, unlimited, cancel anytime\.$/);
+  assert.ok(!faq.mainEntity.some(entry => entry.name === 'How much does Solvely cost?'), 'the cost FAQ is merged into "Is Solvely free?"');
+  assert.match(answer('Is the Solvely extension safe? What data does it collect?'), /^Solvely's Chrome Web Store listing \(publisher Aignite Inc, checked Dec 30, 2026\)/);
   assert.equal(answer('Does AuraSolve submit for me?'), 'No. AuraSolve never presses the final Submit button. That\'s always your call.');
   assert.ok(!faq.mainEntity.some(entry => entry.name === 'How much is Solvely per week?'), 'the old per-week FAQ is replaced');
   assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions/i, 'FAQ schema no longer prints a daily number');
