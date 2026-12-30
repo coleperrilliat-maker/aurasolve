@@ -3,9 +3,19 @@
 (() => {
   // Shortcut and Solve-mode state live here so ⌘⇧X works even if app.js fails
   // or hasn't finished importing yet, and across every frame on matching sites.
+  const loadRecipes = () => {
+    if (globalThis.__auraRecipes || globalThis.__auraRecipesAsked) return;
+    globalThis.__auraRecipesAsked = true;
+    try {
+      chrome.runtime.sendMessage({type: 'siteRecipes'}).then(response => {
+        if (response?.ok && !globalThis.__auraRecipes) globalThis.__auraRecipes = response.data?.recipes || [];
+      }).catch(() => {});
+    } catch {}
+  };
   const applyHighlightState = value => {
     const on = Boolean(value);
     globalThis.__auraHighlight = on;
+    if (on) loadRecipes();
     globalThis.__auraSetHighlight?.(on);
   };
   if (!globalThis.__auraHighlightSync) {
@@ -247,6 +257,7 @@
     let selectionVersion = 0;
     let restoringSelection = false;
     let restoreTimer = null;
+    let siteClaim = null;
 
     const captureSelection = selection => {
       if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
@@ -272,6 +283,9 @@
       a.focusOffset === b.focusOffset &&
       a.text === b.text
     );
+
+    // Lets the general solver in app.js leave a highlight this file is handling.
+    globalThis.__auraSiteClaimed = () => sameSelection(captureSelection(getSelection()), siteClaim);
 
     const withPreservedSelection = async (saved, expectedVersion, run) => {
       const shouldRestore = Boolean(saved?.range && selectionVersion === expectedVersion);
@@ -473,6 +487,42 @@
       await withPreservedSelection(savedSelection, expectedVersion, () => gf.applyGoogleFormReply(extracted, reply));
       mcCache.set(extracted.fingerprint, reply);
     };
+    const solveSite = async (question, savedSelection, expectedVersion) => {
+      const mc = globalThis.__auraCanvasMC;
+      const site = globalThis.__auraSiteMC;
+      const status = (text, ms) => globalThis.__auraStatus?.(text, ms);
+      const extracted = site.extract(question);
+      status('Reading this question…');
+      try {
+        let reply = mcCache.get(extracted.fingerprint);
+        if (!reply) {
+          const {prompt, effort, needsVision, rect, devicePixelRatio, fullTab} = extracted;
+          const response = await chrome.runtime.sendMessage({type: 'quickSolve', prompt, effort, needsVision, rect, devicePixelRatio, fullTab});
+          checkResponse(response);
+          reply = String(response.data?.reply || '').trim();
+        }
+        const checkbox = extracted.kind === 'checkbox';
+        const parsed = checkbox ? mc.parseCheckboxReply(reply, extracted.choices) : mc.parseChoiceReply(reply, extracted.choices);
+        if (!parsed) throw new Error('AuraSolve could not match its answer to a choice. Highlight the question to try again.');
+        const live = site.current(question);
+        if (!live) throw new Error('The question changed. Highlight the new one.');
+        const known = live.recipe || null;
+        const layout = known || site.learn(live);
+        const result = await withPreservedSelection(savedSelection, expectedVersion, () => site.select(live, checkbox ? parsed.indices : [parsed.index]));
+        const report = (recipe, ok) => { if (recipe) chrome.runtime.sendMessage({type: 'siteResult', recipe, ok}).catch(() => {}); };
+        if (!result.ok) {
+          report(known, false);
+          const letters = checkbox ? parsed.letters.join(', ') : parsed.letter;
+          throw new Error(`The answer is ${letters}, but this site did not accept the click. Select it yourself.`);
+        }
+        mcCache.set(extracted.fingerprint, reply);
+        if (result.confirmed) report(layout, true);
+        status('');
+      } catch (error) {
+        status(error?.code === 'paywall' ? '' : error?.message || 'Could not answer this question.', 6000);
+        throw error;
+      }
+    };
     const hostName = typeof location !== 'undefined' ? location.hostname : '';
     const hostPort = typeof location !== 'undefined' ? location.port : '';
     const pathName = typeof location !== 'undefined' ? location.pathname || '' : '';
@@ -531,6 +581,23 @@
       }
       const root = findFormContainer(anchorEl) || findFormContainer(focusEl);
       const otherRoot = findFormContainer(focusEl);
+      if (!root && !isPearsonHost && !isCanvasHost && !isGoogleFormHost) {
+        const site = globalThis.__auraSiteMC;
+        const question = site?.find(anchorEl) || site?.find(focusEl);
+        if (!question) return;
+        siteClaim = current;
+        const holderEl = question.choices[0].el;
+        if (pending.has(holderEl)) return;
+        pending.add(holderEl);
+        lastHandled = current;
+        solveSite(question, current, selectionVersion)
+          .catch(error => {
+            lastHandled = null;
+            console.warn('AuraSolve:', error?.message || error);
+          })
+          .finally(() => pending.delete(holderEl));
+        return;
+      }
       if (!root || (otherRoot && otherRoot !== root) || pending.has(root)) return;
       pending.add(root);
       lastHandled = current;

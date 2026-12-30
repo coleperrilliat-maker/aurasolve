@@ -337,14 +337,19 @@ test('Cmd+Shift+X toggles solve mode once when the key is delivered twice',async
   const off=await panelRequest({type:'setHighlight', tabId:1, on:false});
   assert.equal(off.ok,true);
   assert.equal(off.data.on,false);
-  // Hash changes keep solve mode on; navigating to a new page turns it off.
+  // Solve mode follows the tab through one site and stops at another site.
   const onAgain=await panelRequest({type:'setHighlight', tabId:1, on:true});
   assert.equal(onAgain.data.on,true);
   tabUpdated(1,{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q1'},{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q1'});
   tabUpdated(1,{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q2'},{url:'http://127.0.0.1:3000/courses/1/quizzes/15/take#q2'});
   assert.equal((await panelRequest({type:'highlightStatus', tabId:1})).data.on,true);
-  tabUpdated(1,{url:'http://127.0.0.1:3000/courses/1/quizzes/16/take'},{url:'http://127.0.0.1:3000/courses/1/quizzes/16/take'});
-  await new Promise(resolve=>setTimeout(resolve,0));
+  const next='http://127.0.0.1:3000/courses/1/quizzes/15/take/questions/2';
+  tabUpdated(1,{status:'loading',url:next},{url:next});
+  await new Promise(resolve=>setTimeout(resolve,20));
+  assert.equal((await panelRequest({type:'highlightStatus', tabId:1})).data.on,true);
+  assert.equal((await new Promise(resolve=>listener({type:'highlightHere'},{id:'unit-test',tab:{id:1,url:next},frameId:0},resolve))).data.on,true);
+  tabUpdated(1,{url:'https://news.example.org/'},{url:'https://news.example.org/'});
+  await new Promise(resolve=>setTimeout(resolve,20));
   assert.equal((await panelRequest({type:'highlightStatus', tabId:1})).data.on,false);
 });
 test('AutoPilot pins its tab, rejects stale navigation, and rejects replaced runs',async()=>{
@@ -567,4 +572,60 @@ test('Cmd+Shift+X at the paywall sets PRO badge and opens the upgrade popup, and
     chrome.tabs.get=originalTabsGet;
     chrome.windows.update=originalWindowsUpdate;
   }
+});
+test('Solve mode turns off when the tab leaves for a site Chrome no longer lets it read',async()=>{
+  const originalExecute=chrome.scripting.executeScript;
+  session['highlight:1']='https://quiz.example.com/q/1';
+  chrome.scripting.executeScript=async()=>{throw new Error('Cannot access contents of the page.');};
+  try {
+    tabUpdated(1,{status:'complete'},{id:1});
+    await new Promise(resolve=>setTimeout(resolve,20));
+    assert.equal(session['highlight:1'],undefined);
+  } finally {delete session['highlight:1'];chrome.scripting.executeScript=originalExecute;}
+});
+test('the site check looks up saved layouts only when the page has no readable choices',async()=>{
+  const originalExecute=chrome.scripting.executeScript, originalFetch=globalThis.fetch;
+  const lookups=[];let single=2;
+  const recipe={v:1,list:'div.grid',choice:'div.cell'};
+  globalThis.fetch=async(url,options)=>{
+    if(!String(url).includes('/api/v1/sites/'))return originalFetch(url,options);
+    lookups.push(JSON.parse(options.body));
+    return {ok:true,json:async()=>({recipes:[recipe,{v:1,list:null,choice:'button'}]})};
+  };
+  chrome.scripting.executeScript=async input=>{
+    if(input.files)return [];
+    const recipes=input.args[0]?.['quiz.example.com'];
+    return [{frameId:0,result:{host:'quiz.example.com',origin:'https://quiz.example.com',single:recipes?.length===1?1:single,multiple:0,fields:0,learned:Boolean(recipes),frames:[]}}];
+  };
+  try {
+    const found=await panelRequest({type:'siteCheck',tabId:1});
+    assert.equal(found.data.state,'ok');assert.match(found.data.detail,/2 multiple-choice questions/);assert.equal(lookups.length,0);
+    single=0;
+    const learned=await panelRequest({type:'siteCheck',tabId:1});
+    assert.equal(learned.data.state,'ok');assert.ok(learned.data.pills.includes('Learned site'));
+    assert.deepEqual(lookups,[{host:'quiz.example.com'}]);
+    await panelRequest({type:'siteCheck',tabId:1});
+    assert.equal(lookups.length,1,'a second check uses the saved copy');
+  } finally {chrome.scripting.executeScript=originalExecute;globalThis.fetch=originalFetch;delete local.siteRecipes;}
+});
+test('a layout that worked is saved for the account and reported once',async()=>{
+  const originalFetch=globalThis.fetch;const sent=[];
+  globalThis.fetch=async(url,options)=>{
+    if(!String(url).includes('/api/v1/sites/'))return originalFetch(url,options);
+    sent.push(JSON.parse(options.body));return {ok:true,json:async()=>({saved:true})};
+  };
+  const recipe={v:1,list:null,choice:'button.choice'};
+  const from=(url,message)=>new Promise(resolve=>listener(message,{id:'unit-test',url,tab:{id:1,url},frameId:0},resolve));
+  try {
+    await from('https://quiz.example.com/q/1',{type:'siteResult',recipe,ok:true});
+    await from('https://quiz.example.com/q/2',{type:'siteResult',recipe,ok:true});
+    assert.deepEqual(sent,[{host:'quiz.example.com',recipe,ok:true}]);
+    assert.deepEqual(local.siteRecipes['quiz.example.com'].recipes,[recipe]);
+    await from('http://192.168.1.5/q',{type:'siteResult',recipe,ok:true});
+    await from('https://school.instructure.com/q',{type:'siteResult',recipe,ok:true});
+    await from('https://quiz.example.com/q',{type:'siteResult',recipe:{...recipe,choice:'button.a, body'},ok:true});
+    assert.equal(sent.length,1);
+    await from('https://quiz.example.com/q/3',{type:'siteResult',recipe,ok:false});
+    assert.deepEqual(local.siteRecipes['quiz.example.com'].recipes,[]);assert.equal(sent.length,2);
+  } finally {globalThis.fetch=originalFetch;delete local.siteRecipes;}
 });

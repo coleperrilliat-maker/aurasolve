@@ -140,6 +140,8 @@ export async function redeemLogin(handoff, verifier) {
   return data.account;
 }
 export const checkoutUrl = plan => accountCall("/api/v1/checkout", {plan}).then(data => data.url);
+export const siteLookup = host => accountCall("/api/v1/sites/lookup", {host}).then(data => Array.isArray(data.recipes) ? data.recipes : []);
+export const siteReport = (host, recipe, ok) => accountCall("/api/v1/sites/learn", {host, recipe, ok});
 export const portalUrl = () => accountCall("/api/v1/portal").then(data => data.url);
 
 export async function checkBackend(signal) {

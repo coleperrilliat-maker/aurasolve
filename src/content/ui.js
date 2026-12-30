@@ -67,6 +67,8 @@ export function createUI() {
     }
   };
 
+  globalThis.__auraStatus = flashStatus;
+
   const captureSelection = selection => {
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
     try {
@@ -195,6 +197,8 @@ export function createUI() {
     // not when a highlight across a question sentence brushes an inline math blank.
     if (anchorEl?.closest?.(EDITABLE_SELECTOR) && focusEl?.closest?.(EDITABLE_SELECTOR)) return;
     if (anchorEl?.closest?.(CHROME_SELECTOR) && focusEl?.closest?.(CHROME_SELECTOR)) return;
+    // bootstrap.js already answers multiple choice it can tie to this highlight.
+    if (globalThis.__auraSiteClaimed?.()) return;
     if (!hasQuestionContext()) return;
     lastHandled = current;
     const version = selectionVersion;
