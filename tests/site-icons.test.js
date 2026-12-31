@@ -92,9 +92,12 @@ test('the HTML Content-Security-Policy allows the same-origin web manifest', asy
   assert.match(csp, /(?:^|; )manifest-src 'self'(?:;|$)/);
 });
 
+// Auth and payment pages are never edited, so they keep their original /icon.png link.
+const UNTOUCHED_PAGES = new Set(['login.html', 'pay.html', 'account.html', 'auth-done.html']);
+
 test('every static page in docs/ links the favicon set and the web manifest', async () => {
-  const pages = (await readdir(docs)).filter(name => name.endsWith('.html'));
-  assert.ok(pages.length >= 9);
+  const pages = (await readdir(docs)).filter(name => name.endsWith('.html') && !UNTOUCHED_PAGES.has(name));
+  assert.ok(pages.length >= 5);
   for (const name of pages) assertIconLinks(await readFile(new URL(name, docs), 'utf8'), `docs/${name}`);
 });
 
