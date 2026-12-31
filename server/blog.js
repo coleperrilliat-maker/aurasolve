@@ -23,6 +23,16 @@ const BLOG_STYLE_VERSION = "9";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
 const MOBILE_CTA_VERSION = "1";
+const ICON_VERSION = "4";
+// docs/*.html heads repeat these lines; tests/site-icons.test.js keeps them in step.
+export const ICON_LINKS = [
+  '<link rel="icon" href="/favicon.ico" sizes="any">',
+  `<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=${ICON_VERSION}">`,
+  `<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png?v=${ICON_VERSION}">`,
+  `<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=${ICON_VERSION}">`,
+  `<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${ICON_VERSION}">`,
+  '<link rel="manifest" href="/site.webmanifest">',
+];
 const WORDS_PER_MINUTE = 220;
 const TOC_MIN_HEADINGS = 4;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -503,9 +513,7 @@ ${imageSizeMeta(image, meta)}${meta}  <meta name="twitter:card" content="summary
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(absolute(image))}">
   <meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}">
-  <link rel="icon" type="image/png" href="/icon.png?v=3">
-  <link rel="apple-touch-icon" href="/icon.png?v=3">
-  <link rel="preload" href="/fonts/inter-v21-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+${ICON_LINKS.map(link => `  ${link}\n`).join("")}  <link rel="preload" href="/fonts/inter-v21-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css?v=${STYLE_VERSION}">
   <link rel="stylesheet" href="/blog.css?v=${BLOG_STYLE_VERSION}">
 ${preloadImage ? `  <link rel="preload" as="image" href="${escapeHtml(preloadImage)}"${preloadSrcset ? ` imagesrcset="${escapeHtml(preloadSrcset)}" imagesizes="${escapeHtml(preloadSizes)}" type="image/webp"` : ""} fetchpriority="high">\n` : ""}  ${structured.map(jsonLd).join("\n  ")}
