@@ -818,7 +818,7 @@ test('the Canvas Quiz Loader post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/wizard-quiz-solver', '/blog/math-solver-chrome-extension', '/blog/college-tools-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/canvas-practice-quiz', '/blog/wizard-quiz-solver', '/blog/math-solver-chrome-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-22</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -905,7 +905,7 @@ test('the AI homework extensions safety post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/wizard-quiz-solver', '/blog/math-solver-chrome-extension', '/blog/college-tools-extension']);
+  assert.deepEqual([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]), ['/blog/canvas-practice-quiz', '/blog/wizard-quiz-solver', '/blog/math-solver-chrome-extension']);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-16</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -2259,7 +2259,7 @@ test('the College Tools extension post is published with its SEO tags, images, s
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Wizard quiz solver and math solver Chrome extensions posts');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)].map(match => match[1]).includes(path), false, 'the post drops out of the homepage latest three');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-28</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
@@ -2402,7 +2402,7 @@ test('the math solver Chrome extensions post is published with its SEO tags, ima
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Wizard quiz solver post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][2][1], path, 'the homepage lists the post third, after the Canvas practice quiz and Wizard quiz solver posts');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-29</lastmod>`));
   for (const src of local) assert.ok(sitemap.includes(`<image:loc>https://aurasolve.io${src}</image:loc>`), `image sitemap lists ${src}`);
@@ -2548,13 +2548,157 @@ test('the Wizard quiz solver post is published with its SEO tags, images, struct
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const home = await (await get('/')).text();
   const latest = home.slice(home.indexOf('<section class="home-blog"'));
-  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][1][1], path, 'the homepage lists the post second, after the Canvas practice quiz post');
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-30</lastmod>`));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 39, 'sitemap lists 39 URLs');
-  assert.equal((sitemap.match(/<image:loc>/g) || []).length, 72, 'image sitemap lists 72 images');
   for (const src of local) assert.ok(sitemap.includes(`<image:loc>https://aurasolve.io${src}</image:loc>`), `image sitemap lists ${src}`);
   assert.doesNotMatch(sitemap, /wizard-quiz-solver\/[^<]*\.webp/, 'image sitemap stays JPEG');
+  const feed = await (await get('/blog/feed.xml')).text();
+  assert.ok(feed.includes(`<link>${url}</link>`), 'feed lists the post');
+  assert.doesNotMatch(feed, /\$0\.99|first week|Try the free solver above|10 questions a day/i);
+});
+
+test('the Canvas practice quiz post is published with its SEO tags, images, structured data and links', async t => {
+  const server = createServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = path => fetch(base + path, {redirect: 'manual'});
+  const path = '/blog/canvas-practice-quiz';
+  const url = `https://aurasolve.io${path}`;
+  const title = 'Canvas Practice Quiz: What It Is, Whether It Counts, and How to Practice Smarter (2026)';
+  const seoTitle = 'Canvas Practice Quiz: What It Is and Does It Count (2026)';
+  const description = 'What a Canvas practice quiz is, how it differs from a graded quiz, the new New Quizzes practice type (Dec 2026), and AI tools to practice with.';
+  const res = await get(path);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  const cover = '/blog/images/canvas-practice-quiz/hero-canvas-practice-quiz.jpg';
+  const hero = `https://aurasolve.io${cover}`;
+  for (const tag of [
+    `<title>${seoTitle}</title>`,
+    `<meta name="description" content="${description}">`,
+    `<h1>${title}</h1>`,
+    `<meta property="og:title" content="${title}">`,
+    `<link rel="canonical" href="${url}">`,
+    `<meta property="og:image" content="${hero}">`,
+    `<meta name="twitter:image" content="${hero}">`,
+    '<meta property="og:image:width" content="1280">',
+    '<meta property="og:image:height" content="720">',
+    `<link rel="preload" as="image" href="${cover}" imagesrcset="${cover.replace(/\.jpg$/, '-640.webp')} 640w, ${cover.replace(/\.jpg$/, '.webp')} 1280w" imagesizes="(max-width: 720px) 100vw, 760px" type="image/webp" fetchpriority="high">`,
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+  ]) assert.ok(html.includes(tag), tag);
+  assert.ok(/<title>([^<]*)<\/title>/.exec(html)[1].length <= 60, 'rendered SEO title fits in 60 characters');
+  assert.doesNotMatch(/<title>([^<]*)<\/title>/.exec(html)[1], /&/, 'SEO title has no ampersand');
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, 'the title is the only H1');
+  assert.doesNotMatch(html, /\$0\.99|first week|Try the free solver above|10 questions a day/i);
+
+  const prose = html.slice(html.indexOf('<div class="prose">'), html.indexOf('<footer class="post-foot">'));
+  assert.ok(prose.includes('<strong>This guide is published by the AuraSolve team. AuraSolve is our product.</strong>'), 'disclosure line');
+  assert.ok(prose.includes('<strong>The short answer:</strong> A Canvas practice quiz is a scored quiz that doesn&#39;t count toward your final grade, and it doesn&#39;t appear in the Gradebook.'), 'short answer');
+  for (const fact of [
+    '<strong>Practice Quiz:</strong> correct and incorrect answers; ungraded.',
+    'New Quizzes: &quot;This quiz does not count toward the final grade&quot;',
+    '<strong>Instructors can&#39;t change the quiz type after creating the quiz.</strong>',
+    '<td>Classic only; not New Quizzes</td>',
+    '<td>Free daily allowance, no card needed</td>',
+    '<td>$8.99/week, unlimited, cancel anytime</td>',
+    'Pro is $8.99/week for unlimited solves, and you can cancel anytime.',
+    'as of Dec 31, 2026, AuraSolve supports only Classic Quizzes in Canvas.',
+    'the Chrome Web Store showed 19 users and 1 rating (5.0) on Dec 31, 2026.',
+    'It never presses the final Submit button.',
+  ]) assert.ok(prose.includes(fact), fact);
+  assert.doesNotMatch(prose, /href="https?:\/\/(?:www\.)?aurasolve\.io/, 'internal links are relative');
+  assert.doesNotMatch(prose, /href="\/(?:quiz-solver-extension|tools)[/"]/, 'no links to cooldown pages');
+  for (const href of ['/', '/blog/canvas-classic-vs-new-quizzes', '/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/install', '/terms']) {
+    assert.ok(prose.includes(`href="${href}"`), `links ${href}`);
+    assert.equal((await get(href)).status, 200, `${href} resolves`);
+  }
+  for (const source of [
+    '<a href="https://community.instructure.com/en/instructure/discussion/667901/practice-quizzes-are-coming-to-new-quizzes" rel="noopener">',
+    '<a href="https://community.instructure.com/en/instructure/discussion/667859/canvas-release-notes-2026-12-19" rel="noopener">',
+    '<a href="https://infocanvas.upenn.edu/guides/classic-quizzes/" rel="noopener">',
+    '<a href="https://sites.udel.edu/canvas/2026/12/canvas-release-notes-december-19-2026/" rel="noopener">',
+    '<a href="https://quizace.ai/pricing" rel="noopener">',
+    '<a href="https://studyoutlaws.com/" rel="noopener">',
+    '<a href="https://apexvision.ai/subscriptions/" rel="noopener">',
+    '<a href="https://fastsolve.app/" rel="noopener">',
+  ]) assert.ok(prose.includes(source), source);
+  const versus = prose.match(/<div class="table-wrap" role="region" aria-label="Canvas practice quiz vs graded quiz" tabindex="0">[\s\S]*?<\/div>/)?.[0];
+  assert.ok(versus, 'the practice vs graded table sits in its own labelled scroll region');
+  assert.equal((versus.match(/<th[\s>]/g) || []).length, 3, 'the practice vs graded table has 3 columns');
+  const table = prose.match(/<div class="table-wrap" role="region" aria-label="AI practice helpers for Canvas, compared \(December 2026\)" tabindex="0">[\s\S]*?<\/div>/)?.[0];
+  assert.ok(table, 'the comparison table sits in its own labelled scroll region');
+  assert.equal((table.match(/<th[\s>]/g) || []).length, 7, 'the comparison table has 7 columns');
+  for (const tool of ['AuraSolve', 'QuizAce', 'StudyOutlaws', 'Apex Vision AI', 'FastSolve']) {
+    assert.ok(table.includes(`<tr>\n<td>${tool}</td>`), `comparison table lists ${tool}`);
+  }
+
+  const images = html.match(/<img\b[^>]*>/g);
+  for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
+  const local = [...new Set(images.map(img => /src="(\/blog\/images\/canvas-practice-quiz\/[^"]+)"/.exec(img)?.[1]).filter(Boolean))];
+  assert.deepEqual(local.map(src => src.split('/').pop()), ['hero-canvas-practice-quiz.jpg', 'practice-vs-graded-quiz.jpg', 'review-practice-quiz-results.jpg']);
+  assert.equal(prose.split('hero-canvas-practice-quiz.jpg').length - 1, 0, 'the hero is rendered once, from the cover, not repeated in the body');
+  assert.ok(html.includes(`<img src="${cover}" alt="Illustration of a student writing beside blank study cards`), 'the preloaded URL matches the cover <img>');
+  for (const src of local) {
+    const img = images.find(tag => tag.includes(src));
+    assert.match(img, /alt="Illustration [^"]+"/);
+    assert.match(img, /width="1280" height="720"/, src);
+    const image = await get(src);
+    assert.equal(image.status, 200, src);
+    assert.equal(image.headers.get('content-type'), 'image/jpeg', src);
+    assert.deepEqual(imageSize(Buffer.from(await image.arrayBuffer())), {width: 1280, height: 720}, src);
+    for (const variant of [src.replace(/\.jpg$/, '.webp'), src.replace(/\.jpg$/, '-640.webp')]) {
+      assert.ok(html.includes(variant), `${variant} is offered`);
+      assert.equal((await get(variant)).status, 200, variant);
+    }
+  }
+  const under = (heading, file) => {
+    const start = prose.indexOf(`<h2 id="${heading}">`);
+    const at = prose.indexOf(file);
+    return start > 0 && at > start && at < prose.indexOf('<h2', start + 1);
+  };
+  assert.ok(under('canvas-practice-quiz-vs-graded-quiz', 'practice-vs-graded-quiz.jpg'), 'comparison image sits under its heading');
+  assert.ok(under('how-to-find-your-canvas-practice-quiz-results', 'review-practice-quiz-results.jpg'), 'results image sits under its heading');
+
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.deepEqual(ld.map(entry => entry['@type']), ['BlogPosting', 'BreadcrumbList', 'FAQPage']);
+  const [posting, crumbs, faq] = ld;
+  assert.equal(posting.headline, title);
+  assert.equal(posting.url, url);
+  assert.equal(posting.datePublished, '2026-12-31');
+  assert.equal(posting.dateModified, '2026-12-31');
+  assert.equal(posting.description, description);
+  assert.deepEqual(posting.image, local.map(src => `https://aurasolve.io${src}`), 'JSON-LD images stay JPEG');
+  assert.equal(crumbs.itemListElement.at(-1).item, url);
+  const faqSection = prose.slice(prose.indexOf('<h2 id="frequently-asked-questions">'), prose.indexOf('<h2', prose.indexOf('<h2 id="frequently-asked-questions">') + 1));
+  const visible = [...faqSection.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map(match => match[1].replaceAll('&#39;', "'").replaceAll('&quot;', '"'));
+  assert.deepEqual(faq.mainEntity.map(question => question.name), visible, 'FAQPage questions match the visible FAQ');
+  assert.deepEqual(visible, [
+    'Does a Canvas practice quiz count toward my grade?',
+    "What's the difference between a practice quiz and a graded quiz in Canvas?",
+    'Does New Quizzes have practice quizzes now?',
+    'Can I retake a Canvas practice quiz?',
+    'Where do I see my practice quiz results?',
+    'Is it OK to use AI on a practice quiz?',
+    'Does AuraSolve work on New Quizzes practice quizzes?',
+  ]);
+  assert.match(faq.mainEntity[6].acceptedAnswer.text, /AuraSolve works only on Classic Quizzes in Canvas/);
+  assert.doesNotMatch(JSON.stringify(ld), /\$0\.99|first week|Try the free solver above|10 questions a day/i);
+
+  assert.equal(html.split(extensionReviewsRow('canvas-practice-quiz')).length - 1, 1, 'the Extension reviews row appears once');
+  for (const [linked, text] of EXTENSION_REVIEW_LINKS) assert.ok(html.includes(`<a href="/blog/${linked}">${text}</a>`), `Extension reviews row links ${linked}`);
+
+  const index = await (await get('/blog')).text();
+  assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
+  const home = await (await get('/')).text();
+  const latest = home.slice(home.indexOf('<section class="home-blog"'));
+  assert.equal([...latest.slice(0, latest.indexOf('</section>')).matchAll(/href="(\/blog\/[^"?]+)"/g)][0][1], path, 'the homepage leads with the post');
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-31</lastmod>`));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 40, 'sitemap lists 40 URLs');
+  assert.equal((sitemap.match(/<image:loc>/g) || []).length, 75, 'image sitemap lists 75 images');
+  for (const src of local) assert.ok(sitemap.includes(`<image:loc>https://aurasolve.io${src}</image:loc>`), `image sitemap lists ${src}`);
+  assert.doesNotMatch(sitemap, /canvas-practice-quiz\/[^<]*\.webp/, 'image sitemap stays JPEG');
   const feed = await (await get('/blog/feed.xml')).text();
   assert.ok(feed.includes(`<link>${url}</link>`), 'feed lists the post');
   assert.doesNotMatch(feed, /\$0\.99|first week|Try the free solver above|10 questions a day/i);
@@ -2981,7 +3125,7 @@ test('every blog post shows one fixed Extension reviews row after Keep reading a
   const base = `http://127.0.0.1:${server.address().port}`;
   const slugs = (await readdir(fileURLToPath(new URL('../content/blog/', import.meta.url)))).filter(file => file.endsWith('.md') && !file.startsWith('_')).map(file => file.slice(0, -3));
   assert.ok(slugs.length >= 22, `found ${slugs.length} posts`);
-  assert.ok(slugs.includes('wizard-quiz-solver'), 'the newest post is covered');
+  assert.ok(slugs.includes('canvas-practice-quiz'), 'the newest post is covered');
   for (const [slug] of EXTENSION_REVIEW_LINKS) assert.ok(slugs.includes(slug), `${slug} is a real post`);
   for (const slug of slugs) {
     const res = await fetch(`${base}/blog/${slug}`);
