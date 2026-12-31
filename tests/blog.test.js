@@ -649,7 +649,7 @@ test('the screen-answer extensions post is published with its SEO tags, images, 
 
   const compare = await (await get('/compare')).text();
   assert.ok(compare.includes(`<li class="tool-card"><a href="${path}">`), '/compare lists the post');
-  for (const [landing, anchor] of [['/quiz-solver-extension', 'extensions that answer questions on screen'], ['/ai-homework-helper', 'AI extensions that answer questions on your screen']]) {
+  for (const [landing, anchor] of [['/quiz-solver-extension', 'AI extensions that answer questions on screen'], ['/ai-homework-helper', 'AI extensions that answer questions on your screen']]) {
     const page = await get(landing);
     assert.equal(page.status, 200, landing);
     assert.ok((await page.text()).includes(`<a href="${path}">${anchor}</a>`), `${landing} links the post`);
