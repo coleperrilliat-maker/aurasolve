@@ -104,6 +104,7 @@ const mimeByExt = {
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
   ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
   ".woff2": "font/woff2",
@@ -124,6 +125,9 @@ const publicFiles = new Map([
   ["/metrics.js", {file: nodePath.join(docsRoot, "metrics.js"), type: "text/javascript; charset=utf-8"}],
   ["/app-icon.png", {file: nodePath.join(docsRoot, "app-icon.png"), type: "image/png"}],
   ["/icon.png", {file: nodePath.join(docsRoot, "icon.png"), type: "image/png"}],
+  ["/favicon.ico", {file: nodePath.join(docsRoot, "favicon.ico"), type: "image/x-icon"}],
+  ["/apple-touch-icon.png", {file: nodePath.join(docsRoot, "apple-touch-icon.png"), type: "image/png"}],
+  ["/site.webmanifest", {file: nodePath.join(docsRoot, "site.webmanifest"), type: "application/manifest+json"}],
   ["/icons/icon-32.png", {file: nodePath.join(iconsRoot, "icon-32.png"), type: "image/png"}],
   ["/icons/icon-128.png", {file: nodePath.join(iconsRoot, "icon-128.png"), type: "image/png"}],
 ]);
@@ -302,7 +306,7 @@ function sendJson(res, status, payload, headers = {}) {
 }
 
 const HTML_SECURITY_HEADERS = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; media-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com; media-src 'self'; manifest-src 'self'; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
@@ -337,7 +341,7 @@ const homeFile = nodePath.join(docsRoot, "index.html");
 
 async function sendPublicFile(req, res, file) {
   const info = await stat(file.file);
-  const longCache = file.type.startsWith("image/") || file.type === "video/mp4";
+  const longCache = file.type.startsWith("image/") || file.type === "video/mp4" || file.type === "application/manifest+json";
   const isHome = file.file === homeFile;
   const noStore = /(?:login|pay|account|install|auth-done)\.html$/.test(file.file);
   // Pages bump ?v= on every change to these assets, so a versioned URL never changes content.
