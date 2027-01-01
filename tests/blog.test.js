@@ -2847,7 +2847,7 @@ test('the view Canvas quiz answers post is published with its SEO tags, images, 
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2027-01-01</lastmod>`));
   assert.equal((sitemap.match(/<loc>/g) || []).length, 41, 'sitemap lists 41 URLs');
-  assert.equal((sitemap.match(/<image:loc>/g) || []).length, 78, 'image sitemap lists 78 images');
+  assert.equal((sitemap.match(/<image:loc>/g) || []).length, 86, 'image sitemap lists 86 images (78 blog images plus 8 landing and comparison demo posters)');
   for (const src of local) assert.ok(sitemap.includes(`<image:loc>https://aurasolve.io${src}</image:loc>`), `image sitemap lists ${src}`);
   assert.doesNotMatch(sitemap, /view-canvas-quiz-answers-after-submitting\/[^<]*\.webp/, 'image sitemap stays JPEG');
   const feed = await (await get('/blog/feed.xml')).text();
@@ -3316,7 +3316,7 @@ test('the homepage and blog index do not get the blog post Extension reviews row
   assert.equal(home.split('Extension reviews').length - 1, 1, 'homepage keeps its single Extension reviews row');
   assert.ok(home.includes('<p class="guide-row"><span class="guide-row-label">Extension reviews</span><a href="/blog/question-ai-extension">Question AI extension</a><a href="/blog/answer-ai-extension">Answer AI extension comparison</a></p>'), 'homepage row keeps its two links');
   assert.ok(!home.includes('>Can Pearson MyLab detect AI?</a>') && !home.includes('>Canvas Quiz Loader</a>'), 'homepage does not gain the new links');
-  assert.match(home, /href="blog\.css\?v=7"/, 'homepage stylesheet link is untouched');
+  assert.match(home, /href="blog\.css\?v=10"/, 'homepage loads the current blog.css');
   const source = await readFile(fileURLToPath(new URL('../docs/index.html', import.meta.url)), 'utf8');
   const chunks = source.split(/<!-- (?:home:faq-schema|home:guides|blog:latest) -->/);
   assert.equal(chunks.length, 4, 'docs/index.html keeps its three markers');

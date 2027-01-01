@@ -226,7 +226,7 @@ test('text responses are compressed and static files revalidate', async t => {
 test('versioned CSS, JS and images are cached for a year; unversioned ones keep short caching', async t => {
   const get = await start(t);
   const immutable = 'public, max-age=31536000, immutable';
-  for (const path of ['/style.css?v=80', '/blog.css?v=9', '/nav.js?v=4', '/icon.png?v=3']) {
+  for (const path of ['/style.css?v=80', '/blog.css?v=10', '/nav.js?v=4', '/icon.png?v=3']) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     assert.equal(res.headers.get('cache-control'), immutable, path);

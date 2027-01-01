@@ -8,14 +8,26 @@ import {readFileSync, statSync} from "node:fs";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
 import {Marked} from "marked";
-import {ARROW, CHROME_ICON, CHROME_STORE, collectHeadings, escapeHtml, extractFaq, jsonLd, layout, organization, parseFrontmatter, renderMarkdown, renderSitemap, renderToc, siteUrl, slugify, visiblePosts, website, withInlineCta, withToc} from "./blog.js";
+import {ARROW, CHROME_ICON, CHROME_STORE, collectHeadings, escapeHtml, extractFaq, jsonLd, layout, localImageSize, organization, parseFrontmatter, renderMarkdown, renderSitemap, renderToc, siteUrl, slugify, visiblePosts, website, withInlineCta, withToc} from "./blog.js";
 
 const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", import.meta.url)));
 const CANONICAL_ORIGIN = "https://aurasolve.io";
 const OG_IMAGE = "/og-image.jpg";
 const OG_IMAGE_ALT = "AuraSolve, an AI homework helper Chrome extension for Canvas, Google Forms and MyLab, filling in a Google Forms quiz";
 const TEMPLATES = new Set(["hub", "landing", "compare", "tool", "link"]);
-const ENTRY_FIELDS = new Set(["path", "template", "category", "title", "description", "keyword", "indexable", "aliases", "lists", "solver"]);
+const ENTRY_FIELDS = new Set(["path", "template", "category", "title", "description", "keyword", "indexable", "aliases", "lists", "solver", "demo"]);
+// The homepage demo posters and clips (docs/demos/, posters from `npm run images`),
+// shown above the fold on landing and comparison pages. Sizes are read from the
+// files; these are the fallbacks. seconds is the clip length shown on the play button.
+const DEMOS = {
+  forms: {name: "Google Forms", alt: "AuraSolve answering a Google Forms quiz in Chrome", width: 1280, height: 720, seconds: 16},
+  canvas: {name: "Canvas", alt: "AuraSolve answering a Canvas quiz in Chrome", width: 1280, height: 746, seconds: 24},
+  pearson: {name: "Pearson MyLab", alt: "AuraSolve answering a Pearson MyLab question in Chrome", width: 1280, height: 712, seconds: 10},
+};
+const DEMO_TEMPLATES = new Set(["landing", "compare"]);
+const DEMO_VERSION = "1";
+const DEMO_SIZES = "(max-width: 900px) 100vw, 860px";
+const PAGE_DEMO_SCRIPT_VERSION = "2";
 const FIELDS = new Set(["title", "seo_title", "meta_description", "slug_proposed", "canonical_url", "primary_keyword", "secondary_keywords", "layout", "disclosure", "checked_on", "date_published", "date_modified", "author", "note", "faq"]);
 const PATH = /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -70,6 +82,7 @@ export function validateCatalog(catalog) {
     if (entry.template === "compare" && !entry.path.startsWith("/compare/")) errors.push(`${who}: comparison pages live under /compare/`);
     if (entry.indexable !== undefined && typeof entry.indexable !== "boolean") errors.push(`${who}: "indexable" must be true or false`);
     if (entry.template === "link" && entry.indexable !== undefined) errors.push(`${who}: "indexable" doesn't apply to links; the linked page decides`);
+    if (entry.demo !== undefined && (!DEMO_TEMPLATES.has(entry.template) || !Object.hasOwn(DEMOS, entry.demo))) errors.push(`${who}: "demo" is one of ${Object.keys(DEMOS).join(", ")}, on landing and comparison pages only`);
     if (entry.solver !== undefined && entry.solver !== null && (entry.template !== "tool" || typeof entry.solver !== "string" || !/^[a-z0-9-]+$/.test(entry.solver))) errors.push(`${who}: "solver" is a tool page's solver id, or null`);
     if (entry.aliases !== undefined && (!Array.isArray(entry.aliases) || entry.aliases.some(alias => typeof alias !== "string" || !PATH.test(alias)))) errors.push(`${who}: "aliases" must be a list of paths`);
     for (const alias of entry.aliases || []) claim(alias, who);
@@ -157,10 +170,36 @@ export function pageTarget(path) {
   return null;
 }
 
+// The demo a landing or comparison page shows: its "demo" field in catalog.json,
+// else the platform its path or keyword names, else Google Forms. null elsewhere.
+export function demoFor(page) {
+  if (!DEMO_TEMPLATES.has(page.template)) return null;
+  const text = `${page.path} ${page.keyword || ""}`.toLowerCase();
+  const id = page.demo && Object.hasOwn(DEMOS, page.demo) ? page.demo
+    : /canvas/.test(text) ? "canvas"
+    : /mylab|pearson/.test(text) ? "pearson"
+    : "forms";
+  const poster = `/demos/posters/${id}`;
+  const size = localImageSize(`${poster}.jpg`);
+  const {width, height} = size?.width && size?.height ? size : DEMOS[id];
+  return {id, ...DEMOS[id], width, height, jpg: `${poster}.jpg`, webp: `${poster}.webp`, webp640: `${poster}-640.webp`, video: `/demos/${id}.mp4`};
+}
+
 export function sitemapEntries() {
   return loadPages().pages
     .filter(page => page.indexable)
-    .map(page => ({path: page.path, lastmod: page.modified, priority: PRIORITY[page.template] || "0.5"}));
+    .map(page => {
+      const demo = demoFor(page);
+      return {path: page.path, lastmod: page.modified, priority: PRIORITY[page.template] || "0.5", ...(demo ? {images: [demo.jpg]} : {})};
+    });
+}
+
+function demoFigure(demo) {
+  const v = `?v=${DEMO_VERSION}`;
+  return `<figure class="page-demo" data-demo="${demo.id}">
+        <picture><source type="image/webp" srcset="${demo.webp640}${v} 640w, ${demo.webp}${v} 1280w" sizes="${DEMO_SIZES}"><img src="${demo.jpg}${v}" alt="${escapeHtml(demo.alt)}" width="${demo.width}" height="${demo.height}" fetchpriority="high" decoding="async"></picture>
+        <button type="button" class="page-demo-play" data-demo-video="${demo.video}" aria-label="Play the ${demo.seconds}-second demo video of AuraSolve on ${escapeHtml(demo.name)}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch the ${demo.seconds}-second demo</button>
+      </figure>`;
 }
 
 function crumbs(page) {
@@ -318,6 +357,10 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
   const canonical = siteUrl() + (page.path === "/" ? "/" : page.path);
   const trail = crumbs(page);
   const items = hubItems(page, catalog, posts);
+  const demo = demoFor(page);
+  const pageImage = demo
+    ? {"@type": "ImageObject", url: siteUrl() + demo.jpg, contentUrl: siteUrl() + demo.jpg, width: demo.width, height: demo.height, caption: demo.alt}
+    : {"@type": "ImageObject", url: siteUrl() + OG_IMAGE, width: 1200, height: 630};
   const structured = [
     {
       "@context": "https://schema.org",
@@ -329,7 +372,8 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
       description: page.description,
       inLanguage: "en",
       ...(page.modified ? {dateModified: page.modified} : {}),
-      primaryImageOfPage: {"@type": "ImageObject", url: siteUrl() + OG_IMAGE, width: 1200, height: 630},
+      primaryImageOfPage: pageImage,
+      ...(demo ? {image: pageImage} : {}),
       isPartOf: website(),
       publisher: organization(),
       ...(page.keywords.length ? {keywords: page.keywords.join(", ")} : {}),
@@ -367,7 +411,7 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
       ? `${prose(parts.before)}\n      ${parts.insert}\n      ${prose(parts.after)}`
       : `${solverSlot(page)}\n      ${prose(page.html)}`;
   } else {
-    content = `${installBar()}\n      ${prose(guideHtml(page.html))}`;
+    content = `${installBar()}\n      ${demo ? `${demoFigure(demo)}\n      ` : ""}${prose(guideHtml(page.html))}`;
   }
   const crumbNav = trail.slice(0, -1).map(crumb => `<a href="${crumb.path}">${escapeHtml(crumb.name)}</a>`).join('<span aria-hidden="true">/</span>');
   return layout({
@@ -376,9 +420,10 @@ export function renderPage(page, catalog = loadPages(), posts = []) {
     description: page.description,
     canonical,
     robots: page.indexable ? "index,follow,max-image-preview:large" : "noindex, follow",
-    image: OG_IMAGE,
-    imageAlt: OG_IMAGE_ALT,
-    meta: '  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n',
+    image: demo ? demo.jpg : OG_IMAGE,
+    imageAlt: demo ? demo.alt : OG_IMAGE_ALT,
+    meta: `  <meta property="og:image:width" content="${demo ? demo.width : 1200}">\n  <meta property="og:image:height" content="${demo ? demo.height : 630}">\n`,
+    scripts: demo ? `  <script src="/page-demo.js?v=${PAGE_DEMO_SCRIPT_VERSION}" defer></script>\n` : "",
     structured,
     current: "tools",
     body: `  <main class="blog">

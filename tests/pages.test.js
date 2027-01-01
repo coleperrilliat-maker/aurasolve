@@ -15,6 +15,8 @@ const served = catalog.pages.filter(entry => entry.template !== 'link');
 const STORE = 'https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm';
 const KEYWORD_PAGES = ['/canvas-quiz-helper', '/google-forms-answer-extension', '/mylab-answers', '/ai-homework-helper', '/quiz-solver-extension'];
 const COMPARE_PAGES = ['/compare/cheatbro', '/compare/solvely', '/compare/apex-vision'];
+const DEMO_PAGES = {'/canvas-quiz-helper': 'canvas', '/google-forms-answer-extension': 'forms', '/mylab-answers': 'pearson', '/ai-homework-helper': 'forms', '/quiz-solver-extension': 'forms', '/compare/cheatbro': 'forms', '/compare/solvely': 'forms', '/compare/apex-vision': 'forms'};
+const POSTER_SIZES = {forms: [1280, 720], canvas: [1280, 746], pearson: [1280, 712]};
 const TOOL_PAGES = ['ai-math-solver', 'physics-ai-solver', 'chemistry-ai-solver', 'biology-ai-solver', 'statistics-ai-solver', 'ai-homework-helper', 'google-forms-answer-helper', 'mylab-math-help'].map(slug => `/tools/${slug}`);
 
 async function start(t) {
@@ -84,12 +86,13 @@ test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add
     }
     assert.ok(title.length <= 60, `${path} title is ${title.length} characters`);
     assert.ok(description.length >= 110 && description.length <= 165, `${path} description is ${description.length} characters`);
+    const shareImage = DEMO_PAGES[path] ? `https://aurasolve.io/demos/posters/${DEMO_PAGES[path]}.jpg` : 'https://aurasolve.io/og-image.jpg';
     for (const share of [
       `<meta property="og:url" content="${canonical}">`,
-      '<meta property="og:image" content="https://aurasolve.io/og-image.jpg">',
-      '<meta property="og:image:width" content="1200">',
+      `<meta property="og:image" content="${shareImage}">`,
+      `<meta property="og:image:width" content="${DEMO_PAGES[path] ? 1280 : 1200}">`,
       '<meta name="twitter:card" content="summary_large_image">',
-      '<meta name="twitter:image" content="https://aurasolve.io/og-image.jpg">',
+      `<meta name="twitter:image" content="${shareImage}">`,
     ]) assert.ok(html.includes(share), `${path} ${share}`);
     assert.match(html, /<meta property="og:title" content="[^"]+">/);
     assert.match(html, /<meta name="twitter:description" content="[^"]+">/);
@@ -122,6 +125,77 @@ test('every new page returns 200 with unique SEO tags, valid JSON-LD and the Add
     }
     assert.doesNotMatch(html, /12,000/, `${path} doesn't reuse the homepage's student count`);
   }
+});
+
+test('landing and comparison pages show their platform demo above the fold; hubs and tool pages do not', async t => {
+  const get = await start(t);
+  for (const [path, id] of Object.entries(DEMO_PAGES)) {
+    const [width, height] = POSTER_SIZES[id];
+    for (const file of [`${id}.jpg`, `${id}.webp`, `${id}-640.webp`]) await access(new URL(`../docs/demos/posters/${file}`, import.meta.url));
+    await access(new URL(`../docs/demos/${id}.mp4`, import.meta.url));
+    const html = await (await get(path)).text();
+    assert.equal((html.match(/<figure class="page-demo"/g) || []).length, 1, `${path} has one demo figure`);
+    const figure = html.match(/<figure class="page-demo"[\s\S]*?<\/figure>/)[0];
+    assert.ok(html.indexOf('<aside class="post-install"') < html.indexOf('<figure class="page-demo"'), `${path} demo follows the install bar`);
+    assert.ok(html.indexOf('<figure class="page-demo"') < html.indexOf('<div class="prose">'), `${path} demo comes before the prose`);
+    assert.ok(figure.includes(`data-demo="${id}"`), `${path} shows the ${id} demo`);
+    assert.ok(figure.includes(`<source type="image/webp" srcset="/demos/posters/${id}-640.webp?v=1 640w, /demos/posters/${id}.webp?v=1 1280w" sizes="`), `${path} WebP source`);
+    const img = figure.match(/<img\b[^>]*>/)[0];
+    assert.ok(img.includes(`src="/demos/posters/${id}.jpg?v=1"`), `${path} JPG fallback`);
+    assert.ok(img.includes(`width="${width}" height="${height}"`), `${path} ${img}`);
+    assert.match(img, /fetchpriority="high"/);
+    assert.match(img, /decoding="async"/);
+    assert.doesNotMatch(img, /loading=/, `${path} demo is not lazy-loaded`);
+    assert.match(img, /alt="AuraSolve answering a [^"]+ in Chrome"/);
+    assert.match(figure, new RegExp(`<button type="button" class="page-demo-play" data-demo-video="/demos/${id}\\.mp4" aria-label="[^"]+" hidden>`), `${path} play button`);
+    assert.doesNotMatch(figure, /<video/, `${path} loads no video before the click`);
+    assert.match(html, /<script src="\/page-demo\.js\?v=\d+" defer><\/script>/, `${path} loads page-demo.js`);
+    assert.ok(html.includes(`<meta property="og:image:height" content="${height}">`), `${path} og:image:height`);
+
+    const webPage = jsonLd(html).find(entry => entry['@type'] === 'WebPage');
+    const image = {'@type': 'ImageObject', url: `https://aurasolve.io/demos/posters/${id}.jpg`, contentUrl: `https://aurasolve.io/demos/posters/${id}.jpg`, width, height};
+    for (const key of ['primaryImageOfPage', 'image']) {
+      assert.deepEqual({...webPage[key], caption: undefined}, {...image, caption: undefined}, `${path} ${key}`);
+      assert.match(webPage[key].caption, /^AuraSolve answering/);
+    }
+  }
+  for (const path of ['/tools', '/compare', ...TOOL_PAGES]) {
+    const html = await (await get(path)).text();
+    assert.doesNotMatch(html, /page-demo|\/demos\/posters\//, `${path} has no demo`);
+    const webPage = jsonLd(html).find(entry => ['WebPage', 'CollectionPage'].includes(entry['@type']));
+    assert.equal(webPage.primaryImageOfPage.url, 'https://aurasolve.io/og-image.jpg', `${path} keeps the generic image`);
+    assert.equal(webPage.image, undefined, path);
+  }
+  const blogPost = await (await get('/blog/aurasolve-vs-cheatmate')).text();
+  assert.doesNotMatch(blogPost, /page-demo/, 'blog posts have no demo figure');
+
+  const xml = await (await get('/sitemap.xml')).text();
+  const urlEntry = path => xml.slice(xml.indexOf(`<loc>https://aurasolve.io${path}</loc>`)).split('</url>')[0];
+  for (const [path, id] of Object.entries(DEMO_PAGES)) assert.ok(urlEntry(path).includes(`<image:loc>https://aurasolve.io/demos/posters/${id}.jpg</image:loc>`), `${path} sitemap image`);
+  for (const path of ['/tools', '/compare']) assert.doesNotMatch(urlEntry(path), /image:image/, `${path} sitemap entry has no image`);
+
+  const valid = {categories: [{id: 'guides', title: 'Guides', description: 'D'}], pages: [{path: '/a-page', template: 'landing', category: 'guides', title: 'T', description: 'D', demo: 'pearson'}]};
+  assert.deepEqual(validateCatalog(valid).errors, []);
+  valid.pages[0].demo = 'moodle';
+  assert.ok(validateCatalog(valid).errors.some(error => /"demo" is one of/.test(error)));
+});
+
+test('a catalog "demo" field overrides the platform inferred from the path', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'aurasolve-pages-'));
+  const previous = process.env.PAGES_CONTENT_DIR;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.PAGES_CONTENT_DIR; else process.env.PAGES_CONTENT_DIR = previous;
+    await rm(dir, {recursive: true, force: true});
+  });
+  await cp(pagesDir, dir, {recursive: true});
+  const changed = structuredClone(catalog);
+  changed.pages.find(entry => entry.path === '/compare/solvely').demo = 'canvas';
+  await writeFile(join(dir, 'catalog.json'), JSON.stringify(changed));
+  process.env.PAGES_CONTENT_DIR = dir;
+  const get = await start(t);
+  const html = await (await get('/compare/solvely')).text();
+  assert.match(html, /<figure class="page-demo" data-demo="canvas">/);
+  assert.ok(html.includes('<meta property="og:image" content="https://aurasolve.io/demos/posters/canvas.jpg">'));
 });
 
 test('keyword pages have 600-1000 words of copy, link each other, the homepage and the blog', async t => {

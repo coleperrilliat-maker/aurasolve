@@ -19,7 +19,7 @@ const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
 const STYLE_VERSION = "80";
-const BLOG_STYLE_VERSION = "9";
+const BLOG_STYLE_VERSION = "10";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
 const MOBILE_CTA_VERSION = "1";
@@ -487,7 +487,7 @@ function imageSizeMeta(image, meta) {
   return size?.width && size?.height ? `  <meta property="og:image:width" content="${size.width}">\n  <meta property="og:image:height" content="${size.height}">\n` : "";
 }
 
-export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", preloadImage = "", preloadSizes = "", body}) {
+export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", preloadImage = "", preloadSizes = "", scripts = "", body}) {
   const preloadSrcset = preloadImage && preloadSizes ? webpSrcset(preloadImage) : "";
   return `<!doctype html>
 <html lang="en">
@@ -575,7 +575,7 @@ ${renderFooterGuides()}
   <script src="/install-bar.js?v=${INSTALL_BAR_VERSION}" defer></script>
   <script src="/analytics.js?v=${ANALYTICS_VERSION}" defer></script>
   <script src="/mobile-cta.js?v=${MOBILE_CTA_VERSION}" defer></script>
-</body>
+${scripts}</body>
 </html>
 `;
 }
