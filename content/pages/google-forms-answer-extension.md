@@ -75,7 +75,7 @@ No. AuraSolve doesn't run in Google Forms locked mode or LockDown Browser, and i
 - **Is AuraSolve always right?** No tool is. AuraSolve checks each answer against the question before it fills it in, but it can still miss, especially on blurry diagrams or unusual question types. Read the steps and check the work.
 
 ## Keep going
-- [Is there an undetectable Google Forms or Canvas extension?](/blog/undetectable-google-forms-canvas-extensions)
+- [Is there an undetectable Google Forms or Canvas extension?](/blog/undetectable-google-forms-canvas-extensions) · [Can Google Forms detect AI?](/blog/can-google-forms-detect-ai)
 - [AuraSolve vs CheatMate](/blog/aurasolve-vs-cheatmate) · [Question AI extension review](/blog/question-ai-extension) · [Quizard extension review](/blog/quizard-extension) · [Can Canvas detect ChatGPT?](/blog/can-canvas-detect-chatgpt)
 - [Free AI quiz solver extensions compared](/blog/free-ai-quiz-solver-extension) · [AI multiple choice solver extensions](/blog/ai-multiple-choice-solver-extension) · [AI extensions that answer questions on screen](/blog/ai-extension-that-answers-questions-on-screen)
 - [Canvas quiz solver](/canvas-quiz-helper) · [Pearson MyLab answers](/mylab-answers) · [AI homework helper](/ai-homework-helper) · [Quiz solver extension](/quiz-solver-extension)

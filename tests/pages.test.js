@@ -573,6 +573,7 @@ test('/google-forms-answer-extension serves the Dec 25 refresh', async t => {
   }
   for (const moved of ['Do I need an API key?', 'Is AuraSolve always right?']) assert.ok(!questions.includes(moved) && prose.includes(moved), `"${moved}" moved to Good to know`);
   for (const link of ['/blog/free-ai-quiz-solver-extension', '/blog/ai-multiple-choice-solver-extension', '/blog/ai-extension-that-answers-questions-on-screen', '/blog/question-ai-extension', '/blog/quizard-extension', '/blog/can-canvas-detect-chatgpt']) assert.ok(html.includes(`href="${link}"`), `links ${link}`);
+  assert.ok(prose.includes('<a href="/blog/can-google-forms-detect-ai">Can Google Forms detect AI?</a>'), 'Keep going links the Google Forms AI detection post');
   assert.doesNotMatch(prose, /href="https:\/\/aurasolve\.io\//, 'links internal pages with relative URLs');
   const xml = await (await get('/sitemap.xml')).text();
   assert.match(xml, new RegExp(`<loc>https://aurasolve\\.io${path}</loc>\\s*<lastmod>2026-12-25</lastmod>`), 'sitemap lastmod');
