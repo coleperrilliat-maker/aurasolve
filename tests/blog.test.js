@@ -1047,16 +1047,16 @@ test('the Question AI extension post is published with its SEO tags, verified pr
   const get = path => fetch(base + path, {redirect: 'manual'});
   const path = '/blog/question-ai-extension';
   const url = `https://aurasolve.io${path}`;
-  const title = 'Question AI Extension (2026): Chrome Features, Shortcuts, Pricing, Safety, and Best Alternative';
-  const seoTitle = 'Question AI Chrome Extension (2026): Free, Price and Safety';
-  const description = 'Is the Question AI Chrome extension free? Checked Dec 25, 2026: Cmd+E/K shortcuts, $6.99/wk+ app prices, 9 permissions & a free quiz alternative.';
+  const title = 'Question AI Extension (2027): Chrome Features, Shortcuts, Pricing, Safety, and Best Alternative';
+  const seoTitle = 'Question AI Extension 2027: Is It Free and Safe to Use?';
+  const description = 'Get the official Question AI Extension for Chrome and see what\'s free and if it\'s safe. Or try AuraSolve: a free daily allowance, no card needed.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
   const hero = 'https://aurasolve.io/blog/images/question-ai-extension/hero-question-ai-extension.jpg';
   for (const tag of [
     `<title>${seoTitle}</title>`,
-    `<meta name="description" content="${description.replace('&', '&amp;')}">`,
+    `<meta name="description" content="${description.replaceAll('\'', '&#39;')}">`,
     `<h1>${title}</h1>`,
     `<meta property="og:title" content="${title}">`,
     `<link rel="canonical" href="${url}">`,
@@ -1078,16 +1078,20 @@ test('the Question AI extension post is published with its SEO tags, verified pr
   for (const price of [
     'Starter: 2 solves (free)',
     'Pro $3.99 intro week, then $8.99/week (Dec 25, 2026)',
-    'US App Store: Plus-Weekly $6.99, Pro-Monthly $8.99 (Dec 25, 2026)',
+    'US App Store: Plus-Weekly $6.99, Pro-Monthly $8.99 (Jan 1, 2027)',
     'US App Store: Pro-Weekly $2.99 (Dec 25, 2026)',
-    'still returned <strong>404</strong> on Dec 25, 2026',
+    'still returned <strong>404</strong> on Jan 1, 2027',
+    'Re-checked Jan 1, 2027, it showed 100K users, 4.7 from 2.2K ratings (2,179 on chrome-stats.com)',
+    'Yes, we offer a free version with limited usage.',
   ]) assert.ok(prose.includes(price), price);
   for (const [name, price] of [['Plus-Weekly', '$6.99'], ['Pro-Monthly', '$8.99'], ['DPro - Monthly', '$9.99'], ['Plus-Monthly', '$11.99']]) {
+  assert.ok(prose.includes('<a href="/blog/answer-ai-extension">Answer AI extension</a> guide'), 'Answer AI routing line uses the "Answer AI extension" anchor');
     assert.match(prose, new RegExp(`<td>Question\\.AI ${name}</td>\\s*<td>\\${price}</td>`), `${name} ${price}`);
   }
   assert.doesNotMatch(prose, /not checked today/i, 'no stale "price not checked" notes');
   assert.ok(prose.includes('<a href="https://solvely.ai/pricing" rel="noopener">solvely.ai/pricing</a>'), 'sources list Solvely pricing');
-  assert.ok(prose.includes('Sources (retrieved Dec 18, 2026; key listings &amp; pricing re-checked Dec 25, 2026)'), 'sources heading notes the Dec 25 re-check');
+  assert.ok(prose.includes('Sources (retrieved Dec 18, 2026; key listings &amp; pricing re-checked Dec 25, 2026; QuestionAI Chrome listing &amp; App Store pricing Jan 1, 2027)'), 'sources heading notes the Jan 1 re-check');
+  assert.doesNotMatch(prose, /QuestionAI Form Assistant/, 'the outdated listing quote is gone');
 
   const images = html.match(/<img\b[^>]*>/g);
   for (const img of images) assert.match(img, /width="\d+" height="\d+"/, img);
@@ -1114,7 +1118,7 @@ test('the Question AI extension post is published with its SEO tags, verified pr
   assert.equal(posting.headline, title);
   assert.equal(posting.url, url);
   assert.equal(posting.datePublished, '2026-12-18');
-  assert.equal(posting.dateModified, '2026-12-25');
+  assert.equal(posting.dateModified, '2027-01-01');
   assert.equal(posting.description, description);
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
@@ -1132,11 +1136,13 @@ test('the Question AI extension post is published with its SEO tags, verified pr
     'Is there a free AI question solver extension that fills quiz answers on the page?',
   ]);
   assert.doesNotMatch(JSON.stringify(faq), /10 (?:free )?questions|\$0\.99|first week/i);
+    'How do I add the Question AI extension to Chrome?',
+    'Is there a Question AI app for iPhone or Android?',
 
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-25</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2027-01-01</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const helper = await get('/ai-homework-helper');
