@@ -22,7 +22,7 @@
       picture.replaceWith(video);
       button.remove();
       figure.classList.add("is-playing");
-      video.focus();
+      video.focus({preventScroll: true});
       video.play().catch(function () {});
       if (window.gtag) window.gtag("event", "demo_play", {demo: figure.dataset.demo || "", page_path: location.pathname});
     }, {once: true});
