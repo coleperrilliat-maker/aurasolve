@@ -239,6 +239,16 @@ body.has-install-bar{padding-bottom:var(--install-bar-h,64px)}
 .post .prose + .tool-catalog,.post .tool-catalog + .prose{margin-top:36px}
 .solver-slot{margin:32px 0;padding:18px 18px 18px 20px;box-shadow:0 0 0 1px rgba(59,108,255,.28)}
 .solver-slot + .prose{margin-top:0}
+.page-demo{position:relative;margin:24px 0 0;border-radius:18px;overflow:hidden;background:#f4f5f9;box-shadow:0 0 0 1px var(--line),0 18px 44px rgba(15,18,34,.1)}
+.page-demo picture{display:block}
+.page-demo :is(img,video){display:block;width:100%;height:auto;aspect-ratio:1280/720;object-fit:cover;background:#f4f5f9}
+.page-demo[data-demo="canvas"] :is(img,video){aspect-ratio:1280/746}
+.page-demo[data-demo="pearson"] :is(img,video){aspect-ratio:1280/712}
+.page-demo-play{position:absolute;left:16px;bottom:16px;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 12px;border:0;border-radius:999px;background:rgba(15,18,34,.84);color:#fff;font:inherit;font-size:14.5px;font-weight:600;letter-spacing:-.01em;cursor:pointer;box-shadow:0 8px 24px rgba(15,18,34,.22);transition:background .15s,transform .15s}
+.page-demo-play[hidden]{display:none}
+.page-demo-play:hover{background:var(--blue);transform:translateY(-1px)}
+.page-demo-play:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px var(--blue)}
+.page-demo-play svg{width:20px;height:20px;fill:currentColor}
 
 @media(max-width:960px){
   .post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -270,6 +280,9 @@ body.has-install-bar{padding-bottom:var(--install-bar-h,64px)}
   .post-install{flex-wrap:wrap;margin-top:20px}
   .post-install p{flex:1 1 calc(100% - 56px);font-size:14.5px}
   .post-install .btn{flex:1 1 100%}
+  .page-demo{margin-top:16px;border-radius:14px}
+  .page-demo-play{left:10px;bottom:10px;height:36px;padding:0 14px 0 10px;font-size:13.5px}
+  .page-demo-play svg{width:18px;height:18px}
   .prose .inline-cta{flex-wrap:wrap;gap:14px;padding:16px}
   .prose .inline-cta .btn{flex:1 1 100%}
   .install-bar{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
