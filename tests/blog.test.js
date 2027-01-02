@@ -3328,8 +3328,9 @@ test('the homepage and blog index do not get the blog post Extension reviews row
   const base = `http://127.0.0.1:${server.address().port}`;
   const home = await (await fetch(`${base}/`)).text();
   assert.equal(home.split('Extension reviews').length - 1, 1, 'homepage keeps its single Extension reviews row');
-  assert.ok(home.includes('<p class="guide-row"><span class="guide-row-label">Extension reviews</span><a href="/blog/question-ai-extension">Question AI extension</a><a href="/blog/answer-ai-extension">Answer AI extension comparison</a></p>'), 'homepage row keeps its two links');
-  assert.ok(!home.includes('>Can Pearson MyLab detect AI?</a>') && !home.includes('>Canvas Quiz Loader</a>'), 'homepage does not gain the new links');
+  assert.ok(home.includes('<p class="guide-row"><span class="guide-row-label">Extension reviews</span><a href="/blog/question-ai-extension">Question AI extension</a><a href="/blog/answer-ai-extension">Answer AI extension comparison</a><a href="/blog/canvas-quiz-loader">Canvas Quiz Loader</a></p>'), 'homepage row ends with the Canvas Quiz Loader link');
+  assert.equal(home.split('>Canvas Quiz Loader</a>').length - 1, 1, 'homepage links Canvas Quiz Loader once');
+  assert.ok(!home.includes('>Can Pearson MyLab detect AI?</a>'), 'homepage does not gain the MyLab link');
   assert.match(home, /href="blog\.css\?v=10"/, 'homepage loads the current blog.css');
   const source = await readFile(fileURLToPath(new URL('../docs/index.html', import.meta.url)), 'utf8');
   const chunks = source.split(/<!-- (?:home:faq-schema|home:guides|blog:latest) -->/);

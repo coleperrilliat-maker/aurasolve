@@ -111,6 +111,7 @@ export function renderGuidesBlock(post = null) {
 const EXTENSION_REVIEWS = [
   {path: "/blog/question-ai-extension", title: "Question AI extension"},
   {path: "/blog/answer-ai-extension", title: "Answer AI extension comparison"},
+  {path: "/blog/canvas-quiz-loader", title: "Canvas Quiz Loader"},
 ];
 
 // The homepage's "Popular guides" section.
