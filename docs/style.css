@@ -493,6 +493,7 @@ main{max-width:calc(var(--wrap) + 2 * var(--pad));margin:0 auto;padding:0 var(--
 .footer-links{display:flex;gap:22px;font-weight:500;color:var(--ink-2)}
 .footer-links a:hover{color:var(--ink)}
 .footer-guides{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:20px 64px;padding-bottom:24px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.footer-col{max-width:360px}
 .footer-col ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .footer-col a{color:var(--ink-2);font-weight:500}
 .footer-col a:hover{color:var(--ink)}

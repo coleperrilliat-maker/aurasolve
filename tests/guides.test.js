@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
-import {readFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../server/index.js';
 import {visiblePosts} from '../server/blog.js';
-import {guidesForPost, renderFooterGuides} from '../server/guides.js';
+import {guidesForPost, popularGuides, POPULAR_GUIDES, renderFooterGuides} from '../server/guides.js';
 
 const pagesDir = fileURLToPath(new URL('../content/pages/', import.meta.url));
+const blogDir = fileURLToPath(new URL('../content/blog/', import.meta.url));
 const docsDir = fileURLToPath(new URL('../docs/', import.meta.url));
 const catalog = JSON.parse(await readFile(join(pagesDir, 'catalog.json'), 'utf8'));
 const title = path => catalog.pages.find(entry => entry.path === path).title;
@@ -69,6 +71,55 @@ test('the footer links the guides and comparisons on every template, static page
     const footer = html.slice(html.indexOf('<footer class="footer">'), html.lastIndexOf('</footer>'));
     for (const link of [...KEYWORD_PAGES, ...COMPARE_PAGES, '/compare', '/tools']) assert.ok(footer.includes(`href="${link}"`), `${path} footer links ${link}`);
   }
+});
+
+test('every public page renders the full footer with the landing pages, /compare, /install and Popular guides', async t => {
+  const get = await start(t);
+  const popular = popularGuides();
+  assert.deepEqual(popular.map(entry => entry.path), POPULAR_GUIDES.map(slug => `/blog/${slug}`), 'every popular slug exists and is published');
+  for (const {path, title: postTitle} of popular) {
+    const source = await readFile(join(blogDir, `${path.split('/').pop()}.md`), 'utf8');
+    assert.ok(source.includes(`title: "${postTitle}"`), `${path} anchor is its front matter title`);
+  }
+  const pages = ['/blog/question-ai-extension', '/blog/can-google-forms-detect-ai', '/blog/quizlet-extension', '/canvas-quiz-helper', '/mylab-answers', '/compare/cheatbro', '/tools', '/compare', '/blog', '/', '/install'];
+  for (const path of pages) {
+    const response = await get(path);
+    assert.equal(response.status, 200, path);
+    const html = await response.text();
+    const footer = html.slice(html.indexOf('<footer class="footer">'), html.lastIndexOf('</footer>'));
+    assert.ok(footer.includes('<nav class="footer-col" aria-label="Popular guides">'), `${path} footer has the Popular guides column`);
+    const links = [...KEYWORD_PAGES, '/compare', ...popular.map(entry => entry.path).filter(link => link !== path)];
+    if (path !== '/install') links.push('/install');
+    for (const link of links) assert.ok(footer.includes(`href="${link}"`), `${path} footer links ${link}`);
+    const guides = footer.slice(footer.indexOf('<div class="footer-guides">'), footer.indexOf('<div class="footer-left">'));
+    const hrefs = anchors(guides).map(link => link.href);
+    assert.equal(new Set(hrefs).size, hrefs.length, `${path} footer columns list each link once`);
+    if (path.startsWith('/blog/')) assert.ok(!hrefs.includes(path) || COMPARE_PAGES.includes(path), `${path} Popular guides doesn't link the post itself`);
+  }
+  const popularColumn = html => {
+    const start = html.indexOf('<nav class="footer-col" aria-label="Popular guides">');
+    return anchors(html.slice(start, html.indexOf('</nav>', start))).map(link => link.href);
+  };
+  assert.deepEqual(popularColumn(renderFooterGuides()), popular.map(entry => entry.path).filter(link => !COMPARE_PAGES.includes(link)), 'links already in Compare stay out of Popular guides');
+  assert.ok(!popularColumn(renderFooterGuides('/blog/question-ai-extension')).includes('/blog/question-ai-extension'));
+  for (const file of ['index.html', 'install.html']) {
+    const html = await readFile(join(docsDir, file), 'utf8');
+    for (const {path, title: postTitle} of popular) {
+      assert.ok(html.includes(`href="${path}"`), `docs/${file} footer links ${path}`);
+      if (!COMPARE_PAGES.includes(path)) assert.ok(popularColumn(html).includes(path) && html.includes(`<a href="${path}">${postTitle.replace(/&/g, '&amp;')}</a>`), `docs/${file} Popular guides links ${path} by its title`);
+    }
+  }
+});
+
+test('Popular guides skips slugs that have no published post', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'popular-'));
+  t.after(() => rm(dir, {recursive: true, force: true}));
+  await writeFile(join(dir, 'answer-ai-extension.md'), '---\ntitle: "Answer AI"\ndescription: "x"\ndate: 2026-01-01\n---\nBody\n');
+  await writeFile(join(dir, 'can-google-forms-detect-ai.md'), '---\ntitle: "Forms"\ndescription: "x"\ndate: 2026-01-01\ndraft: true\n---\nBody\n');
+  const previous = process.env.BLOG_CONTENT_DIR;
+  process.env.BLOG_CONTENT_DIR = dir;
+  t.after(() => { if (previous === undefined) delete process.env.BLOG_CONTENT_DIR; else process.env.BLOG_CONTENT_DIR = previous; });
+  assert.deepEqual(popularGuides(), [{path: '/blog/answer-ai-extension', title: 'Answer AI'}]);
 });
 
 test('the Compare lists include the CheatMate and FastSolve blog comparisons once, without roundups', async t => {

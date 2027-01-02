@@ -18,7 +18,7 @@ const DEFAULT_IMAGE = "/blog/images/og-default.png";
 const DEFAULT_IMAGE_ALT = "AuraSolve Blog";
 export const CHROME_STORE = "https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm";
 export const ALTERNATE_NAMES = ["Aura Solve", "AuraSolve AI", "aurasolve"];
-const STYLE_VERSION = "80";
+const STYLE_VERSION = "81";
 const BLOG_STYLE_VERSION = "10";
 const INSTALL_BAR_VERSION = "1";
 const ANALYTICS_VERSION = "7";
@@ -487,7 +487,7 @@ function imageSizeMeta(image, meta) {
   return size?.width && size?.height ? `  <meta property="og:image:width" content="${size.width}">\n  <meta property="og:image:height" content="${size.height}">\n` : "";
 }
 
-export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", preloadImage = "", preloadSizes = "", scripts = "", body}) {
+export function layout({title, socialTitle = title, description, canonical, robots = "index,follow", type = "website", image = DEFAULT_IMAGE, imageAlt = DEFAULT_IMAGE_ALT, meta = "", structured = [], current = "blog", preloadImage = "", preloadSizes = "", scripts = "", path = null, body}) {
   const preloadSrcset = preloadImage && preloadSizes ? webpSrcset(preloadImage) : "";
   return `<!doctype html>
 <html lang="en">
@@ -544,7 +544,7 @@ ${preloadImage ? `  <link rel="preload" as="image" href="${escapeHtml(preloadIma
 ${body}
 
   <footer class="footer">
-${renderFooterGuides()}
+${renderFooterGuides(path)}
     <div class="footer-left">
       <span class="brand brand-sm"><img src="/icon.png?v=3" alt="" width="20" height="20">AuraSolve</span>
       <span>Chrome extension for quizzes and homework.</span>
@@ -747,6 +747,7 @@ export function renderPost(post, posts) {
     structured,
     preloadImage: post.cover || "",
     preloadSizes: COVER_SIZES,
+    path: post.url,
     body: `  <main class="blog">
     <article class="post">
       <nav class="post-crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/blog">Blog</a></li><li aria-current="page">${escapeHtml(post.title)}</li></ol></nav>

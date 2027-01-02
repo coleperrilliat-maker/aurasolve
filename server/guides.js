@@ -7,8 +7,10 @@
 import {readFileSync, statSync} from "node:fs";
 import nodePath from "node:path";
 import {fileURLToPath} from "node:url";
+import {parseFrontmatter} from "./blog.js";
 
 const defaultDir = nodePath.resolve(fileURLToPath(new URL("../content/pages/", import.meta.url)));
+const defaultBlogDir = nodePath.resolve(fileURLToPath(new URL("../content/blog/", import.meta.url)));
 const HUB_LABELS = {"/compare": "Compare AuraSolve with other quiz helpers", "/tools": "All AuraSolve guides and tools"};
 // Words too common across keywords to say what a post is about.
 const STOPWORDS = new Set(["aurasolve", "ai", "vs", "extension", "extensions", "helper", "answer", "answers", "chrome"]);
@@ -17,6 +19,9 @@ const COMPARE_WORDS = /\b(?:vs|versus|compare|compared|comparison|comparisons|al
 
 function catalogFile() {
   return nodePath.join(process.env.PAGES_CONTENT_DIR ? nodePath.resolve(process.env.PAGES_CONTENT_DIR) : defaultDir, "catalog.json");
+}
+function blogDir() {
+  return process.env.BLOG_CONTENT_DIR ? nodePath.resolve(process.env.BLOG_CONTENT_DIR) : defaultBlogDir;
 }
 const html = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[ch]);
 
@@ -128,19 +133,56 @@ export function renderHomeGuides() {
     </section>`;
 }
 
-// The footer's Guides and Compare columns. docs/index.html, install.html,
-// privacy.html and terms.html carry a static copy of this markup; tests keep them in sync.
-export function renderFooterGuides() {
+// Blog posts with the most Google Search impressions, for the footer's Popular
+// guides column. Anchor text is each post's front matter title.
+export const POPULAR_GUIDES = [
+  "question-ai-extension",
+  "aurasolve-vs-cheatmate",
+  "can-pearson-mylab-detect-ai",
+  "answer-ai-extension",
+  "ai-multiple-choice-solver-extension",
+  "can-google-forms-detect-ai",
+];
+
+let popularCache = {key: "", result: []};
+// The POPULAR_GUIDES posts that exist and are published, indexable and
+// self-canonical, as {path, title}, in list order.
+export function popularGuides() {
+  const files = POPULAR_GUIDES.map(slug => nodePath.join(blogDir(), `${slug}.md`));
+  const key = files.map(file => { try { const info = statSync(file); return `${file}:${info.mtimeMs}:${info.size}`; } catch { return `${file}:missing`; } }).join("|");
+  if (popularCache.key === key) return popularCache.result;
+  const today = new Date().toISOString().slice(0, 10);
+  const result = [];
+  POPULAR_GUIDES.forEach((slug, index) => {
+    let data;
+    try { ({data} = parseFrontmatter(readFileSync(files[index], "utf8"))); }
+    catch { return; }
+    if (typeof data.title !== "string" || !data.title.trim() || data.draft === true || data.sample === true || data.canonical) return;
+    if (typeof data.date !== "string" || data.date > today) return;
+    result.push({path: `/blog/${slug}`, title: data.title.trim()});
+  });
+  popularCache = {key, result};
+  return result;
+}
+
+// The footer's Guides, Compare and Popular guides columns, on every page that
+// uses the blog layout. docs/index.html, install.html, privacy.html and
+// terms.html carry a static copy of the markup rendered without a current path;
+// tests keep them in sync. Popular guides leaves out links the other columns
+// already have and the current page.
+export function renderFooterGuides(current = null) {
   const {keyword, compare} = guideLinks();
   const comparisons = hubLink("/compare");
-  const column = (label, entries) => `      <nav class="footer-col" aria-label="${label}">
+  const compareColumn = [...compare, ...(comparisons ? [comparisons] : [])];
+  const listed = new Set([...keyword, ...compareColumn].map(entry => entry.path));
+  const popular = popularGuides().filter(entry => !listed.has(entry.path) && entry.path !== current);
+  const column = (label, entries) => entries.length ? `
+      <nav class="footer-col" aria-label="${label}">
         <p class="footer-head">${label}</p>
         <ul>
 ${entries.map(entry => `          <li><a href="${html(entry.path)}">${html(entry.title)}</a></li>`).join("\n")}
         </ul>
-      </nav>`;
-  return `    <div class="footer-guides">
-${column("Guides", keyword)}
-${column("Compare", [...compare, ...(comparisons ? [comparisons] : [])])}
+      </nav>` : "";
+  return `    <div class="footer-guides">${column("Guides", keyword)}${column("Compare", compareColumn)}${column("Popular guides", popular)}
     </div>`;
 }
