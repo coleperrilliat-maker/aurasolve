@@ -478,7 +478,7 @@ test('the AuraSolve vs FastSolve post serves its Dec 19 refresh with SEO tags, i
   assert.ok(fastsolve.includes(`<a href="${path}">AuraSolve vs FastSolve</a>`), 'the roundup links the post from its FastSolve entry');
 });
 
-test('the MCQ solver extensions post serves its Dec 26 refresh with SEO tags, images, structured data and links', async t => {
+test('the MCQ solver extensions post serves its Jan 2 refresh with SEO tags, images, structured data and links', async t => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
@@ -486,10 +486,10 @@ test('the MCQ solver extensions post serves its Dec 26 refresh with SEO tags, im
   const get = path => fetch(base + path, {redirect: 'manual'});
   const path = '/blog/ai-multiple-choice-solver-extension';
   const url = `https://aurasolve.io${path}`;
-  const title = 'Best AI Multiple Choice (MCQ) Solver Extensions (2026): Free & Paid Compared';
+  const title = 'Best AI Multiple Choice (MCQ) Solver Extensions (2027): Free & Paid Compared';
   const escapedTitle = title.replace('&', '&amp;');
-  const seoTitle = 'AI Multiple Choice Solver Extensions (2026): 7 MCQ Tools';
-  const description = 'Looking for an MCQ answer finder AI? Compare 7 multiple choice (QCM) solver extensions on free daily limits, pricing and auto-fill. Checked Dec 26, 2026.';
+  const seoTitle = 'MCQ Solver Extensions (2027): 7 AI Multiple Choice Tools';
+  const description = 'Compare 7 AI MCQ solver extensions on free plans, prices and auto-fill. AuraSolve starts with a free daily allowance, no card needed. Checked Jan 2, 2027.';
   const res = await get(path);
   assert.equal(res.status, 200);
   const html = await res.text();
@@ -511,10 +511,13 @@ test('the MCQ solver extensions post serves its Dec 26 refresh with SEO tags, im
   for (const phrase of [
     'AuraSolve (also searched as Aura Solve) makes one of the tools compared, and we rank it first for its three platforms.',
     'Start with a free daily allowance, no card needed, get step-by-step explanations with every answer',
-    '<td>Pay as you go: $3 for 50 credits ($4 for 75, $5 for 125), no subscription</td>',
-    '<strong>Re-checked Dec 26, 2026.</strong>',
+    '<td>None stated; pay as you go</td>',
+    '<td>From $3 for 50 credits (a fast answer uses 0.5 credits), no subscription</td>',
+    'WhatsTheAnswer&#39;s site no longer mentions free credits; packs start at 50 credits for $3.',
+    'FastSolve&#39;s FAQ answers &quot;Yes&quot; to &quot;Is FastSolve really undetectable?&quot;. We haven&#39;t tested those claims and we don&#39;t make that promise for AuraSolve.',
+    '<strong>Re-checked Jan 2, 2027.</strong>',
     '<td>$5.99/mo (120/mo), $9.99/mo (800/mo), $24.99/mo (unlimited); lower billed yearly ($5.42–$18.75/mo)</td>',
-    '<td>$9 7-day pass (one-time) or $12/month, unlimited</td>',
+    '<td>$9 7-day pass (one-time), $12/month or $29 for 4 months, unlimited</td>',
     '<td>10 free AI answers/month, no card (3 instant + 7 after sign-in)</td>',
     '<a href="/blog/can-canvas-detect-chatgpt">Canvas ChatGPT detection guide</a>',
     '<a href="https://vezz.me/pricing" rel="noopener">Vezz me</a>',
@@ -553,7 +556,7 @@ test('the MCQ solver extensions post serves its Dec 26 refresh with SEO tags, im
   assert.equal(posting.url, url);
   assert.equal(posting.description, description);
   assert.equal(posting.datePublished, '2026-12-12');
-  assert.equal(posting.dateModified, '2026-12-26');
+  assert.equal(posting.dateModified, '2027-01-02');
   assert.equal(posting.image[0], hero);
   assert.equal(posting.image.length, 3);
   assert.equal(crumbs.itemListElement.at(-1).item, url);
@@ -575,7 +578,7 @@ test('the MCQ solver extensions post serves its Dec 26 refresh with SEO tags, im
   const index = await (await get('/blog')).text();
   assert.ok(index.includes(`<a class="post-card-link" href="${path}">`), '/blog lists the post');
   const sitemap = await (await get('/sitemap.xml')).text();
-  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2026-12-26</lastmod>`));
+  assert.match(sitemap, new RegExp(`<loc>${url}</loc>\\s*<lastmod>2027-01-02</lastmod>`));
   assert.ok((await (await get('/blog/feed.xml')).text()).includes(`<link>${url}</link>`), 'feed lists the post');
 
   const compare = await (await get('/compare')).text();

@@ -1,9 +1,9 @@
 ---
-title: "Best AI Multiple Choice (MCQ) Solver Extensions (2026): Free & Paid Compared"
-seoTitle: "AI Multiple Choice Solver Extensions (2026): 7 MCQ Tools"
-description: "Looking for an MCQ answer finder AI? Compare 7 multiple choice (QCM) solver extensions on free daily limits, pricing and auto-fill. Checked Dec 26, 2026."
+title: "Best AI Multiple Choice (MCQ) Solver Extensions (2027): Free & Paid Compared"
+seoTitle: "MCQ Solver Extensions (2027): 7 AI Multiple Choice Tools"
+description: "Compare 7 AI MCQ solver extensions on free plans, prices and auto-fill. AuraSolve starts with a free daily allowance, no card needed. Checked Jan 2, 2027."
 date: 2026-12-12
-updated: 2026-12-26
+updated: 2027-01-02
 author: AuraSolve Team
 cover: /blog/images/ai-multiple-choice-solver-extension/hero-ai-multiple-choice-solver-extension.jpg
 coverAlt: "Illustration of a browser window with a question line and four round answer options, one filled blue with a glowing checkmark badge, and an extension icon in the toolbar, representing an MCQ solver extension"
@@ -11,7 +11,7 @@ tags: [Comparisons, Chrome extensions]
 faq: frequently-asked-questions
 ---
 
-*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools compared, and we rank it first for its three platforms. We haven't tested any competitor hands-on. Every fact below comes from each tool's own pages, re-checked Dec 26, 2026.*
+*Disclosure: AuraSolve (also searched as Aura Solve) makes one of the tools compared, and we rank it first for its three platforms. We haven't tested any competitor hands-on. Every fact below comes from each tool's own pages, re-checked Jan 2, 2027.*
 
 ## The short answer
 
@@ -24,7 +24,7 @@ The best AI multiple choice solver extension depends on where your questions liv
 
 ## How this comparison works
 
-We read each vendor's site, pricing page and Chrome Web Store listing, and re-checked them on **Dec 26, 2026**. Where a page doesn't say something we write "not stated". We don't repeat any tool's accuracy or speed claims, and plans change, so check before you pay.
+We read each vendor's site, pricing page and Chrome Web Store listing, and re-checked them on **Jan 2, 2027**. Where a page doesn't say something we write "not stated". We don't repeat any tool's accuracy or speed claims, and plans change, so check before you pay.
 
 ## AI multiple choice (MCQ) solver extensions at a glance
 
@@ -34,11 +34,11 @@ We read each vendor's site, pricing page and Chrome Web Store listing, and re-ch
 | FastSolve | Fills the answer on the page | Canvas, Blackboard, Moodle, Brightspace, ALEKS, Schoology, Knewton, Learnosity | 10 free solves/day, no card; its site says multiple choice | $9.99/week; also $19.99/month, $49/semester, $99/year | Explanation and confidence score | Not stated | you need Google Forms, or free answers beyond multiple choice |
 | AI Quiz Solve | Fills on page, plus screenshot solve | Canvas, Moodle, Blackboard, Google Classroom and "20+ more" | 5 free questions + 2 screenshot solves/day, no account | $4.99/week; $12.99/month | Yes, per its site | Not stated | you want more than 5 free answers per day |
 | Quiz Solver AI | Highlight or screenshot; auto-fills Google and Microsoft Forms | Canvas, Blackboard, Moodle, Google Forms, Microsoft Forms and "20+" more | Free plan (QuizKick), daily credits, limit not stated | $5.99/mo (120/mo), $9.99/mo (800/mo), $24.99/mo (unlimited); lower billed yearly ($5.42–$18.75/mo) | Yes, step by step | Forms: fills "for you to review before you submit" | you want a clear free limit |
-| Vezz me | Shows the answer beside the question | Selectable text on web pages (Chrome, Firefox, Edge) | 10 free AI answers/month, no card (3 instant + 7 after sign-in) | $9 7-day pass (one-time) or $12/month, unlimited | Yes, why each wrong option fails | No, doesn't auto-click | you want answers filled in, or more than 10 free per month |
-| WhatsTheAnswer | Reads the question from your screen | Chromium browsers on Windows and Mac, not Firefox or Safari | 10 free credits | Pay as you go: $3 for 50 credits ($4 for 75, $5 for 125), no subscription | One-line reason and a 1 to 5 star confidence rating | No | you want a subscription or a daily free allowance |
+| Vezz me | Shows the answer beside the question | Selectable text on web pages (Chrome, Firefox, Edge) | 10 free AI answers/month, no card (3 instant + 7 after sign-in) | $9 7-day pass (one-time), $12/month or $29 for 4 months, unlimited | Yes, why each wrong option fails | No, doesn't auto-click | you want answers filled in, or more than 10 free per month |
+| WhatsTheAnswer | Reads the question from your screen | Chromium browsers on Windows and Mac, not Firefox or Safari | None stated; pay as you go | From $3 for 50 credits (a fast answer uses 0.5 credits), no subscription | One-line reason and a 1 to 5 star confidence rating | No | you want a subscription or any free allowance |
 | Scrny | Desktop screenshot app | Any app on Mac and Windows | None; "isn't a free screenshot solver" | $1.99/month for 15 credits; $5.99 for 200; $7.99 for 500 | Yes, and why each other option is wrong | No | you want a free plan or a browser extension |
 
-**Re-checked Dec 26, 2026.** Sources: [aurasolve.io](/), [FastSolve](https://fastsolve.app/), [AI Quiz Solve](https://www.getquizsolve.com/), [Quiz Solver AI](https://chromewebstore.google.com/detail/quiz-solver-ai/ijlpijnplhhbggppiebkfakonpjdikhl) and its [pricing](https://quizsolverai.com/pricing), [Vezz me](https://vezz.me/pricing), [WhatsTheAnswer](https://whatstheanswer.app/), [Scrny](https://scrny.ai/multiple-choice).
+**Re-checked Jan 2, 2027.** Sources: [aurasolve.io](/), [FastSolve](https://fastsolve.app/), [AI Quiz Solve](https://www.getquizsolve.com/), [Quiz Solver AI](https://chromewebstore.google.com/detail/quiz-solver-ai/ijlpijnplhhbggppiebkfakonpjdikhl) and its [pricing](https://quizsolverai.com/pricing), [Vezz me](https://vezz.me/pricing), [WhatsTheAnswer](https://whatstheanswer.app/), [Scrny](https://scrny.ai/multiple-choice).
 
 ## Which type of multiple choice AI solver do you need?
 
@@ -55,7 +55,7 @@ Free plans aren't measured the same way, and that's the catch. For a wider break
 
 - **Per day:** AuraSolve offers a free daily allowance, no card needed; FastSolve gives 10 free solves/day (multiple choice only, per its site); AI Quiz Solve gives 5 free questions plus 2 screenshot solves/day.
 - **Per month:** Vezz me gives 10 free AI answers per month (3 instant without sign-up, plus 7 after signing in).
-- **One-time credits:** WhatsTheAnswer gives 10 free credits to try, then you pay per pack ($3 for 50 credits). Scrny has no free plan.
+- **Pay as you go:** WhatsTheAnswer's site no longer mentions free credits; packs start at 50 credits for $3. Scrny has no free plan.
 - **Unclear:** Quiz Solver AI's QuizKick free plan mentions daily credits with no card required, but doesn't publish a fixed number.
 
 A daily reset against a monthly cap is the difference between regular practice sessions and one evening. AuraSolve's pages list no question-type limit on the free plan.
@@ -68,7 +68,7 @@ Memorizing "the answer is C" fails when the wording changes. Try the question fi
 
 ## Is any MCQ solver really undetectable?
 
-Several vendors say so. AI Quiz Solve says "nothing a proctor or screen-share can catch", and FastSolve markets "100% Undetectable". We haven't tested those claims and we don't make that promise for AuraSolve. FastSolve's own FAQ says Respondus LockDown Browser disables extensions, and Vezz me says it isn't designed to bypass locked exam browsers or proctoring. Use any of these for practice, and follow your school's rules. For what Canvas, Google Forms and Pearson MyLab actually record, read our [undetectable extensions guide](/blog/undetectable-google-forms-canvas-extensions), [Pearson MyLab detection guide](/blog/can-pearson-mylab-detect-ai) and [Canvas ChatGPT detection guide](/blog/can-canvas-detect-chatgpt).
+Several vendors say so. AI Quiz Solve says "nothing a proctor or screen-share can catch", and FastSolve's FAQ answers "Yes" to "Is FastSolve really undetectable?". We haven't tested those claims and we don't make that promise for AuraSolve. FastSolve's own FAQ says Respondus LockDown Browser disables extensions, and Vezz me says it isn't designed to bypass locked exam browsers or proctoring. Use any of these for practice, and follow your school's rules. For what Canvas, Google Forms and Pearson MyLab actually record, read our [undetectable extensions guide](/blog/undetectable-google-forms-canvas-extensions), [Pearson MyLab detection guide](/blog/can-pearson-mylab-detect-ai) and [Canvas ChatGPT detection guide](/blog/can-canvas-detect-chatgpt).
 
 ## Five questions to ask before you pick
 
@@ -111,6 +111,6 @@ AuraSolve starts with a free daily allowance, no card needed. Pro is $8.99 a wee
 
 **Add AuraSolve to Chrome and start with a free daily allowance, no card needed.** [Add to Chrome](/install) · See [pricing](/#pricing) · Browse the [free tools](/tools)
 
-## Sources (re-checked Dec 26, 2026)
+## Sources (re-checked Jan 2, 2027)
 
 [aurasolve.io](/) · [AuraSolve Chrome listing](https://chromewebstore.google.com/detail/aurasolve/fmmkeamfcjpnmjcbgmmofejajeeogncm) · [FastSolve](https://fastsolve.app/) · [AI Quiz Solve](https://www.getquizsolve.com/) and its [pricing](https://www.getquizsolve.com/pricing) · [Quiz Solver AI listing](https://chromewebstore.google.com/detail/quiz-solver-ai/ijlpijnplhhbggppiebkfakonpjdikhl), [site](https://quizsolverai.com/) and [pricing](https://quizsolverai.com/pricing) · [Vezz me](https://vezz.me/ai-mcq-solver-chrome-extension/) and [pricing](https://vezz.me/pricing) · [WhatsTheAnswer](https://whatstheanswer.app/) and its [Chrome listing](https://chromewebstore.google.com/detail/whatstheanswer-ai-quiz-so/foanbmochlpmonchhkgmflilmpjbnpfh) · [Scrny](https://scrny.ai/), [pricing](https://scrny.ai/pricing) and [multiple choice](https://scrny.ai/multiple-choice)
