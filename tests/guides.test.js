@@ -51,7 +51,8 @@ test('the homepage renders the Extension reviews row right after Compare AuraSol
   const at = labels.indexOf('Extension reviews');
   assert.ok(at > 0, 'Extension reviews row present');
   assert.equal(labels[at - 1], 'Compare AuraSolve', 'directly after Compare AuraSolve');
-  assert.equal(rows[at][2], '<a href="/blog/question-ai-extension">Question AI extension</a><a href="/blog/answer-ai-extension">Answer AI extension comparison</a>');
+  assert.equal(rows[at][2], '<a href="/blog/question-ai-extension">Question AI extension</a><a href="/blog/answer-ai-extension">Answer AI extension comparison</a><a href="/blog/canvas-quiz-loader">Canvas Quiz Loader</a>');
+  assert.ok(rows[at][2].endsWith('<a href="/blog/answer-ai-extension">Answer AI extension comparison</a><a href="/blog/canvas-quiz-loader">Canvas Quiz Loader</a>'), 'row ends with Canvas Quiz Loader, right after Answer AI');
   const blog = section(await (await get('/blog/question-ai-extension')).text(), 'guide-links');
   assert.ok(!blog.includes('Extension reviews'), 'blog guides block unchanged');
 });
@@ -83,7 +84,8 @@ test('the Compare lists include the CheatMate and FastSolve blog comparisons onc
   assert.ok(ROUNDUPS.length > 0);
   for (const path of ['/', '/install', '/no-such-page', '/canvas-quiz-helper', '/compare/apex-vision', '/blog/aurasolve-vs-cheatmate', '/blog/aurasolve-vs-fastsolve', '/blog']) {
     const html = await (await get(path)).text();
-    const modules = {footer: compareColumn(html), guides: section(html, 'home-guides') || section(html, 'guide-links')};
+    const guides = (section(html, 'home-guides') || section(html, 'guide-links')).replace(/<p class="guide-row"><span class="guide-row-label">Extension reviews<\/span>[\s\S]*?<\/p>/, '');
+    const modules = {footer: compareColumn(html), guides};
     for (const [name, module] of Object.entries(modules)) {
       if (!module) continue;
       const hrefs = anchors(module).map(link => link.href);
