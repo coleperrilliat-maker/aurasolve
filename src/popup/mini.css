@@ -97,6 +97,38 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .power[aria-checked="true"] .power-track{background:var(--blue)}
 .power[aria-checked="true"] .power-knob{transform:translateX(28px)}
 
+.sc-check{
+  display:flex;flex-direction:column;gap:10px;margin-bottom:12px;padding:14px 16px;border-radius:18px;
+  background:#fff;box-shadow:var(--shadow), 0 0 0 1px var(--line);
+}
+.sc-head{display:flex;align-items:flex-start;gap:10px}
+.sc-mark{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#d08a00}
+.sc-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sc-copy strong{font-size:14.5px;font-weight:600;color:#8a5b00}
+.sc-copy small{color:var(--muted);font-size:12px;line-height:1.35}
+.sc-again{flex:none;margin-left:auto;color:var(--blue);font-size:12px;font-weight:500}
+.sc-pills{display:flex;flex-wrap:wrap;gap:6px}
+.sc-pills span{padding:3px 8px;border-radius:999px;background:#f1f4f9;color:#3b4a63;font-size:11px}
+.sc-go{width:100%;padding:12px;border-radius:12px;background:var(--blue);color:#fff;font-size:14.5px;font-weight:500}
+.sc-go:hover{background:var(--blue-deep)}
+.sc-check[data-state="ok"] .sc-mark{background:#1f9d55}
+.sc-check[data-state="ok"] strong{color:#17703f}
+.sc-check[data-state="graded"] .sc-mark{background:var(--danger)}
+.sc-check[data-state="graded"] strong{color:var(--danger)}
+.sc-check[data-state="graded"] .sc-go{background:#fff;color:var(--blue-deep);box-shadow:0 0 0 1px rgba(31,111,235,.35)}
+.sc-check[data-state="checking"] .sc-mark{width:14px;height:14px;margin-top:3px;border:2px solid #dfe6f3;border-top-color:var(--blue);background:none;animation:sc-spin .8s linear infinite}
+.sc-check[data-state="checking"] strong{color:var(--ink)}
+@keyframes sc-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sc-check[data-state="checking"] .sc-mark{animation:none}}
+.sc-dim{opacity:.45}
+/* Chrome caps a popup at 600px, so the card replaces the shortcut tip and tightens the rest. */
+html:has(.sc-check:not([hidden])){scrollbar-width:thin}
+.sc-check:not([hidden]) ~ .shortcut-chip{display:none}
+.sc-check:not([hidden]) ~ .power{padding-block:12px;margin-bottom:12px}
+.sc-check:not([hidden]) ~ .power{min-height:0}
+.sc-check:not([hidden]) ~ .power .power-copy small:not([id]){display:none}
+.sc-check:not([hidden]) ~ .tiles .tile{min-height:0}
+
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{
   display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;

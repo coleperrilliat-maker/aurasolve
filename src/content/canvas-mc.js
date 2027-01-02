@@ -185,7 +185,7 @@
     const images = [];
     const state = {needsVision: false};
 
-    const shouldSkip = el => skipSelectors.some(selector => el.matches?.(selector));
+    const shouldSkip = el => skipSelectors.some(selector => typeof selector === 'function' ? selector(el) : el.matches?.(selector));
 
     const walk = node => {
       if (!node) return;

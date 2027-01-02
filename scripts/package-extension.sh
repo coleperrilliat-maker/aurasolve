@@ -29,6 +29,7 @@ $ESBUILD src/popup/mini.js --bundle --format=esm $FLAGS --outfile="$BUILD/src/po
 $ESBUILD src/popup/pilot.js --bundle --format=esm $FLAGS --outfile="$BUILD/src/popup/pilot.js"
 $ESBUILD src/options/options.js --bundle --format=esm $FLAGS --outfile="$BUILD/src/options/options.js"
 $ESBUILD src/content/canvas-mc.js $FLAGS --outfile="$BUILD/src/content/canvas-mc.js"
+$ESBUILD src/content/site-mc.js $FLAGS --outfile="$BUILD/src/content/site-mc.js"
 $ESBUILD src/content/gforms-solver.js $FLAGS --outfile="$BUILD/src/content/gforms-solver.js"
 $ESBUILD src/content/bootstrap.js $FLAGS --outfile="$BUILD/src/content/bootstrap.js"
 $ESBUILD src/content/region-pick.js $FLAGS --outfile="$BUILD/src/content/region-pick.js"

@@ -9,6 +9,8 @@ import {awaitSelection, placeClick, trustedClick, trustedDrag, withDebugger} fro
 import {frameCall} from './frame-call.js';
 import {cropBox} from '../shared/capture.js';
 import {API_BASE, DEFAULT_MODEL} from '../shared/config.js';
+import {siteVerdict} from '../shared/site-check.js';
+import {forgetSites, recipesFor, siteHost, siteResult} from './sites.js';
 import {OVERLAY_KEY, readOverlay, writeOverlay} from '../shared/overlay.js';
 const plans = new Map(), jobs = new Map(), revisions = new Map(), regionWaits = new Map(), regionImages = new Map();
 const REGION_PROMPT = `Solve the question in this screenshot. Reply in exactly this shape and nothing else:
@@ -43,7 +45,8 @@ function reserveQuestions(count) {
   budgetChain = run.then(() => {}, () => {});
   return run;
 }
-const HIGHLIGHT_FILES = ['src/content/canvas-mc.js', 'src/content/gforms-solver.js', 'src/content/bootstrap.js'];
+const CHECK_FILES = ['src/content/canvas-mc.js', 'src/content/site-mc.js'];
+const HIGHLIGHT_FILES = [...CHECK_FILES, 'src/content/gforms-solver.js', 'src/content/bootstrap.js'];
 async function collect(tabId, preferred = null) {
   const gather = async () => {
     await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',func:editorBridge,args:[{op:'discover'}]}).catch(()=>{});
@@ -687,8 +690,18 @@ async function handle(message,sender) {
     const tab = sender.tab;
     if (!tab?.id) return {on: false};
     const stored = (await chrome.storage.session.get(highlightKey(tab.id)))[highlightKey(tab.id)];
-    const strip = value => String(value || "").split("#")[0];
-    return {on: Boolean(stored) && (stored === true || strip(stored) === strip(tab.url))};
+    return {on: Boolean(stored) && (stored === true || !tab.url || originOf(stored) === originOf(tab.url))};
+  }
+  if (message.type === "siteCheck") {
+    if (sender.tab) throw new Error("Open AuraSolve from its popup.");
+    return checkSite(message.tabId);
+  }
+  if (message.type === "siteRecipes") {
+    return {recipes: sender.tab ? await recipesFor(siteHost(sender.url)) : []};
+  }
+  if (message.type === "siteResult") {
+    if (sender.tab) await siteResult(siteHost(sender.url), message.recipe, message.ok === true);
+    return {};
   }
   if (message.type === "quizPrefetch") {
     if (!sender.tab) throw new Error("Open the quiz first.");
@@ -1293,6 +1306,7 @@ chrome.permissions?.onAdded?.addListener(startInOpenTabs);
 chrome.storage.onChanged?.addListener(async (changes, area) => {
   if (area !== 'local') return;
   if (changes.auraSession) {
+    await forgetSites().catch(() => {});
     chrome.runtime.sendMessage({target:'pilot',action:'stop'}).catch(() => {});
     for (const tabId of new Set([...jobs.keys(), ...[...plans.values()].map(plan => plan.tabId)])) cancel(tabId);
     await chrome.storage.session.set({pilotStatus:{running:false,text:'Account changed. Start again to continue.'}});
@@ -1363,13 +1377,13 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   });
   return true;
 });
-chrome.tabs.onRemoved.addListener(tabId=>{cancel(tabId);chrome.storage.session.remove([`grant:${tabId}`,`pilotRun:${tabId}`,highlightKey(tabId)]);tabUrls.delete(tabId);recentToggles.delete(tabId);toggleInFlight.delete(tabId);clearTimeout(badgeTimers.get(tabId));badgeTimers.delete(tabId);});
+chrome.tabs.onRemoved.addListener(tabId=>{cancel(tabId);chrome.storage.session.remove([`grant:${tabId}`,`pilotRun:${tabId}`,highlightKey(tabId)]);recentToggles.delete(tabId);toggleInFlight.delete(tabId);clearTimeout(badgeTimers.get(tabId));badgeTimers.delete(tabId);});
 
-// Highlight lasts only for the current page of one tab. A new page or a
-// closed tab turns it off so a later visit cannot spend another solve.
+// Solve mode follows one tab through the pages of one site, so Next keeps it
+// on. Another site or a closed tab turns it off. Staying on costs nothing: a
+// question is only sent when the user highlights it.
 const highlightKey = tabId => `highlight:${tabId}`;
-const stripHash = value => String(value || '').split('#')[0];
-const tabUrls = new Map();
+const originOf = value => { try { return new URL(value).origin; } catch { return ''; } };
 const badgeTimers = new Map();
 function setBadge(tabId, text, color, clearAfterMs = 0) {
   clearTimeout(badgeTimers.get(tabId));
@@ -1401,6 +1415,15 @@ async function injectHighlightFrames(tabId, enabled) {
   await chrome.scripting.executeScript({target: {tabId, allFrames: true}, func: applyHighlight, args: [enabled]})
     .catch(() => chrome.scripting.executeScript({target: {tabId, frameIds: [0]}, func: applyHighlight, args: [enabled]}).catch(() => {}));
 }
+async function resumeHighlight(tabId) {
+  // Leaving the site ends Chrome's access to the tab, and hides its address.
+  const open = await chrome.scripting.executeScript({target: {tabId, frameIds: [0]}, func: () => true}).then(() => true, () => false);
+  if (!open) return setHighlight(tabId, false);
+  const key = highlightKey(tabId);
+  if (!(await chrome.storage.session.get(key))[key]) return;
+  setBadge(tabId, 'ON', '#1d1d1f');
+  await injectHighlightFrames(tabId, true);
+}
 async function setHighlight(tabId, on) {
   if (tabId == null) return false;
   const key = highlightKey(tabId);
@@ -1416,6 +1439,24 @@ async function setHighlight(tabId, on) {
   setBadge(tabId, enabled ? 'ON' : 'OFF', enabled ? '#1d1d1f' : '#8e8e93', enabled ? 0 : 1200);
   await injectHighlightFrames(tabId, enabled);
   return enabled;
+}
+async function scanFrames(tabId) {
+  const read = recipes => {
+    if (recipes) globalThis.__auraRecipes = recipes[location.hostname] || [];
+    try { return globalThis.__auraSiteMC?.summary() || null; } catch { return null; }
+  };
+  const run = async (args = [null]) => (await chrome.scripting.executeScript({target: {tabId, allFrames: true}, func: read, args})).map(entry => entry.result).filter(Boolean);
+  await chrome.scripting.executeScript({target: {tabId, allFrames: true}, files: CHECK_FILES});
+  const frames = await run();
+  if (frames.some(frame => frame.single || frame.multiple)) return frames;
+  // Ask for saved layouts only when the page could not be read without them.
+  const hosts = [...new Set(frames.map(frame => frame.host).filter(host => siteHost(`https://${host}/`)))].slice(0, 4);
+  const saved = Object.fromEntries((await Promise.all(hosts.map(async host => [host, await recipesFor(host)]))).filter(([, recipes]) => recipes.length));
+  return Object.keys(saved).length ? run([saved]) : frames;
+}
+async function checkSite(tabId) {
+  if (!Number.isInteger(tabId)) throw new Error("Open a page first.");
+  return siteVerdict(await scanFrames(tabId).catch(() => []));
 }
 const recentToggles = new Map();
 const toggleInFlight = new Map();
@@ -1615,13 +1656,14 @@ chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
   const next = info.url || (info.status === 'loading' ? tab?.url : '');
   const key = highlightKey(tabId);
   if (next) {
-    const previous = tabUrls.get(tabId);
-    tabUrls.set(tabId, next);
-    if (previous && stripHash(previous) !== stripHash(next)) {
-      chrome.storage.session.get(key).then(stored => {
-        if (stored?.[key]) setHighlight(tabId, false).catch(() => {});
-      }).catch(() => {});
-    }
+    chrome.storage.session.get(key).then(async stored => {
+      const from = stored?.[key];
+      if (!from) return;
+      if (from === true) await chrome.storage.session.set({[key]: next});
+      else if (originOf(from) !== originOf(next)) return setHighlight(tabId, false);
+      // Chrome clears a tab's badge and scripts when it loads another page.
+      if (info.status === 'loading') return resumeHighlight(tabId);
+    }).catch(() => {});
     finishWebLogin(tabId, next).catch(() => {});
     try {
       const parsed = new URL(next);
@@ -1636,7 +1678,7 @@ chrome.tabs.onUpdated?.addListener((tabId, info, tab) => {
   // moving to the next question inside activityFrame), attach to the new frame.
   if (info.status === 'complete' && (!tab?.url || /^https?:/.test(tab.url))) {
     chrome.storage.session.get(key).then(stored => {
-      if (stored?.[key]) injectHighlightFrames(tabId, true).catch(() => {});
+      if (stored?.[key]) return resumeHighlight(tabId);
     }).catch(() => {});
   }
 });

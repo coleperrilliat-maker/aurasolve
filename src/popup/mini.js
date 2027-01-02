@@ -14,7 +14,9 @@ const TUTORIAL_KEY = 'auraTutorialDone';
 
 let accountState=null;
 let homeResetTimer = 0;
-const gate=createAccessGate({onChange:state=>{accountState=state;drawAccount();maybeShowTutorial();}});
+let highlightOn = false;
+let siteCheck = null, siteChecked = false, practiceConfirmed = false;
+const gate=createAccessGate({onChange:state=>{accountState=state;drawAccount();maybeShowTutorial();if(state?.signedIn)firstSiteCheck();}});
 const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
 const say = (id, text, error = false) => {
   const node = $(id);
@@ -37,7 +39,7 @@ const tutorialSteps = () => ([
   },
   {
     title: 'Turn on Solve mode',
-    copy: 'Flip the switch on the home screen. Highlight any word in a question and AuraSolve fills that answer.',
+    copy: 'Flip the switch on the home screen. Highlight any word in a question and AuraSolve fills that answer. It stays on as you move through the site.',
     keys: true,
   },
   {
@@ -248,7 +250,8 @@ function drawHighlight() {
     $(id)?.setAttribute('aria-checked', String(highlightOn));
   }
   $('highlight-state').textContent = highlightOn ? 'On' : 'Off';
-  $('home-highlight-state').textContent = highlightOn ? 'On · highlight a word to fill it' : `Off · ${keys}`;
+  drawSiteCheck();
+  $('home-highlight-state').textContent = highlightOn ? 'On · stays on after Next' : `Off · ${keys}`;
 }
 function drawOverlay() {
   const buttons = overlay.showFill || overlay.showShot;
@@ -267,7 +270,6 @@ chrome.commands?.getAll?.().then(commands => {
   drawHighlight();
 }).catch(() => {});
 $('shortcut').onclick = () => chrome.tabs.create({url: 'chrome://extensions/shortcuts'});
-let highlightOn = false;
 drawOverlay();
 if (tab?.id) highlightOn = Boolean((await sendExtension({type: 'highlightStatus', tabId: tab.id}).catch(() => ({on: false}))).on);
 drawOverlay();
@@ -280,14 +282,57 @@ if ($('ghost')) $('ghost').onclick = async () => {
   overlay = await writeOverlay({...overlay, invisible: !overlay.invisible});
   drawOverlay();
 };
+/* ---------- Site check ---------- */
+function needsPractice() { return siteCheck?.state === 'graded' && !practiceConfirmed; }
+function drawSiteCheck() {
+  const card = $('site-check');
+  card.hidden = !siteCheck;
+  const locked = needsPractice();
+  $('shot').disabled = locked;
+  // Solve mode can already be on from an earlier page, and must stay possible to turn off.
+  for (const id of ['home-highlight', 'highlight-switch']) $(id).disabled = locked && !highlightOn;
+  $('home-highlight').classList.toggle('sc-dim', !highlightOn && (locked || siteCheck?.state === 'none'));
+  $('shot').classList.toggle('running', siteCheck?.state === 'none');
+  if (!siteCheck) return;
+  const confirmed = siteCheck.state === 'graded' && !locked;
+  const state = confirmed ? 'ok' : siteCheck.state;
+  card.dataset.state = state;
+  $('site-check-title').textContent = confirmed ? 'Ready to practice' : siteCheck.title;
+  $('site-check-detail').textContent = state === 'ok' && highlightOn ? 'Solve mode is on. Highlight a question to answer it.' : confirmed ? 'Turn on Solve mode, then highlight a question.' : siteCheck.detail;
+  $('site-check-pills').replaceChildren(...(siteCheck.pills || []).map(text => Object.assign(document.createElement('span'), {textContent: text})));
+  $('site-check-pills').hidden = !siteCheck.pills?.length;
+  $('site-check-again').hidden = state === 'checking';
+  const label = {ok: highlightOn ? '' : 'Turn on Solve mode', none: 'Use screenshot instead', graded: 'This is practice, continue'}[state] || '';
+  $('site-check-go').textContent = label;
+  $('site-check-go').hidden = !label;
+}
+async function runSiteCheck() {
+  if (!tab?.id || siteCheck?.state === 'checking') return;
+  siteCheck = {state: 'checking', title: 'Checking this page', detail: 'Looking for questions and answer choices…'};
+  drawSiteCheck();
+  const result = await sendExtension({type: 'siteCheck', tabId: tab.id}).catch(error => ({state: 'blocked', title: 'Could not check this page', detail: error.message}));
+  siteCheck = result?.title ? result : null;
+  drawSiteCheck();
+}
+function firstSiteCheck() {
+  if (siteChecked) return;
+  siteChecked = true;
+  runSiteCheck();
+}
+$('site-check-again').onclick = () => runSiteCheck();
+$('site-check-go').onclick = () => {
+  if (needsPractice()) { practiceConfirmed = true; drawSiteCheck(); }
+  else if (siteCheck?.state === 'none') $('shot').click();
+  else setHighlightOn(true).catch(error => say('note', error.message, true));
+};
 async function setHighlightOn(on) {
   if (!tab?.id || document.body.classList.contains('access-locked')) return;
   highlightOn = Boolean((await sendExtension({type: 'setHighlight', tabId: tab.id, on})).on);
   drawHighlight();
-  say('note', highlightOn ? 'Solve mode is on. Highlight a word in a question to fill it.' : '');
+  say('note', highlightOn ? 'Solve mode is on, and stays on when you click Next. Highlight a word in a question to fill it.' : '');
 }
 async function toggleHighlightShortcut() {
-  if (!tab?.id || document.body.classList.contains('access-locked')) return;
+  if (!tab?.id || (needsPractice() && !highlightOn) || document.body.classList.contains('access-locked')) return;
   highlightOn = Boolean((await sendExtension({type: 'toggleHighlight', tabId: tab.id})).on);
   drawHighlight();
   say('note', highlightOn ? 'Solve mode is on. Highlight a word in a question to fill it.' : '');
